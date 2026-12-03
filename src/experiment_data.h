@@ -23,9 +23,10 @@ struct Template {
 };
 
 struct Query {
-    const char* name;
+    std::string name;
     Embedding values;
     bool expected_allow;
+    int expected_owner{-1};
 };
 
 inline Embedding WalshVector(std::uint32_t mask) {

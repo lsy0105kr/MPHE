@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <exception>
 #include <iomanip>
 #include <iostream>
@@ -10,6 +11,9 @@
 #include <map>
 #include <memory>
 #include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace mphe {
 namespace {
@@ -18,6 +22,25 @@ using namespace lbcrypto;
 using Context = CryptoContext<DCRTPoly>;
 using Encrypted = Ciphertext<DCRTPoly>;
 using Clock = std::chrono::steady_clock;
+using PartyKey = KeyPair<DCRTPoly>;
+using EvalSumMap = std::shared_ptr<std::map<std::uint32_t, EvalKey<DCRTPoly>>>;
+
+struct Party {
+    std::string name;
+    PartyKey key;
+};
+
+struct EnrolledTemplate {
+    std::string name;
+    std::size_t owner;
+    bool representative;
+    Embedding values;
+};
+
+struct TreeStats {
+    std::size_t joins{0};
+    std::size_t levels{0};
+};
 
 Context MakeContext() {
     CCParams<CryptoContextCKKSRNS> parameters;
@@ -25,7 +48,6 @@ Context MakeContext() {
     parameters.SetMultiplicativeDepth(3);
     parameters.SetScalingModSize(50);
     parameters.SetSecurityLevel(HEStd_128_classic);
-
     auto context = GenCryptoContext(parameters);
     context->Enable(PKE);
     context->Enable(KEYSWITCH);
@@ -35,27 +57,120 @@ Context MakeContext() {
     return context;
 }
 
-void RegisterJointEvaluationKeys(const Context& context, const PrivateKey<DCRTPoly>& share_a,
-                                 const PrivateKey<DCRTPoly>& share_b,
-                                 const PublicKey<DCRTPoly>& joint_public_key) {
-    const auto& joint_tag = joint_public_key->GetKeyTag();
+template <class T, class Join>
+std::pair<T, TreeStats> BalancedTree(std::vector<T> nodes, Join join) {
+    if (nodes.empty()) throw std::runtime_error("Cannot combine an empty contribution list");
+    TreeStats stats;
+    while (nodes.size() > 1) {
+        std::vector<T> next;
+        next.reserve((nodes.size() + 1) / 2);
+        for (std::size_t i = 0; i + 1 < nodes.size(); i += 2) {
+            next.push_back(join(nodes[i], nodes[i + 1]));
+            ++stats.joins;
+        }
+        if (nodes.size() % 2 != 0) next.push_back(nodes.back());
+        nodes = std::move(next);
+        ++stats.levels;
+    }
+    return {std::move(nodes.front()), stats};
+}
 
-    // A starts the shared key-switch and slot-sum keys. B contributes to both.
-    const auto switch_a = context->KeySwitchGen(share_a, share_a);
-    context->EvalSumKeyGen(share_a);
-    const auto sum_a = std::make_shared<std::map<std::uint32_t, EvalKey<DCRTPoly>>>(
-        context->GetEvalSumKeyMap(share_a->GetKeyTag()));
+void ValidatePublicContribution(const Context& context, const PublicKey<DCRTPoly>& base,
+                                const PublicKey<DCRTPoly>& contribution, const std::string& name) {
+    if (!contribution || contribution->GetCryptoContext() != context)
+        throw std::runtime_error(name + " public key uses a different or missing context");
+    const auto& base_elements = base->GetPublicElements();
+    const auto& contribution_elements = contribution->GetPublicElements();
+    // In the v1.6.1 CKKS public key representation, element 1 is the common a.
+    if (base_elements.size() < 2 || contribution_elements.size() < 2 ||
+        !(base_elements[1] == contribution_elements[1]))
+        throw std::runtime_error(name + " public key contribution does not share pk_A's common a");
+}
 
-    const auto switch_b = context->MultiKeySwitchGen(share_b, share_b, switch_a);
-    const auto switch_joint = context->MultiAddEvalKeys(switch_a, switch_b, joint_tag);
-    const auto sum_b = context->MultiEvalSumKeyGen(share_b, sum_a, joint_tag);
-    context->InsertEvalSumKey(context->MultiAddEvalSumKeys(sum_a, sum_b, joint_tag));
+struct JointKeys {
+    std::vector<Party> parties;
+    PublicKey<DCRTPoly> public_key;
+    std::string tag;
+    TreeStats public_tree;
+};
 
-    // Each company extends the joint switch key using its own share.
-    const auto mult_a = context->MultiMultEvalKey(share_a, switch_joint, joint_tag);
-    const auto mult_b = context->MultiMultEvalKey(share_b, switch_joint, joint_tag);
-    context->InsertEvalMultKey({context->MultiAddEvalMultKeys(mult_a, mult_b, joint_tag)});
-    context->ClearEvalSumKeys(share_a->GetKeyTag());
+JointKeys GenerateJointKeys(const Context& context, std::size_t count) {
+    std::vector<Party> parties;
+    parties.reserve(count);
+    parties.push_back({"A", context->KeyGen()});
+    if (!parties.front().key.good()) throw std::runtime_error("Company A key generation failed");
+    const auto base_public_key = parties.front().key.publicKey;
+
+    std::vector<PublicKey<DCRTPoly>> public_contributions{base_public_key};
+    for (std::size_t i = 1; i < count; ++i) {
+        const char label = static_cast<char>('A' + i);
+        auto key = context->MultipartyKeyGen(base_public_key, false, true);
+        if (!key.good()) throw std::runtime_error(std::string("Company ") + label + " key generation failed");
+        parties.push_back({std::string(1, label), std::move(key)});
+        const auto& contribution = parties.back().key.publicKey;
+        ValidatePublicContribution(context, base_public_key, contribution, parties.back().name);
+        public_contributions.push_back(contribution);
+    }
+
+    auto [joint_public_key, public_tree] = BalancedTree(
+        std::move(public_contributions), [&](const auto& lhs, const auto& rhs) {
+            return context->MultiAddPubKeys(lhs, rhs);
+        });
+    const auto tag = joint_public_key->GetKeyTag();
+    if (joint_public_key->GetCryptoContext() != context)
+        throw std::runtime_error("Joint public key uses a different context");
+    if (joint_public_key->GetPublicElements().size() < 2 ||
+        !(joint_public_key->GetPublicElements()[1] == base_public_key->GetPublicElements()[1]))
+        throw std::runtime_error("Joint public key does not retain pk_A's common a");
+
+    std::vector<EvalKey<DCRTPoly>> switch_contributions;
+    switch_contributions.reserve(count);
+    switch_contributions.push_back(context->KeySwitchGen(parties[0].key.secretKey, parties[0].key.secretKey));
+    for (std::size_t i = 1; i < count; ++i) {
+        switch_contributions.push_back(context->MultiKeySwitchGen(
+            parties[i].key.secretKey, parties[i].key.secretKey, switch_contributions.front()));
+    }
+    auto [joint_switch_key, switch_tree] = BalancedTree(
+        std::move(switch_contributions), [&](const auto& lhs, const auto& rhs) {
+            return context->MultiAddEvalKeys(lhs, rhs, tag);
+        });
+
+    context->EvalSumKeyGen(parties[0].key.secretKey);
+    auto base_sum_keys = std::make_shared<std::map<std::uint32_t, EvalKey<DCRTPoly>>>(
+        context->GetEvalSumKeyMap(parties[0].key.secretKey->GetKeyTag()));
+    std::vector<EvalSumMap> sum_contributions{base_sum_keys};
+    for (std::size_t i = 1; i < count; ++i) {
+        sum_contributions.push_back(context->MultiEvalSumKeyGen(parties[i].key.secretKey, base_sum_keys, tag));
+    }
+    auto [joint_sum_keys, sum_tree] = BalancedTree(
+        std::move(sum_contributions), [&](const auto& lhs, const auto& rhs) {
+            return context->MultiAddEvalSumKeys(lhs, rhs, tag);
+        });
+    context->InsertEvalSumKey(joint_sum_keys);
+
+    std::vector<EvalKey<DCRTPoly>> mult_contributions;
+    mult_contributions.reserve(count);
+    for (const auto& party : parties)
+        mult_contributions.push_back(context->MultiMultEvalKey(party.key.secretKey, joint_switch_key, tag));
+    auto [joint_mult_key, mult_tree] = BalancedTree(
+        std::move(mult_contributions), [&](const auto& lhs, const auto& rhs) {
+            return context->MultiAddEvalMultKeys(lhs, rhs, tag);
+        });
+    context->InsertEvalMultKey({joint_mult_key});
+    context->ClearEvalSumKeys(parties[0].key.secretKey->GetKeyTag());
+
+    if (joint_switch_key->GetKeyTag() != tag || joint_mult_key->GetKeyTag() != tag)
+        throw std::runtime_error("Final evaluation-key tag does not match the joint public key");
+    for (const auto& [index, eval_key] : *joint_sum_keys) {
+        (void)index;
+        if (eval_key->GetKeyTag() != tag)
+            throw std::runtime_error("Final evaluation-sum key tag does not match the joint public key");
+    }
+    std::cout << "Public-key tree joins=" << public_tree.joins << " levels=" << public_tree.levels << '\n';
+    std::cout << "Eval-key trees switch=" << switch_tree.joins << '/' << switch_tree.levels
+              << " sum=" << sum_tree.joins << '/' << sum_tree.levels
+              << " mult=" << mult_tree.joins << '/' << mult_tree.levels << '\n';
+    return {std::move(parties), std::move(joint_public_key), tag, public_tree};
 }
 
 Encrypted EncryptVector(const Context& context, const PublicKey<DCRTPoly>& joint_public_key,
@@ -64,27 +179,32 @@ Encrypted EncryptVector(const Context& context, const PublicKey<DCRTPoly>& joint
                             context->MakeCKKSPackedPlaintext(values, 1, 0, nullptr, kSlots));
 }
 
-// The compute server receives ciphertexts and a context with evaluation keys.
 std::vector<Encrypted> EvaluateMatches(const Context& context, const Encrypted& query,
                                        const std::vector<Encrypted>& templates) {
     std::vector<Encrypted> matches;
     matches.reserve(templates.size());
-    for (const auto& enrolled : templates) {
+    for (const auto& enrolled : templates)
         matches.push_back(context->EvalInnerProduct(query, enrolled, kSlots));
-    }
     return matches;
 }
 
-std::vector<double> FuseScores(const Context& context, const std::vector<Encrypted>& partial_a,
-                               const std::vector<Encrypted>& partial_b) {
+std::vector<double> FuseScores(const Context& context, const std::vector<Encrypted>& matches,
+                               const std::vector<Party>& parties) {
+    std::vector<std::vector<Encrypted>> partials(parties.size());
+    for (std::size_t p = 0; p < parties.size(); ++p) {
+        partials[p] = p == 0 ? context->MultipartyDecryptLead(matches, parties[p].key.secretKey)
+                             : context->MultipartyDecryptMain(matches, parties[p].key.secretKey);
+    }
     std::vector<double> scores;
-    scores.reserve(partial_a.size());
-    for (std::size_t i = 0; i < partial_a.size(); ++i) {
+    scores.reserve(matches.size());
+    for (std::size_t i = 0; i < matches.size(); ++i) {
+        std::vector<Encrypted> one_score;
+        one_score.reserve(parties.size());
+        for (std::size_t p = 0; p < parties.size(); ++p) one_score.push_back(partials[p][i]);
         Plaintext score;
-        const auto result = context->MultipartyDecryptFusion({partial_a[i], partial_b[i]}, &score);
-        if (!result.isValid || !score) {
+        const auto result = context->MultipartyDecryptFusion(one_score, &score);
+        if (!result.isValid || !score)
             throw std::runtime_error("Multiparty decryption failed for template index " + std::to_string(i));
-        }
         scores.push_back(score->GetCKKSPackedValue().at(0).real());
     }
     return scores;
@@ -94,32 +214,35 @@ double Milliseconds(Clock::duration duration) {
     return std::chrono::duration<double, std::milli>(duration).count();
 }
 
-const char* Decision(bool allow) {
-    return allow ? "allow" : "reject";
+const char* Decision(bool allow) { return allow ? "allow" : "reject"; }
+
+std::vector<Query> MakeQueries(const std::vector<Embedding>& representatives, const Embedding& unknown) {
+    std::vector<Query> queries;
+    for (std::size_t i = 0; i < representatives.size(); ++i) {
+        const std::string name = "company-" + std::to_string(i + 1) + "-like";
+        queries.push_back({name, MixWithUnknown(representatives[i], unknown), true, static_cast<int>(i)});
+    }
+    queries.push_back({"unregistered", unknown, false, -1});
+    return queries;
 }
 
-bool RunExperiment(const Context& context, const KeyPair<DCRTPoly>& company_a,
-                   const KeyPair<DCRTPoly>& company_b, const std::vector<Template>& templates,
-                   const std::vector<Encrypted>& encrypted_templates, const std::vector<Query>& queries) {
-    std::cout << "\nTemplates=" << templates.size() << " (" << templates.size() / 2 << " per company)\n";
+bool RunExperiment(const Context& context, const JointKeys& joint,
+                   const std::vector<EnrolledTemplate>& templates,
+                   const std::vector<Encrypted>& encrypted_templates,
+                   const std::vector<Query>& queries) {
+    std::cout << "\nTemplates=" << templates.size() << " (" << templates.size() / joint.parties.size()
+              << " per company)\n";
     bool passed = true;
     double max_error = 0.0;
     Clock::duration total_match{};
     Clock::duration total_decrypt{};
-
     for (const auto& query : queries) {
         std::cout << "\nQuery " << query.name << '\n';
-
-        // The gate encrypts one frame once for all of this query's comparisons.
-        const auto encrypted_query = EncryptVector(context, company_b.publicKey, query.values);
+        const auto encrypted_query = EncryptVector(context, joint.public_key, query.values);
         const auto start_match = Clock::now();
         const auto matches = EvaluateMatches(context, encrypted_query, encrypted_templates);
         const auto start_decrypt = Clock::now();
-
-        // A and B produce partial decryptions. The experiment fuses their outputs.
-        const auto partial_a = context->MultipartyDecryptLead(matches, company_a.secretKey);
-        const auto partial_b = context->MultipartyDecryptMain(matches, company_b.secretKey);
-        const auto ckks_scores = FuseScores(context, partial_a, partial_b);
+        const auto ckks_scores = FuseScores(context, matches, joint.parties);
         const auto end_decrypt = Clock::now();
         const auto match_time = start_decrypt - start_match;
         const auto decrypt_time = end_decrypt - start_decrypt;
@@ -133,79 +256,90 @@ bool RunExperiment(const Context& context, const KeyPair<DCRTPoly>& company_a,
             const auto& enrolled = templates[i];
             const double plain = PlainScore(query.values, enrolled.values);
             const double ckks = ckks_scores[i];
+            const double expected_score = query.expected_owner == static_cast<int>(enrolled.owner) &&
+                                                  enrolled.representative
+                                              ? 0.8
+                                              : 0.0;
             const bool finite = std::isfinite(ckks);
             const double error = finite ? std::abs(ckks - plain) : std::numeric_limits<double>::infinity();
             plain_best = std::max(plain_best, plain);
             ckks_best = std::max(ckks_best, ckks);
             max_error = std::max(max_error, error);
-            query_passed &= finite && error <= kMaxError;
+            query_passed &= finite && error <= kMaxError && std::abs(plain - expected_score) <= kMaxError;
             std::cout << "  " << enrolled.name << " fp64=" << plain << " ckks=" << ckks
                       << " abs_error=" << error << '\n';
         }
-
         const bool plain_allow = plain_best >= kThreshold;
         const bool ckks_allow = ckks_best >= kThreshold;
         query_passed &= plain_allow == query.expected_allow && ckks_allow == query.expected_allow;
         passed &= query_passed;
         std::cout << "  decision fp64=" << Decision(plain_allow) << " ckks=" << Decision(ckks_allow)
-                  << " expected=" << Decision(query.expected_allow) << " " << (query_passed ? "PASS" : "FAIL") << '\n';
+                  << " expected=" << Decision(query.expected_allow) << ' '
+                  << (query_passed ? "PASS" : "FAIL") << '\n';
         std::cout << "  match_ms=" << Milliseconds(match_time)
                   << " joint_decrypt_ms=" << Milliseconds(decrypt_time) << '\n';
     }
-
-    std::cout << "Summary templates=" << templates.size() << " comparisons=" << templates.size() * queries.size()
-              << " max_abs_error=" << max_error << " match_total_ms=" << Milliseconds(total_match)
-              << " joint_decrypt_total_ms=" << Milliseconds(total_decrypt) << " " << (passed ? "PASS" : "FAIL")
-              << '\n';
+    std::cout << "Summary parties=" << joint.parties.size() << " templates=" << templates.size()
+              << " comparisons=" << templates.size() * queries.size() << " max_abs_error=" << max_error
+              << " match_total_ms=" << Milliseconds(total_match)
+              << " joint_decrypt_total_ms=" << Milliseconds(total_decrypt) << ' '
+              << (passed ? "PASS" : "FAIL") << '\n';
     return passed;
 }
 
-bool Run() {
-    const auto context = MakeContext();
-    const auto company_a = context->KeyGen();
-    if (!company_a.good()) {
-        throw std::runtime_error("Company A key generation failed");
-    }
-    const auto company_b = context->MultipartyKeyGen(company_a.publicKey);
-    if (!company_b.good()) {
-        throw std::runtime_error("Company B key generation failed");
-    }
-    RegisterJointEvaluationKeys(context, company_a.secretKey, company_b.secretKey, company_b.publicKey);
-
-    std::cout << std::setprecision(12) << "CKKS slots=" << kSlots << " ring_dimension=" << context->GetRingDimension()
-              << " threshold=" << kThreshold << " max_error=" << kMaxError << '\n';
-    std::vector<Template> templates{{"A1", WalshVector(0)}, {"B1", WalshVector(1)}};
-    const auto unknown = WalshVector(2);
-    const std::vector<Query> queries{{"A-like", MixWithUnknown(templates[0].values, unknown), true},
-                                     {"B-like", MixWithUnknown(templates[1].values, unknown), true},
-                                     {"unknown", unknown, false}};
-
+bool RunProfile(const Context& context, const JointKeys& joint, std::size_t templates_per_company) {
+    const auto count = joint.parties.size();
+    const std::size_t template_count = count * templates_per_company;
+    const auto unknown = WalshVector(511);
+    std::vector<EnrolledTemplate> templates;
     std::vector<Encrypted> encrypted_templates;
-    templates.reserve(2 * kTemplatesPerCompany);
-    encrypted_templates.reserve(2 * kTemplatesPerCompany);
-    for (const auto& enrolled : templates) {
-        encrypted_templates.push_back(EncryptVector(context, company_b.publicKey, enrolled.values));
+    std::vector<Embedding> representatives;
+    templates.reserve(template_count);
+    encrypted_templates.reserve(template_count);
+    representatives.reserve(count);
+    std::uint32_t next_extra_mask = static_cast<std::uint32_t>(count);
+    for (std::size_t owner = 0; owner < count; ++owner) {
+        representatives.push_back(WalshVector(static_cast<std::uint32_t>(owner)));
+        for (std::size_t index = 0; index < templates_per_company; ++index) {
+            const std::uint32_t mask = index == 0 ? static_cast<std::uint32_t>(owner) : next_extra_mask++;
+            const auto values = WalshVector(mask);
+            const auto name = joint.parties[owner].name + std::to_string(index + 1);
+            templates.push_back({name, owner, index == 0, values});
+            encrypted_templates.push_back(EncryptVector(context, joint.public_key, values));
+        }
     }
-    if (!RunExperiment(context, company_a, company_b, templates, encrypted_templates, queries)) {
-        return false;
-    }
+    return RunExperiment(context, joint, templates, encrypted_templates,
+                         MakeQueries(representatives, unknown));
+}
 
-    // Walsh masks 3 through 32 are distinct from the three vectors above.
-    for (std::uint32_t mask = 3; templates.size() < 2 * kTemplatesPerCompany; ++mask) {
-        const char company = mask % 2 == 1 ? 'A' : 'B';
-        const auto number = templates.size() / 2 + 1;
-        templates.push_back({company + std::to_string(number), WalshVector(mask)});
-        encrypted_templates.push_back(EncryptVector(context, company_b.publicKey, templates.back().values));
-    }
-    return RunExperiment(context, company_a, company_b, templates, encrypted_templates, queries);
+std::size_t ParsePartyCount(int argc, char** argv) {
+    if (argc == 1) return 2;
+    if (argc != 3 || std::string(argv[1]) != "--parties")
+        throw std::runtime_error("Usage: mpckks_membership [--parties 2|3|4]");
+    const auto count = std::stoul(argv[2]);
+    if (count < 2 || count > 4) throw std::runtime_error("Party count must be 2, 3, or 4");
+    return count;
+}
+
+bool Run(std::size_t count) {
+    const auto context = MakeContext();
+    auto joint = GenerateJointKeys(context, count);
+    std::cout << std::setprecision(12) << "CKKS slots=" << kSlots
+              << " ring_dimension=" << context->GetRingDimension()
+              << " parties=" << count << " threshold=" << kThreshold
+              << " max_error=" << kMaxError << " final_key_tag=" << joint.tag << '\n';
+    if (!RunProfile(context, joint, 1)) return false;
+    if (count == 2) return RunProfile(context, joint, 16);
+    if (count == 3) return RunProfile(context, joint, 16);
+    return true;
 }
 
 }  // namespace
 }  // namespace mphe
 
-int main() {
+int main(int argc, char** argv) {
     try {
-        return mphe::Run() ? 0 : 1;
+        return mphe::Run(mphe::ParsePartyCount(argc, argv)) ? 0 : 1;
     } catch (const std::exception& error) {
         std::cerr << "Experiment failed: " << error.what() << '\n';
         return 1;
