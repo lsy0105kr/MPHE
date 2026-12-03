@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(mphe LANGUAGES CXX)
 
-find_package(OpenFHE CONFIG REQUIRED)
+find_package(OpenFHE 1.6.1 EXACT CONFIG REQUIRED)
+find_package(nlohmann_json 3.2.0 REQUIRED)
 message(STATUS "OpenFHE ${BASE_OPENFHE_VERSION} (${OpenFHE_DIR})")
 
 add_executable(mpckks_membership src/main.cpp)
@@ -24,3 +25,5 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_options(mpckks_membership PRIVATE "LINKER:--no-as-needed")
 endif()
 target_link_libraries(mpckks_membership PRIVATE ${OpenFHE_LIBRARIES})
+
+target_link_libraries(mpckks_membership PRIVATE nlohmann_json::nlohmann_json)

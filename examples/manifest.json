@@ -1,0 +1,12 @@
+{
+  "companies": ["A", "B", "C"],
+  "enrollments": [
+    {"id": "a-staff-1", "company": "A", "person": "employee-1", "image": "../local/images/employee-1-enroll.jpg", "source": "user-authorized research image"},
+    {"id": "b-staff-1", "company": "B", "person": "employee-2", "image": "../local/images/employee-2-enroll.jpg", "source": "user-authorized research image"},
+    {"id": "c-staff-1", "company": "C", "person": "employee-3", "image": "../local/images/employee-3-enroll.jpg", "source": "user-authorized research image"}
+  ],
+  "queries": [
+    {"id": "registered-other-photo", "person": "employee-1", "image": "../local/images/employee-1-query.jpg", "registered": true, "source": "user-authorized research image, different capture"},
+    {"id": "unregistered", "person": "visitor-1", "image": "../local/images/visitor-1.jpg", "registered": false, "source": "user-authorized research image"}
+  ]
+}

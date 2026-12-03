@@ -1,5 +1,14 @@
 #include "experiment_data.h"
 #include "openfhe.h"
+#include "cryptocontext-ser.h"
+#include "scheme/ckksrns/ckksrns-ser.h"
+#include "ciphertext-ser.h"
+#include "key/key-ser.h"
+#include <nlohmann/json.hpp>
+#include <fstream>
+#include <filesystem>
+#include <set>
+#include <sstream>
 
 #include <algorithm>
 #include <chrono>
@@ -316,7 +325,10 @@ std::size_t ParsePartyCount(int argc, char** argv) {
     if (argc == 1) return 2;
     if (argc != 3 || std::string(argv[1]) != "--parties")
         throw std::runtime_error("Usage: mpckks_membership [--parties 2|3|4]");
-    const auto count = std::stoul(argv[2]);
+    std::size_t used = 0;
+    const std::string value = argv[2];
+    const auto count = std::stoul(value, &used);
+    if (used != value.size()) throw std::runtime_error("Invalid party count");
     if (count < 2 || count > 4) throw std::runtime_error("Party count must be 2, 3, or 4");
     return count;
 }
@@ -334,11 +346,15 @@ bool Run(std::size_t count) {
     return true;
 }
 
+#include "benchmark.h"
+
 }  // namespace
 }  // namespace mphe
 
 int main(int argc, char** argv) {
     try {
+        for (int i = 1; i < argc; ++i)
+            if (std::string(argv[i]) == "--benchmark") return mphe::RunBenchmark(argc, argv) ? 0 : 1;
         return mphe::Run(mphe::ParsePartyCount(argc, argv)) ? 0 : 1;
     } catch (const std::exception& error) {
         std::cerr << "Experiment failed: " << error.what() << '\n';

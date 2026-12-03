@@ -2,3 +2,25 @@ build/
 cmake-build-*/
 CMakeUserPresets.json
 .env
+
+# Local biometric research inputs, model weights, environments and outputs.
+.venv/
+local/
+__pycache__/
+*.onnx
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.npy
+*.npz
+*.embeddings.json
+*.key
+*.pem
+*.log
+*.results.json
+data/
+results/
+keys/
+*.embeddings.json.*
