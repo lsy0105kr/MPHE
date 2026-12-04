@@ -11,8 +11,6 @@
 
 **보안 범위:** 모든 회사가 복호화에 참여하고 Fusion으로 수치 점수를 복원합니다. 키 조각과 원본 벡터는 한 프로세스에 있습니다. 따라서 점수를 감춘 한 비트 출력, 2-of-3, 회사별 독립 프로세스, 승인된 전체 DB의 독립 재계산 검증은 구현되지 않았습니다. API 조사 및 향후 프로토콜 설계는 [threshold 출력과 DB 검증 메모](docs/threshold-output-and-db-validation.md)를 참고하세요. ArcFace 모델 준비, 매니페스트, 명령, 전체 측정값은 [ArcFace 재현·측정 기록](docs/arcface-benchmark.md)에 있습니다.
 
-![현재 구현의 N-of-N CKKS 시나리오](docs/scenario.svg)
-
 ## 빌드 및 합성 실행
 
 OpenFHE **v1.6.1**과 `nlohmann_json`이 필요합니다. 별도 OpenFHE prefix를 사용하면 CMake 명령에 `-DCMAKE_PREFIX_PATH=/path/to/openfhe-prefix`를 지정합니다.
