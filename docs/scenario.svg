@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">MPHE 현재 N-of-N CKKS fuzzy membership 시나리오</title>
+  <desc id="desc">회사별 템플릿과 질의를 공동 공개키로 암호화하고 계산 서버가 내적을 계산한다. 모든 회사가 부분 복호화에 참여해 Fusion으로 점수를 복원한 뒤 로컬 실험 코드가 임계값으로 허용 또는 거부한다. 전체 동작은 한 프로세스에서 모의된다.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52657a" />
+    </marker>
+    <style>
+      text { font-family: sans-serif; fill: #172b4d; }
+      .title { font-size: 28px; font-weight: 700; }
+      .subtitle { font-size: 16px; fill: #52657a; }
+      .head { font-size: 18px; font-weight: 700; }
+      .body { font-size: 15px; }
+      .small { font-size: 13px; fill: #52657a; }
+      .box { fill: #fff; stroke: #8da0b5; stroke-width: 2; rx: 14; }
+      .blue { fill: #eaf2ff; stroke: #4778c7; }
+      .purple { fill: #f2edff; stroke: #8264c8; }
+      .green { fill: #e9f7ef; stroke: #3d9662; }
+      .amber { fill: #fff5dc; stroke: #d49a22; }
+      .red { fill: #fff0ed; stroke: #c65a4b; }
+      .arrow { fill: none; stroke: #52657a; stroke-width: 2.5; marker-end: url(#arrow); }
+      .dash { stroke-dasharray: 7 6; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="760" fill="#f7f9fc" />
+  <text x="48" y="52" class="title">MPHE fuzzy membership: 현재 구현 시나리오</text>
+  <text x="48" y="80" class="subtitle">OpenFHE v1.6.1 · N-of-N CKKS · 단일 C++ 프로세스에서 역할을 모의</text>
+
+  <rect x="28" y="106" width="1144" height="490" rx="22" fill="#f0f4f9" stroke="#9aabba" stroke-width="2" stroke-dasharray="10 7" />
+  <rect x="50" y="94" width="316" height="28" rx="8" fill="#f0f4f9" />
+  <text x="60" y="114" class="small">로컬 실험 프로세스 경계 (실제 회사별 격리 아님)</text>
+
+  <rect x="56" y="153" width="235" height="104" class="box blue" />
+  <text x="78" y="183" class="head">회사 A · 템플릿</text>
+  <text x="78" y="210" class="body">512D 임베딩</text>
+  <text x="78" y="235" class="small">KeyGen · 공개키 기여 · 암호화</text>
+
+  <rect x="56" y="283" width="235" height="104" class="box blue" />
+  <text x="78" y="313" class="head">회사 B · 템플릿</text>
+  <text x="78" y="340" class="body">512D 임베딩</text>
+  <text x="78" y="365" class="small">키 기여 · 공동 공개키로 암호화</text>
+
+  <rect x="56" y="413" width="235" height="104" class="box blue" />
+  <text x="78" y="443" class="head">회사 C · 템플릿</text>
+  <text x="78" y="470" class="body">512D 임베딩</text>
+  <text x="78" y="495" class="small">키 기여 · 공동 공개키로 암호화</text>
+
+  <rect x="348" y="178" width="218" height="116" class="box purple" />
+  <text x="368" y="211" class="head">공동 공개키</text>
+  <text x="368" y="240" class="body">A: KeyGen</text>
+  <text x="368" y="265" class="body">B…N: 기여 · 트리 결합</text>
+
+  <rect x="348" y="357" width="218" height="116" class="box amber" />
+  <text x="368" y="390" class="head">게이트 질의</text>
+  <text x="368" y="419" class="body">512D 임베딩</text>
+  <text x="368" y="444" class="small">공동 공개키로 암호화</text>
+
+  <rect x="627" y="252" width="224" height="150" class="box purple" />
+  <text x="648" y="286" class="head">계산 서버</text>
+  <text x="648" y="316" class="body">암호문만 입력</text>
+  <text x="648" y="346" class="body">EvalInnerProduct</text>
+  <text x="648" y="373" class="small">질의 × 전체 템플릿</text>
+
+  <rect x="910" y="153" width="220" height="104" class="box blue" />
+  <text x="930" y="183" class="head">회사 A</text>
+  <text x="930" y="211" class="body">DecryptLead</text>
+  <text x="930" y="235" class="small">부분 복호화 출력</text>
+
+  <rect x="910" y="283" width="220" height="104" class="box blue" />
+  <text x="930" y="313" class="head">회사 B…N</text>
+  <text x="930" y="341" class="body">DecryptMain</text>
+  <text x="930" y="365" class="small">모든 회사가 참여해야 함</text>
+
+  <rect x="910" y="413" width="220" height="104" class="box red" />
+  <text x="930" y="443" class="head">Fusion · 점수 복원</text>
+  <text x="930" y="472" class="body">수치 점수 공개</text>
+  <text x="930" y="495" class="small">공식 MultipartyDecryptFusion</text>
+
+  <path d="M291 205 C315 205 321 236 348 236" class="arrow" />
+  <path d="M291 335 C318 335 319 262 348 254" class="arrow" />
+  <path d="M291 465 C322 465 317 275 348 269" class="arrow" />
+  <path d="M291 220 L595 135 L615 135 L627 266" class="arrow" />
+  <path d="M291 335 L627 327" class="arrow" />
+  <path d="M291 480 L595 548 L615 548 L627 387" class="arrow" />
+  <text x="475" y="150" class="small">암호화 DB</text>
+  <text x="449" y="321" class="small">템플릿 암호문</text>
+  <text x="477" y="544" class="small">암호화 DB</text>
+  <path d="M457 294 L457 357" class="arrow" />
+  <path d="M566 235 C590 235 595 289 627 302" class="arrow" />
+  <path d="M566 414 C596 414 599 365 627 351" class="arrow" />
+  <path d="M851 327 C879 327 876 205 910 205" class="arrow" />
+  <path d="M851 327 L910 335" class="arrow" />
+  <path d="M1020 257 L1020 283" class="arrow" />
+  <path d="M1020 387 L1020 413" class="arrow" />
+
+  <rect x="347" y="505" width="504" height="62" class="box green" />
+  <text x="370" y="533" class="head">실험 코드: max(score) ≥ 0.7 → 허용 / 거부</text>
+  <text x="370" y="555" class="small">FP64 기준값과 CKKS 점수를 모두 비교·출력</text>
+  <path d="M910 465 C886 465 881 536 851 536" class="arrow" />
+
+  <rect x="48" y="624" width="1104" height="94" class="box red" />
+  <text x="72" y="656" class="head">아직 제공하지 않는 보장</text>
+  <text x="72" y="684" class="body">점수를 숨긴 한 비트 출력 · 2-of-3 복호화 · 회사별 독립 프로세스 · 승인 DB의 독립 재계산 검증</text>
+  <text x="72" y="706" class="small">이 그림은 현재 기준선의 데이터 흐름이며, 배포형 보안 프로토콜이나 실제 네트워크 토폴로지를 나타내지 않음</text>
+</svg>
