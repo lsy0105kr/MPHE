@@ -52,20 +52,17 @@ Registrations persist across page/server restarts. Each added employee encrypts 
 
 Company membership is fixed for a server run. Employee changes and policy updates are supported; company join/leave rekeying is a separate research task.
 
-## Message + error, and speed comparison
+## CKKS precision and speed comparison
 
 In **Research observer**, matching a frame runs both reference paths on the same normalized embedding, gallery and threshold. The **Speed comparison** table shows each core time, decision, and the sum of core time plus shared face extraction.
 
-![Reference message/error overlap and same-input FP64/CKKS speed comparison](docs/images/ckks-diagnostics.png)
+Enable **Precision debug** before Match frame, then open **Research diagnostics → CKKS precision · MSB → LSB**. The conceptual bar overlays an official estimated low-order slot-error range on a scaled unit-message reference. Runtime Q, level, RNS count, scale and NoiseScaleDeg are measured; REAL Fusion GetLogError/GetLogPrecision supply the estimator. Internal multiply/rescale checkpoints and modulus headroom are **Unavailable**, not guessed. Output FP64 discrepancy remains a separate metric.
 
-*Actual OpenFHE measurements with synthetic Walsh vectors, not face data. The image's core times exclude face extraction; example values vary between runs.*
+This is not c0/c1 bit storage, a maximum error bound or a decryption noise budget. Diagnostic input decryption is optional and timed separately. [Source verification, units, normalization and limitations](docs/ckks-precision.md).
 
-Expand **Research diagnostics → CKKS · message + error**:
+![Observer precision diagnostics from a real synthetic run](docs/images/ckks-precision.png)
 
-- **512 features → one score:** query/template each occupy one ciphertext. Pairwise products are summed, yielding one encrypted similarity score. The program reads slot 0 after Fusion; the other positions are not extra employees or empty enrollment capacity.
-- **Message/error overlap:** blue is the FP64 reference `m`; the red band spans `m ± |e|`, where `e = CKKS decoded − m`; the marker shows the actual decoded value. The band is a visual aid, **not a confidence interval or cryptographic noise bound**.
-- **Zoom / actual scale:** small errors become visible by zooming the shared horizontal axis around `m`. Both message and error use the same scale, and the magnification is shown. Switch to the actual `[-1,1]` score axis to see why tiny errors cannot be distinguished there.
-- **Advanced:** ring capacity/RNS/scale details are collapsed. Capacity is not memory occupancy. Cryptographic noise budget is not measured.
+*Actual 3-party synthetic checkpoint; randomized estimates vary between runs. This is an observer panel, not Gate data.*
 
 ### Plain FP64 vs N-of-N CKKS
 

@@ -262,7 +262,7 @@ class Demo:
         query = extracted['queries'][0]
         query_started = time.perf_counter()
         try:
-            report = worker.call('query', query=query, trace=True)
+            report = worker.call('query', query=query, trace=True, precision_debug=body.get('precision_debug') is True)
         except WorkerError as exc:
             self.worker_error = str(exc)
             self.close()

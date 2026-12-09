@@ -32,10 +32,33 @@ Json CipherSample(const Encrypted& ct) {
 Json CipherInfo(const Encrypted& ct) {
     const auto& element = ct->GetElements().at(0);
     const double scale = ct->GetScalingFactor();
-    return {{"slots", ct->GetSlots()}, {"ring_dimension", ct->GetCryptoContext()->GetRingDimension()},
+    const auto cp=std::dynamic_pointer_cast<CryptoParametersCKKSRNS>(ct->GetCryptoParameters());
+    const auto tech=cp->GetScalingTechnique();
+    const bool flexible=tech==FLEXIBLEAUTO || tech==FLEXIBLEAUTOEXT;
+    const auto q=element.GetParams()->GetModulus();
+    return {{"remaining_modulus_bits", q.GetMSB()}, {"noise_scale_deg", ct->GetNoiseScaleDeg()},
+        {"scaling_technique",tech==FLEXIBLEAUTOEXT?"FLEXIBLEAUTOEXT":tech==FLEXIBLEAUTO?"FLEXIBLEAUTO":"other"},
+        {"effective_scale_bits",flexible && scale>0?Json(std::log2(scale)):Json(nullptr)},
+        {"decode_reference_bits",ct->GetCryptoContext()->GetEncodingParams()->GetPlaintextModulus()},
+        {"slots", ct->GetSlots()}, {"ring_dimension", ct->GetCryptoContext()->GetRingDimension()},
         {"components", ct->GetElements().size()}, {"level", ct->GetLevel()},
         {"rns_towers", element.GetNumOfElements()},
         {"scale_bits", scale > 0 && std::isfinite(scale) ? Json(std::log2(scale)) : Json(nullptr)}};
+}
+
+Json PrecisionEstimate(const Plaintext& pt, const Encrypted& ct) {
+    const auto cp=std::dynamic_pointer_cast<CryptoParametersCKKSRNS>(ct->GetCryptoParameters());
+    const auto tech=cp->GetScalingTechnique();
+    if(ct->GetElements()[0].GetNumOfElements()<=1 || (tech!=FLEXIBLEAUTO&&tech!=FLEXIBLEAUTOEXT) ||
+       ct->GetCryptoContext()->GetCKKSDataType()!=REAL || cp->GetExecutionMode()!=EXEC_EVALUATION)
+        return {{"kind","Unavailable"},{"reason","Estimator normalization verified only for multi-limb REAL flexible scaling in EXEC_EVALUATION"}};
+    try {
+        double error=pt->GetLogError(),precision=pt->GetLogPrecision();
+        if (!std::isfinite(error)||!std::isfinite(precision)) return {{"kind","Unavailable"}};
+        return {{"kind","Estimated"},{"log_error",error},{"precision_bits",precision},
+            {"slot_stddev_estimate",std::exp2(-precision)},
+            {"scope","REAL Decode aggregate approximation stddev estimate; not max error or correctness bound"}};
+    } catch (const std::exception& e) {return {{"kind","Unavailable"},{"reason",e.what()}};}
 }
 
 class MembershipWorker {
@@ -132,6 +155,8 @@ public:
         const auto total_start = Clock::now();
         const auto& row = request.at("query");
         const auto values = ReadVector(row);
+        const bool precision_debug=request.value("precision_debug",false);
+        std::vector<Plaintext> fused_plaintexts; fused_plaintexts.reserve(gallery.size());
 
         // Plain reference path includes every dot product, max selection and Gate decision.
         auto start = Clock::now();
@@ -177,6 +202,7 @@ public:
             if (!std::isfinite(score)) throw std::runtime_error("Nonfinite worker score");
             best = std::max(best, score);
             decoded.push_back(score);
+            fused_plaintexts.push_back(pt);
         }
         const bool ckks_allow = best >= threshold;
         const double ckks_ms = Milliseconds(Clock::now() - ckks_start);
@@ -229,11 +255,37 @@ public:
                     {"api", p == 0 ? "MultipartyDecryptLead" : "MultipartyDecryptMain"}, {"items", items}});
             }
         }
+        const double trace_ms=Milliseconds(Clock::now()-trace_start);
+        const auto debug_start=Clock::now();
+        Json precision_debug_report=nullptr;
+        if (precision_debug) {
+            Json input_estimate;
+            try {
+                std::vector<Encrypted> shares;
+                for(std::size_t p=0;p<count;++p) {
+                    auto share=p==0?context->MultipartyDecryptLead({encrypted_query},keys.parties[p].key.secretKey)
+                                   :context->MultipartyDecryptMain({encrypted_query},keys.parties[p].key.secretKey);
+                    shares.push_back(share.at(0));
+                }
+                Plaintext input;
+                auto result=context->MultipartyDecryptFusion(shares,&input);
+                input_estimate=result.isValid&&input?PrecisionEstimate(input,encrypted_query):Json({{"kind","Unavailable"}});
+            } catch(const std::exception& e){input_estimate={{"kind","Unavailable"},{"reason",e.what()}};}
+            Json final=Json::array();std::size_t i=0;
+            for(const auto& [id,entry]:gallery) {
+                final.push_back({{"template",id},{"metadata",CipherInfo(matches[i])},{"estimate",PrecisionEstimate(fused_plaintexts[i],matches[i])}});
+                ++i;
+            }
+            precision_debug_report={{"input",{{"metadata",CipherInfo(encrypted_query)},{"estimate",input_estimate}}},
+                {"final",final},{"intermediate",{{"kind","Unavailable"},{"reason","EvalInnerProduct internal EvalMult/EvalSum not instrumented"}}},
+                {"modulus_headroom",{{"kind","Unavailable"},{"reason","No coefficient-norm/correctness bound measured"}}}};
+        }
+        const double precision_debug_ms=Milliseconds(Clock::now()-debug_start);
         return {{"passed", !mismatch && max_error <= kMaxError}, {"templates", gallery.size()},
-            {"query", query}, {"comparison", comparison}, {"ckks_core_ms", ckks_ms}, {"validation_ms", validation_ms}, {"fp64_ms", fp64_ms}, {"query_encrypt_ms", query_ms},
+            {"query", query}, {"precision_diagnostics", precision_debug_report}, {"precision_diagnostics_ms", precision_debug?Json(precision_debug_ms):Json(nullptr)}, {"comparison", comparison}, {"ckks_core_ms", ckks_ms}, {"validation_ms", validation_ms}, {"fp64_ms", fp64_ms}, {"query_encrypt_ms", query_ms},
             {"match_ms", match_ms}, {"partial_decrypt_ms", partial_ms}, {"fusion_ms", fusion_ms},
             {"worker_query_total_ms", query_total_ms}, {"trace", trace},
-            {"trace_ms", Milliseconds(Clock::now()-trace_start)}};
+            {"trace_ms", trace_ms}};
 
     }
 };

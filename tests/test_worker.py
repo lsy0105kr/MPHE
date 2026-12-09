@@ -24,7 +24,7 @@ class PersistentWorkerTests(unittest.TestCase):
             try:
                 worker.call('init', threshold=0.7, enrollments=[dict(id='A',company='A',values=walsh(0))])
                 values=[0.8*a+0.6*b for a,b in zip(walsh(0),walsh(511))]
-                report=worker.call('query',query=dict(id='ckks-fixture',values=values),trace=True)
+                report=worker.call('query',query=dict(id='ckks-fixture',values=values),trace=True,precision_debug=True)
                 self.assertTrue(report['passed'])
                 comparison=report['comparison']
                 self.assertEqual(comparison['fp64']['allow'],report['query']['fp64_allow'])
@@ -37,6 +37,21 @@ class PersistentWorkerTests(unittest.TestCase):
                 self.assertTrue(comparison['key_setup_excluded'])
                 self.assertTrue(comparison['enrollment_encryption_excluded'])
                 self.assertGreaterEqual(report['validation_ms'],0)
+                diagnostic=report['precision_diagnostics']
+                self.assertGreater(report['precision_diagnostics_ms'],0)
+                for point in (diagnostic['input'],diagnostic['final'][0]):
+                    self.assertEqual(point['estimate']['kind'],'Estimated')
+                    self.assertAlmostEqual(point['estimate']['precision_bits']+point['estimate']['log_error'],point['metadata']['decode_reference_bits'])
+                    self.assertGreater(point['metadata']['remaining_modulus_bits'],0)
+                    self.assertGreater(point['metadata']['noise_scale_deg'],0)
+                print('PRECISION',diagnostic)
+                self.assertEqual(diagnostic['modulus_headroom']['kind'],'Unavailable')
+                plain_run=worker.call('query',query=dict(id='debug-off',values=values),trace=True)
+                self.assertIsNone(plain_run['precision_diagnostics'])
+                self.assertIsNone(plain_run['precision_diagnostics_ms'])
+                self.assertEqual(plain_run['worker']['key_generation_count'],1)
+                self.assertEqual(plain_run['worker']['ciphertext_fingerprints'],report['worker']['ciphertext_fingerprints'])
+                self.assertEqual(plain_run['worker']['worker_id'],report['worker']['worker_id'])
                 config=report['worker']['ckks']
                 self.assertEqual(config['logical_slots'],512)
                 self.assertEqual(config['ring_complex_capacity'],config['ring_dimension']//2)

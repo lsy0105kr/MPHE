@@ -138,10 +138,13 @@ class WebcamPipelineTests(unittest.TestCase):
                         reply['query']['decision_mismatch'] = True
                     return reply
                 with patch.object(demo.worker, 'call', side_effect=simulated_observer_difference):
-                    observer_difference = capture('obama-2009.jpg', action='query')
+                    observer_difference = capture('obama-2009.jpg', action='query', precision_debug=True)
                 self.assertFalse(observer_difference['report']['passed'])
                 self.assertTrue(observer_difference['gate']['allow'])
                 self.assertNotIn('fp64',json.dumps(observer_difference['gate']))
+                self.assertEqual(observer_difference['report']['precision_diagnostics']['input']['estimate']['kind'],'Estimated')
+                self.assertNotIn('precision',json.dumps(observer_difference['gate']))
+                self.assertEqual(observer_difference['report']['worker']['worker_id'],identity)
                 query('biden.jpg', False, 1)
                 added = capture('biden.jpg', action='enroll', company='B', person='B-employee')
                 self.assertGreaterEqual(added['state']['last_update']['enrollment_encrypt_ms'], 0)

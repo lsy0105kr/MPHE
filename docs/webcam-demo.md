@@ -100,17 +100,13 @@ Run `./demo.sh` (or `bash demo.sh`) from a WSL/Linux terminal. It prints `== MPH
 
 Options: `--parties N`, `--threshold X`, `--port P`, `--data-dir PATH`, `--non-interactive`, `--no-build`, `--check`, `--help`. `--check` verifies configuration, Python packages, local model files and build prerequisites without starting or building; port availability is checked only on actual launch. A busy port prompts for an alternate port in interactive mode; non-interactive mode fails explicitly. You can also choose `--port 8766`. No package/model download or automatic process termination occurs. The default launcher builds the C++ target incrementally, then uses exec to keep the server in the foreground; Ctrl+C closes the C++ worker as well.
 
-In **Research observer** view, the speed table compares the same frame, templates and threshold. **Research diagnostics → CKKS · message + error** now shows the scalar calculation and overlaid message/error diagram.
+In **Research observer** view, the speed table compares the same frame, templates and threshold. **Research diagnostics → CKKS precision · MSB → LSB** shows optional source-verified precision diagnostics.
 
-### Understanding the diagram
+### Precision diagnostics
 
-The two blue input strips are symbolic 512D feature vectors packed in one ciphertext each. `EvalInnerProduct(...,512)` multiplies corresponding positions and sums the 512 products into one encrypted score. It is not allocating one result slot per employee: there is a separate result ciphertext for each employee, and this program consumes its slot 0 after Fusion. Other result positions are not treated as zeros or free registration capacity.
+The earlier FP64-score zoom and ring-occupancy graphics have been replaced. Enable **Precision debug** and match again. Input/final checkpoint cards show measured Q bit length, runtime effective scale and estimated REAL Fusion precision. A conceptual MSB→LSB blue scaled-message bar has a translucent red low-order slot-equivalent error overlay. Intermediate multiplication/rescale states and modulus headroom are Unavailable. The standard-deviation estimate is not a maximum, coefficient-noise norm, correctness proof or decision guarantee.
 
-For a selected employee score, `m` is the FP64 reference and `e = CKKS decoded − m`. The blue bar represents the reference message. A translucent red band `m ± |e|` overlaps its boundary, while a red marker shows the actual decoded value `m+e`. This symmetric band is constructed from the observed absolute residual to illustrate overlap; it is **not** a statistical confidence interval, a guaranteed error bound, or the secret CKKS decryption-noise polynomial.
-
-By default the shared horizontal axis is zoomed around `m`, with magnification shown. The message and red band use the same scale. At the actual `[-1,1]` score scale, a ~1e-12 error is correctly almost invisible; there is no artificial minimum-width error fill. Negative/positive errors, zero residual and stale-worker/gallery/policy changes are covered by tests.
-
-The former batch/ring-capacity graphic is moved to **Advanced**. A configured 512-slot batch on a ring allowing 8192 complex slots is a configuration ratio, not physical memory occupancy. Sparse encoding may repeat the batch. Actual level/RNS/scale metadata remain available as text and are not interpreted as a noise budget.
+Read the [source-verified definitions and optional cost boundaries](ckks-precision.md). FP64 discrepancy remains separate. Extra diagnostics are outside all core comparison timers, but inside total server wall time.
 
 ### Measured plain/encrypted speed
 
