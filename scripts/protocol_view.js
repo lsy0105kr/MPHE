@@ -98,6 +98,7 @@
   function render() {
     if (!state) return;
     const view=model(state,previews,latest,role,step,mode);
+    root.MPHESpeed?.update(state,view.valid?latest:null);
     root.MPHECKKS?.update(state,view.valid?latest:null);
     get('protocolCaption').textContent=view.caption;
     get('protocolEvidence').textContent=view.valid ? 'Query '+view.queryId+' · recorded trace' : 'Run a query for a recorded trace';

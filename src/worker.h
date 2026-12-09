@@ -133,19 +133,26 @@ public:
         const auto& row = request.at("query");
         const auto values = ReadVector(row);
 
+        // Plain reference path includes every dot product, max selection and Gate decision.
         auto start = Clock::now();
         std::vector<double> plain;
+        plain.reserve(gallery.size());
         double plain_best = -2;
         for (const auto& [id, entry] : gallery) {
             const auto score = PlainScore(values, entry.values);
             plain.push_back(score); plain_best = std::max(plain_best, score);
         }
+        const bool plain_allow = plain_best >= threshold;
         const double fp64_ms = Milliseconds(Clock::now() - start);
+
+        // Encrypted reference path excludes the FP64 baseline and observer validation.
+        const auto ckks_start = Clock::now();
         start = Clock::now();
         const auto encrypted_query = EncryptVector(context, keys.public_key, values);
         const double query_ms = Milliseconds(Clock::now() - start);
         start = Clock::now();
         std::vector<Encrypted> matches;
+        matches.reserve(gallery.size());
         for (const auto& [id, entry] : gallery)
             matches.push_back(context->EvalInnerProduct(encrypted_query, entry.ciphertext, kSlots));
         const double match_ms = Milliseconds(Clock::now() - start);
@@ -155,10 +162,10 @@ public:
             partials.push_back(p == 0 ? context->MultipartyDecryptLead(matches, keys.parties[p].key.secretKey)
                                      : context->MultipartyDecryptMain(matches, keys.parties[p].key.secretKey));
         const double partial_ms = Milliseconds(Clock::now() - start);
-        double fusion_ms = 0, best = -2, max_error = 0;
-        Json scores = Json::array();
-        std::size_t index = 0;
-        for (const auto& [id, entry] : gallery) {
+        double fusion_ms = 0, best = -2;
+        std::vector<double> decoded;
+        decoded.reserve(matches.size());
+        for (std::size_t index = 0; index < matches.size(); ++index) {
             start = Clock::now();
             std::vector<Encrypted> shares;
             for (const auto& p : partials) shares.push_back(p[index]);
@@ -168,17 +175,37 @@ public:
             const auto score = pt->GetCKKSPackedValue().at(0).real();
             fusion_ms += Milliseconds(Clock::now() - start);
             if (!std::isfinite(score)) throw std::runtime_error("Nonfinite worker score");
-            max_error = std::max(max_error, std::abs(score - plain[index])); best = std::max(best, score);
-            scores.push_back({{"template", id}, {"company", entry.company}, {"fp64", plain[index]}, {"ckks", score}});
+            best = std::max(best, score);
+            decoded.push_back(score);
+        }
+        const bool ckks_allow = best >= threshold;
+        const double ckks_ms = Milliseconds(Clock::now() - ckks_start);
+
+        start = Clock::now();
+        double max_error = 0;
+        Json scores = Json::array();
+        std::size_t index = 0;
+        for (const auto& [id, entry] : gallery) {
+            max_error = std::max(max_error, std::abs(decoded[index] - plain[index]));
+            scores.push_back({{"template", id}, {"company", entry.company}, {"fp64", plain[index]}, {"ckks", decoded[index]}});
             ++index;
         }
         ++query_count;
-        const bool mismatch = (best >= threshold) != (plain_best >= threshold);
+        const bool mismatch = ckks_allow != plain_allow;
         Json query = {{"id", row.at("id")}, {"threshold", threshold},
             {"fp64_best", gallery.empty() ? Json(nullptr) : Json(plain_best)},
             {"ckks_best", gallery.empty() ? Json(nullptr) : Json(best)},
-            {"fp64_allow", plain_best >= threshold}, {"ckks_allow", best >= threshold},
+            {"fp64_allow", plain_allow}, {"ckks_allow", ckks_allow},
             {"decision_mismatch", mismatch}, {"max_abs_error", max_error}, {"scores", scores}};
+        Json comparison = {{"templates", gallery.size()}, {"parties", count},
+            {"threshold", threshold}, {"key_setup_excluded", true}, {"enrollment_encryption_excluded", true},
+            {"fp64", {{"match_decide_ms", fp64_ms}, {"allow", plain_allow}}},
+            {"ckks", {{"query_encrypt_match_decrypt_decide_ms", ckks_ms}, {"allow", ckks_allow},
+                {"query_encrypt_ms", query_ms}, {"match_ms", match_ms},
+                {"partial_decrypt_ms", partial_ms}, {"fusion_ms", fusion_ms}}},
+            {"core_time_ratio", fp64_ms > 0 ? Json(ckks_ms/fp64_ms) : Json(nullptr)},
+            {"decision_agreement", !mismatch}, {"scope", "same normalized query and gallery; sequential C++ core only; FP64 first; no network"}};
+        const double validation_ms = Milliseconds(Clock::now() - start);
         const double query_total_ms = Milliseconds(Clock::now()-total_start);
         Json trace = nullptr;
         const auto trace_start = Clock::now();
@@ -203,7 +230,7 @@ public:
             }
         }
         return {{"passed", !mismatch && max_error <= kMaxError}, {"templates", gallery.size()},
-            {"query", query}, {"fp64_ms", fp64_ms}, {"query_encrypt_ms", query_ms},
+            {"query", query}, {"comparison", comparison}, {"ckks_core_ms", ckks_ms}, {"validation_ms", validation_ms}, {"fp64_ms", fp64_ms}, {"query_encrypt_ms", query_ms},
             {"match_ms", match_ms}, {"partial_decrypt_ms", partial_ms}, {"fusion_ms", fusion_ms},
             {"worker_query_total_ms", query_total_ms}, {"trace", trace},
             {"trace_ms", Milliseconds(Clock::now()-trace_start)}};

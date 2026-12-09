@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const {comparisonModel}=require('../scripts/speed_view.js');
+const worker={ready:true,worker_id:'w',gallery_revision:1,policy_revision:0};
+const state={worker};
+const report={worker,query:{id:'q'},trace:{worker_id:'w',query_id:'q',gallery_revision:1,policy_revision:0},comparison:{templates:3,parties:3,fp64:{match_decide_ms:0.002,allow:true},ckks:{query_encrypt_match_decrypt_decide_ms:200,allow:true}}};
+const latest={report,extraction_ms:100};
+let m=comparisonModel(state,latest);
+assert.equal(m.plain,0.002);assert.equal(m.encrypted,200);assert.equal(m.ratio,100000);
+assert.equal(m.plainWithFace,100.002);assert.equal(m.ckksWithFace,300);assert.equal(m.agree,true);
+assert.equal(comparisonModel({...state,worker:{...worker,worker_id:'reset'}},latest),null);
+assert.equal(comparisonModel({...state,worker:{...worker,policy_revision:1}},latest),null);
+assert.equal(comparisonModel(state,null),null);
+assert.equal(comparisonModel(state,{report}).common,null);
+const zero={report:{...report,comparison:{...report.comparison,fp64:{match_decide_ms:0,allow:false}}}};
+assert.equal(comparisonModel(state,zero).ratio,null);
+assert.equal(comparisonModel(state,zero).agree,false);
+console.log('PASS: FP64/CKKS timing scopes, shared extraction sum, resolution guard and stale response removal');

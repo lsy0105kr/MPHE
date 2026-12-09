@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {visualModel}=require('../scripts/ckks_view.js');
+const {visualModel,overlapModel}=require('../scripts/ckks_view.js');
 const before={slots:512,level:0,rns_towers:5,components:2,scale_bits:50};
 const after={...before,level:1,rns_towers:4};
 const worker={worker_id:'w',ready:true,gallery_revision:1,policy_revision:0,
@@ -36,3 +36,19 @@ if(fs.existsSync(fixture)){
   assert.ok(actual.error.absolute<=1e-4);
 }
 console.log('PASS: logical slots vs ring capacity, observed RNS metadata, linear/log error scales and stale result removal');
+
+for(const [reference,error] of [[0.8,0.01],[0.8,-0.01],[-0.8,0.01],[-0.8,-0.01],[0,1e-12]]){
+  const image=overlapModel({fp64:reference,ckks:reference+error},'zoom');
+  assert.equal(image.reference,0.5);
+  assert.ok(image.bandStart<=image.reference);
+  assert.ok(image.bandStart+image.bandWidth>=image.reference);
+  assert.ok(Math.abs(image.bandWidth-2*image.errorWidth)<1e-12);
+  assert.ok(Math.abs(image.e-error)<1e-15);
+}
+const actual=overlapModel({fp64:0.8,ckks:0.800000000001},'actual');
+assert.ok(actual.errorWidth<1e-10);
+assert.ok(actual.bandWidth<1e-10);
+const exact=overlapModel({fp64:0.8,ckks:0.8},'zoom');
+assert.equal(exact.errorWidth,0);assert.equal(exact.bandWidth,0);
+assert.equal(overlapModel(null),null);
+console.log('PASS: message/error overlap, shared zoom scaling, both signs and zero error');

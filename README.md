@@ -52,20 +52,36 @@ Registrations persist across page/server restarts. Each added employee encrypts 
 
 Company membership is fixed for a server run. Employee changes and policy updates are supported; company join/leave rekeying is a separate research task.
 
-## CKKS diagnostics
+## Message + error, and speed comparison
 
-Expand **Research diagnostics → CKKS view · Slots / Levels / Error**.
+In **Research observer**, matching a frame runs both reference paths on the same normalized embedding, gallery and threshold. The **Speed comparison** table shows each core time, decision, and the sum of core time plus shared face extraction.
 
-![CKKS logical slots, actual modulus-chain metadata and measured numerical error](docs/images/ckks-diagnostics.png)
+![Reference message/error overlap and same-input FP64/CKKS speed comparison](docs/images/ckks-diagnostics.png)
 
-*Actual OpenFHE measurements using synthetic Walsh vectors, not face data. The figure is an example run; randomized CKKS values vary.*
+*Actual OpenFHE measurements with synthetic Walsh vectors, not face data. The image's core times exclude face extraction; example values vary between runs.*
 
-- **Slots:** 512 input dimensions map to 512 logical positions. The inner-product score is read from **slot 0**; other output slots are not assumed zero.
-- **Batch/ring ratio:** 512 configured positions versus 8192 complex-slot capacity for ring dimension 16384. Sparse encoding can repeat the logical batch; the remainder is not interpreted as physical zeros.
-- **Level/RNS/scale:** actual ciphertext metadata, separate from a cryptographic noise estimate.
-- **Error:** `abs(CKKS − FP64)` against tolerance **`1e-4`**, shown on linear and log scales. **Cryptographic noise budget is not measured.**
+Expand **Research diagnostics → CKKS · message + error**:
 
-The Gate result object contains only query/worker IDs, threshold, CKKS best score and PASS/DENY. Plaintext/error comparison belongs to the research observer; it does not control the Gate decision.
+- **512 features → one score:** query/template each occupy one ciphertext. Pairwise products are summed, yielding one encrypted similarity score. The program reads slot 0 after Fusion; the other positions are not extra employees or empty enrollment capacity.
+- **Message/error overlap:** blue is the FP64 reference `m`; the red band spans `m ± |e|`, where `e = CKKS decoded − m`; the marker shows the actual decoded value. The band is a visual aid, **not a confidence interval or cryptographic noise bound**.
+- **Zoom / actual scale:** small errors become visible by zooming the shared horizontal axis around `m`. Both message and error use the same scale, and the magnification is shown. Switch to the actual `[-1,1]` score axis to see why tiny errors cannot be distinguished there.
+- **Advanced:** ring capacity/RNS/scale details are collapsed. Capacity is not memory occupancy. Cryptographic noise budget is not measured.
+
+### Plain FP64 vs N-of-N CKKS
+
+FP64 core includes all plain dot products, best-score selection and threshold decision. CKKS core includes query encryption, encrypted matching, all-party partial decryption, Fusion and decision. Both exclude shared face extraction, initial key/gallery setup and observer validation/serialization. The existing keys/ciphertexts are reused.
+
+Example real-face measurements (3 parties, sequential local C++ run, 2026-12-09):
+
+| Templates | FP64 core µs | CKKS core ms | Shared extraction ms | FP64 + face ms (sum) | CKKS + face ms (sum) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.558 | 73.204 | 193.939 | 193.939 | 267.143 |
+| 2 | 0.991 | 123.405 | 187.611 | 187.612 | 311.016 |
+| 3 | 1.191 | 201.065 | — | — | — |
+
+The 3-template row is a restored-gallery direct-worker check, so face extraction is not measured there. These are individual warm-data observations, not throughput statistics. FP64 runs first; its sub-microsecond time and the resulting CKKS/FP64 ratio are sensitive to timer/cache effects. “Face + core” is an arithmetic sum, not a separately measured HTTP request. Neither path includes distributed/network costs.
+
+Plaintext reference values and timing comparison stay in the **research observer report**. The Gate result object contains only IDs, threshold, CKKS best score and PASS/DENY; the FP64 baseline does not control Gate.
 
 ## Cryptographic path
 
@@ -92,6 +108,7 @@ MPLCONFIGDIR=/tmp/mphe-matplotlib NO_ALBUMENTATIONS_UPDATE=1 \
 node tests/test_webcam_ui.cjs
 node tests/test_protocol_view.cjs
 node tests/test_ckks_view.cjs
+node tests/test_speed_view.cjs
 
 OMP_NUM_THREADS=2 ./build/mpckks_membership --parties 3
 OMP_NUM_THREADS=2 ./build/mpckks_membership --benchmark --parties 8 --threshold 0.7

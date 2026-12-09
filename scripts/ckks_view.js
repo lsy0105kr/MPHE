@@ -29,58 +29,64 @@
         logPosition:error===0?0:clamp((Math.log10(error)-LOG_MIN)/(LOG_MAX-LOG_MIN)),
         overTolerance:error>TOLERANCE,belowLogFloor:error<10**LOG_MIN}};
   }
-  if(typeof module!=='undefined'&&module.exports)module.exports={visualModel,TOLERANCE,LOG_MIN,LOG_MAX,GROUP};
+  function overlapModel(score,mode='zoom') {
+    if(!score || !Number.isFinite(score.fp64) || !Number.isFinite(score.ckks))return null;
+    const m=score.fp64,e=score.ckks-m;
+    const halfSpan=Math.max(2*Math.abs(e),4*Number.EPSILON*Math.max(1,Math.abs(m)));
+    const zoom=mode==='zoom';
+    const position=value=>zoom?clamp(0.5+(value-m)/(2*halfSpan)):clamp((value+1)/2);
+    const reference=zoom?0.5:position(m), decoded=zoom?clamp(0.5+e/(2*halfSpan)):position(score.ckks);
+    const radius=zoom?Math.abs(e)/(2*halfSpan):Math.abs(e)/2;
+    const bandStart=clamp(reference-radius),bandEnd=clamp(reference+radius);
+    const zero=position(0), signalStart=Math.min(zero,reference), signalEnd=Math.max(zero,reference);
+    return {m,e,absolute:Math.abs(e),mode,halfSpan,reference,decoded,
+      signalStart,signalWidth:signalEnd-signalStart,errorStart:Math.min(reference,decoded),
+      errorWidth:Math.abs(decoded-reference),bandStart,bandWidth:bandEnd-bandStart,magnification:zoom?1/halfSpan:1,
+      clipped:!zoom&&(Math.abs(m)>1||Math.abs(score.ckks)>1)};
+  }
+  if(typeof module!=='undefined'&&module.exports)module.exports={visualModel,overlapModel,TOLERANCE,LOG_MIN,LOG_MAX,GROUP};
   if(!root.document)return;
   const doc=root.document,get=id=>doc.getElementById(id);
-  let state=null,latest=null,selected='';
+  let state=null,latest=null,selected='',mode='zoom';
   const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
-  function slotRow(label,model,output){
-    const row=el('div',undefined,'slot-row');row.append(el('strong',label));
-    const track=el('div',undefined,'slot-track');track.setAttribute('role','img');
-    track.setAttribute('aria-label',output?'Only slot 0 is read; other slots are not consumed, not necessarily zero.':model.config.embedding_dimensions+' dimensions mapped to '+model.config.logical_slots+' logical slots.');
-    for(const group of model.groups){
-      const cell=el('span',undefined,'slot-cell'+(output?' unread':''));
-      const fill=el('span',undefined,'slot-fill');fill.style.width=100*(output?group.outputFraction:group.inputFraction)+'%';cell.append(fill);
-      cell.title='Logical slots '+group.first+'–'+group.last+(output?': only slot 0 is consumed':': embedding input');track.append(cell);
-    }
-    row.append(track,el('small',output?'Read slot 0 · 1/'+model.config.logical_slots+' ('+(model.outputFraction*100).toFixed(3)+'%). Other positions: not read.':model.config.embedding_dimensions+'/'+model.config.logical_slots+' logical positions mapped · '+(model.packedFraction*100).toFixed(0)+'%. Each cell = up to '+GROUP+' slots.'));
-    return row;
-  }
   function render(){
     const m=visualModel(state,latest,selected), rootNode=get('ckksLayout');
-    if(!m.ready){rootNode.replaceChildren(el('p','Waiting for worker metadata.'));get('ckksErrorValue').textContent='Run a query.';get('ckksErrorFill').style.width='0%';get('ckksErrorPin').hidden=true;get('ckksErrorMeta').textContent='';get('ckksScore').replaceChildren(el('option','No score'));return;}
+    if(!m.ready){rootNode.replaceChildren(el('p','Waiting for worker metadata.'));get('ckksOverlap').replaceChildren(el('p','Run a query.'));get('ckksAdvanced').replaceChildren();get('ckksScore').replaceChildren(el('option','No score'));return;}
     const config=m.config;
-    const packing=el('div',undefined,'ckks-block');packing.append(el('h3','Logical packing'),
-      slotRow(m.valid?'Input ciphertext · query / template':'Configured input layout',m,false),
-      slotRow(m.valid?'Encrypted inner-product result':'Output layout · planned',m,true));
-    const ring=el('div',undefined,'ckks-block');ring.append(el('h3','Batch / ring capacity'));
-    const ringTrack=el('div',undefined,'ckks-meter'),ringFill=el('span',undefined,'ckks-meter-fill');ringFill.style.width=100*m.ringFraction+'%';ringTrack.append(ringFill);
-    ring.append(ringTrack,el('p',config.logical_slots+' configured / '+config.ring_complex_capacity+' complex-slot capacity ('+(m.ringFraction*100).toFixed(2)+'%) · ring dimension '+config.ring_dimension),
-      el('small','This is the configured batch ratio, not the fraction of physical slots holding zeros. Sparse encoding may replicate the logical batch.'));
-    const chain=el('div',undefined,'ckks-block');chain.append(el('h3','Stored modulus chain'));
-    function describe(label,info){
-      if(!info)return el('p',label+': awaiting ciphertext');
-      return el('p',label+': level '+info.level+' · '+info.rns_towers+' RNS limbs · '+info.components+' components · log₂(scale) '+(info.scale_bits?.toFixed(1)??'unknown'));
+    const flow=el('div',undefined,'packing-flow');
+    const inputs=el('div',undefined,'packing-inputs');
+    for(const [name,symbol] of [['Query','q'],['Employee template','x']]){
+      const box=el('div',undefined,'packed-message');box.append(el('strong',name+' · 1 ciphertext'),el('div','[ '+symbol+'₀ | '+symbol+'₁ | '+symbol+'₂ | … | '+symbol+'₅₁₁ ]','feature-strip'));inputs.append(box);
     }
-    chain.append(describe('Input',m.input),describe('Inner product',m.result));
-    if(m.remainingRnsFraction!==null){
-      const row=el('div',undefined,'rns-track');row.setAttribute('role','img');row.setAttribute('aria-label',m.result.rns_towers+' of '+m.input.rns_towers+' input RNS limbs remain');
-      for(let i=0;i<m.input.rns_towers;i++)row.append(el('span',i<m.result.rns_towers?'Q':'removed',i<m.result.rns_towers?'rns-limb':'rns-limb removed'));chain.append(row);
-    }
-    chain.append(el('small','Actual GetLevel / RNS metadata. These counts are not a decryption noise budget or a guarantee of remaining operations.'));
-    rootNode.replaceChildren(packing,ring,chain);
-    const chooser=get('ckksScore');chooser.replaceChildren(el('option','Worst absolute error'));
-    chooser.children[0].value='';
+    const operation=el('div',undefined,'packing-operation');operation.append(el('strong','× then Σ'),el('small','512 pairwise products, summed'));
+    const output=el('div',undefined,'packing-output');output.append(el('strong','1 encrypted score'),el('div','Enc(Σ qⱼxⱼ)','encrypted-score'),el('small',m.score?'Decoded: '+m.score.ckks.toFixed(9):'Decoded after all companies contribute'));
+    flow.append(inputs,operation,output);
+    rootNode.replaceChildren(el('h3','512 features → one similarity score'),flow,
+      el('small','512 positions hold one face embedding. Inner product reduces them to one number; the program reads result slot 0. Other result positions are not additional employees or unused enrollment capacity.'));
+    const technical=get('ckksAdvanced');
+    technical.replaceChildren(el('p','Configured batch: '+config.logical_slots+' feature slots. Ring dimension: '+config.ring_dimension+'; theoretical complex capacity: '+config.ring_complex_capacity+'. This is not memory occupancy; sparse encoding can replicate the logical batch.'));
+    for(const [name,info] of [['Input',m.input],['Result',m.result]]) if(info)technical.append(el('p',name+': level '+info.level+' · RNS limbs '+info.rns_towers+' · log₂(scale) '+info.scale_bits?.toFixed(1)));
+    const chooser=get('ckksScore');chooser.replaceChildren(el('option','Worst absolute error'));chooser.children[0].value='';
     for(const score of m.scores){const item=el('option',score.company+' / '+(state.enrollments.find(r=>r.id===score.template)?.person||score.template));item.value=score.template;chooser.append(item);}
     if(!m.scores.some(s=>s.template===selected))selected='';chooser.value=selected;
-    const error=m.error;
-    get('ckksErrorFill').style.width=(error?100*error.displayFraction:0)+'%';
-    get('ckksErrorPin').style.left=(error?100*error.logPosition:0)+'%';get('ckksErrorPin').hidden=!error;
-    get('ckksErrorValue').textContent=error?'|CKKS − FP64| = '+error.absolute.toExponential(4)+' · '+(100*error.toleranceFraction).toExponential(3)+'% of tolerance'+(error.overTolerance?' · EXCEEDS 1e-4':'')+(error.belowLogFloor?' · below log plot floor':''):'Run a query to measure numerical error.';
-    get('ckksErrorFill').className='ckks-meter-fill'+(error?.overTolerance?' exceeded':'');
-    get('ckksErrorMeta').textContent=m.score?'FP64 '+m.score.fp64.toPrecision(12)+' · CKKS '+m.score.ckks.toPrecision(12)+' · output slot 0':'No error or noise estimate is fabricated before a query.';
-    get('ckksErrorBar').setAttribute('aria-label',error?'Absolute numerical error '+error.absolute+' relative to tolerance '+TOLERANCE:'No measured numerical error');
+    const picture=overlapModel(m.score,mode), container=get('ckksOverlap');
+    if(!picture){container.replaceChildren(el('p','Run a query to compare the reference message m and CKKS-decoded m + e.'));return;}
+    const formula=el('div',undefined,'message-equation');
+    formula.append(el('span','m = '+picture.m.toPrecision(17),'message-legend'),el('span',' + e = '+(picture.e>=0?'+':'')+picture.e.toExponential(4),'error-legend'),el('strong',' → '+m.score.ckks.toPrecision(17)));
+    const chart=el('div',undefined,'message-overlap');chart.setAttribute('role','img');chart.setAttribute('aria-label','Reference score '+picture.m+', decoded score '+m.score.ckks+', observed signed error '+picture.e+'. '+(mode==='zoom'?'Zoomed around the reference.':'Full score scale.'));
+    const signal=el('div',undefined,'message-signal');signal.style.left=100*picture.signalStart+'%';signal.style.width=100*picture.signalWidth+'%';
+    const error=el('div',undefined,'message-error');error.style.left=100*picture.bandStart+'%';error.style.width=100*picture.bandWidth+'%';
+    const reference=el('div',undefined,'message-reference');reference.style.left=100*picture.reference+'%';
+    const decoded=el('div',undefined,'message-decoded');decoded.style.left=100*picture.decoded+'%';
+    chart.append(signal,error,reference,decoded);
+    const axis=el('div',undefined,'overlap-axis');axis.append(el('span',mode==='zoom'?'m − '+picture.halfSpan.toExponential(2):'−1'),el('span',mode==='zoom'?'m (reference)':'0'),el('span',mode==='zoom'?'m + '+picture.halfSpan.toExponential(2):'+1'));
+    container.replaceChildren(formula,chart,axis,
+      el('p','Blue: reference message m · red overlay: ±|e| around m · red marker: actual decoded m + e.'),
+      el('small',mode==='zoom'?'Horizontal zoom ×'+picture.magnification.toExponential(2)+' around m. The same horizontal scale is used for message and ±|e| band.':'Actual score scale. A tiny error may be visually indistinguishable; use Zoom.'),
+      el('small','|e| = '+picture.absolute.toExponential(4)+' / tolerance 1e-4. This is the measured FP64 difference, the ±|e| band is a visual aid, not a noise bound or a confidence interval.'));
+    if(picture.clipped)container.append(el('small','Marker outside the displayed [−1,1] range is clipped.'));
   }
   root.MPHECKKS={update(s,result){state=s;latest=result;render();}};
   get('ckksScore').onchange=e=>{selected=e.target.value;render();};
+  get('ckksScale').onchange=e=>{mode=e.target.value;render();};
 })(typeof window!=='undefined'?window:globalThis);

@@ -23,15 +23,19 @@ body{font:16px system-ui;max-width:1240px;margin:28px auto;padding:0 20px;backgr
 <details><summary>Manage enrollments</summary><pre id="gallery"></pre><div id="photos" style="display:flex;flex-wrap:wrap;gap:16px"></div></details>
 </section>
 <section id="resultConsole" aria-live="polite"><p id="status">Connecting…</p><a href="#protocolExplorer">View recorded protocol ↑</a><details><summary>Query timings</summary><pre id="result"></pre><small>Single-process sequential measurement. Server total excludes browser capture/upload and final report file write. C++ total excludes observer trace generation.</small></details></section>
-<section id="observerPanel"><details><summary>Research diagnostics · Plain / Cipher / Error</summary><small>Observer-only display, excluded from the Gate result object. This prototype still shares local memory; role filters are not access control. Cipher residues are not CKKS plaintext slots.</small><pre id="researchQuery">Run a query.</pre><details id="ckksView"><summary>CKKS view · Slots / Levels / Error</summary>
-<small>Measured layout and numerical error. Cryptographic noise budget: not measured.</small>
-<div id="ckksLayout" class="ckks-grid"></div>
-<div class="ckks-block"><h3>Numerical error <label class="ckks-chooser"><select id="ckksScore"><option value="">Worst absolute error</option></select></label></h3>
-<p id="ckksErrorValue">Run a query.</p><small id="ckksErrorMeta"></small>
-<label>Linear · error / tolerance (1e-4)</label><div id="ckksErrorBar" class="ckks-meter" role="img"><span id="ckksErrorFill" class="ckks-meter-fill"></span></div>
-<label>Log₁₀ error magnitude · not a budget percentage</label><div class="error-log-track"><span id="ckksErrorPin" class="error-log-pin" hidden></span></div><div class="error-log-labels"><span>1e-16</span><span>1e-12</span><span>1e-8</span><span>1e-4 tolerance</span></div>
-</div></details><div class="table-scroll"><table><thead><tr><th>Employee</th><th>Encrypted score sample (c0 / limb 0)</th><th>FP64 reference</th><th>CKKS decoded</th><th>|Error|</th></tr></thead><tbody id="researchScores"></tbody></table></div></details></section>
+<section id="observerPanel"><h2>Speed comparison · same frame</h2>
+<p id="speedSummary">Match a frame to compare.</p><div class="table-scroll"><table><thead><tr><th>Reference path</th><th>Core: compare → decide</th><th>Face + core (sum)</th><th>Decision</th></tr></thead><tbody id="speedRows"></tbody></table></div>
+<small id="speedCommon"></small><details><summary>Timing scope</summary><p id="speedBreakdown"></p><small>Both paths use the same normalized embedding, templates and threshold, sequentially in C++. FP64 runs first and is a non-private observer baseline. CKKS core includes query encryption, all encrypted matches, N-party partial decryption, Fusion and threshold decision. Keys and gallery encryption are reused. Face extraction, diagnostics, JSON/IPC and initial setup are excluded from both core timers. Single query, warm data, no distributed/network performance claim.</small></details>
+<details><summary>Research diagnostics · Plain / Cipher / Error</summary><small>Observer-only display, excluded from the Gate result object. This prototype still shares local memory; role filters are not access control. Cipher residues are not CKKS plaintext slots.</small><pre id="researchQuery">Run a query.</pre><details id="ckksView"><summary>CKKS · message + error</summary>
+<div id="ckksLayout"></div>
+<div class="ckks-block"><h3>Reference message + observed error</h3>
+<label>Score <select id="ckksScore"><option value="">Worst absolute error</option></select></label>
+<label>Scale <select id="ckksScale"><option value="zoom">Zoom around message</option><option value="actual">Actual score scale [−1,1]</option></select></label>
+<div id="ckksOverlap">Run a query.</div></div>
+<details><summary>Advanced: ring / RNS metadata</summary><div id="ckksAdvanced"></div></details>
+</details><div class="table-scroll"><table><thead><tr><th>Employee</th><th>Encrypted score sample (c0 / limb 0)</th><th>FP64 reference</th><th>CKKS decoded</th><th>|Error|</th></tr></thead><tbody id="researchScores"></tbody></table></div></details></section>
 <section><details><summary>Setup & implementation notes</summary><pre id="workerStatus"></pre><button id="restartWorker">Restart worker</button><small>Key and initial enrollment encryption are setup costs. Changing τ reuses keys and ciphertexts. Company membership is fixed for each server run; --parties N requires N ≥ 2. Key work grows with N; partial decryption and diagnostics grow with N × templates. Every party is required for N-of-N. No distributed/network performance has been measured.</small><small>Python owns local photos/embeddings; C++ currently holds all plaintext vectors for FP64 validation and all secret shares. No private-key values are exported. Company-side privacy needs separate processes and a different trust boundary.</small></details></section>
+<script src="/speed_view.js"></script>
 <script src="/ckks_view.js"></script>
 <script src="/protocol_view.js"></script>
 <script>
@@ -110,7 +114,7 @@ async function capture(action) {
       if(!decision || decision.worker_id !== expectedWorker || decision.query_id !== multi.id) throw Error('Mismatched Gate response');
       window.MPHEProtocol?.query(data);
       $('status').textContent = `${decision.allow ? 'PASS' : 'DENY'} · score ${decision.best_score.toFixed(6)} · threshold ${decision.threshold}`;
-      $('result').textContent = `Query ${multi.id}\nFace extraction ${data.extraction_ms.toFixed(2)} ms\nQuery encryption ${r.query_encrypt_ms.toFixed(2)} ms\nMatching ${r.match_ms.toFixed(2)} ms\nPartial decrypt ${r.partial_decrypt_ms.toFixed(2)} ms\nFusion ${r.fusion_ms.toFixed(2)} ms\nC++ total ${r.worker_query_total_ms.toFixed(2)} ms · server total ${data.server_total_ms.toFixed(2)} ms\nObserver trace ${r.trace_ms?.toFixed(2) || '0.00'} ms · local IPC roundtrip ${data.worker_roundtrip_ms.toFixed(2)} ms`;
+      $('result').textContent = `Query ${multi.id}\nFace extraction ${data.extraction_ms.toFixed(2)} ms\nQuery encryption ${r.query_encrypt_ms.toFixed(2)} ms\nMatching ${r.match_ms.toFixed(2)} ms\nPartial decrypt ${r.partial_decrypt_ms.toFixed(2)} ms\nFusion ${r.fusion_ms.toFixed(2)} ms\nCKKS core ${r.ckks_core_ms?.toFixed(2) ?? '—'} ms · FP64 core ${r.fp64_ms?.toFixed(6) ?? '—'} ms\nC++ total ${r.worker_query_total_ms.toFixed(2)} ms · server total ${data.server_total_ms.toFixed(2)} ms\nObserver trace ${r.trace_ms?.toFixed(2) || '0.00'} ms · local IPC roundtrip ${data.worker_roundtrip_ms.toFixed(2)} ms`;
 
 
     }

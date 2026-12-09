@@ -66,6 +66,11 @@ class WebcamPipelineTests(unittest.TestCase):
                 report = result['report']
                 self.assertNotIn('registered_label',report['query'])
                 self.assertNotIn('fp64',json.dumps(result['gate']))
+                comparison=report['comparison']
+                self.assertEqual(comparison['fp64']['allow'],report['query']['fp64_allow'])
+                self.assertEqual(comparison['ckks']['allow'],result['gate']['allow'])
+                self.assertGreaterEqual(comparison['fp64']['match_decide_ms'],0)
+                self.assertGreaterEqual(comparison['ckks']['query_encrypt_match_decrypt_decide_ms'],0)
                 self.assertNotIn('values',json.dumps(result['gate']))
                 self.assertEqual(result['gate']['allow'], allowed)
                 self.assertEqual(len(result['query_preview']), 8)
@@ -146,7 +151,7 @@ class WebcamPipelineTests(unittest.TestCase):
                 for key, value in a_fingerprint.items():
                     self.assertEqual(after_add['worker']['ciphertext_fingerprints'][key], value)
                 capture('trump.jpg', action='enroll', company='C', person='C-employee')
-                for asset in ('/protocol_view.js','/protocol_view.css','/ckks_view.js'):
+                for asset in ('/protocol_view.js','/protocol_view.css','/ckks_view.js','/speed_view.js'):
                     with urlopen(url+asset) as response:
                         self.assertEqual(response.status,200)
                 for company in 'ABC':

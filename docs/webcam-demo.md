@@ -16,6 +16,7 @@ Open **http://localhost:8765** in Windows Chrome/Edge. Existing enrollment photo
 - **Camera**: choose a device, enroll an employee, or **Match frame**. No expected/registered label is required.
 - **Threshold → Apply**: change τ in `[-1,1]`. Gate decides **PASS iff max CKKS score ≥ τ**. No keys or stored ciphertexts change. The new value survives worker restart; restarting the Python server uses its CLI value (default 0.5).
 - **Manage enrollments**: delete an employee, or delete their saved JPG directly. Future queries exclude them. Key regeneration is unnecessary.
+- **Speed comparison**: FP64 compare/decide versus full CKKS query encryption/match/decrypt/decide for the same captured embedding. Core and common-extraction costs are separated.
 - **Research diagnostics**: plaintext preview, actual ciphertext residue samples, FP64 reference, decoded CKKS score, and absolute error. This panel is hidden in Gate/company views. Timings and implementation notes are collapsed by default.
 
 Expected labels were evaluation metadata, never an input to the decision. They remain available in offline `--benchmark` datasets, whose accuracy experiments need ground truth. Live matching does not request or return them. FP64 validation does not gate the CKKS decision: a diagnostic discrepancy is shown only to the observer. In particular, thresholds extremely close to a score can expose a FP64/CKKS decision difference even with a tiny absolute error.
@@ -61,6 +62,9 @@ At N=8 the partial-decryption stage is a substantial part of query time. These v
 
 - Setup: context + joint public/evaluation-key generation, and initial encoding/encryption, reported separately. Restart restores only current registrations with fresh keys and ciphertexts.
 - Query: extraction (including current per-request face-model load), query encoding/encryption, encrypted matching, all-party sequential partial decryption, Fusion/score read, FP64 validation, C++ total, and server total.
+- `fp64_ms`: all dot products, maximum-score selection and threshold decision.
+- `ckks_core_ms`: query encryption through threshold decision, excluding FP64 calculation and observer error/JSON construction. `comparison` contains both timings and decisions.
+- `validation_ms`: observer error checks and query/comparison JSON construction.
 - `trace_ms`: observer fingerprints/samples, outside the C++ query timer. Local IPC/server totals include diagnostics overhead.
 - Server total starts after request JSON is read; it excludes browser capture, HTTP upload/response transfer and final result-file write. Measurements are local and sequential.
 
@@ -81,7 +85,7 @@ OMP_NUM_THREADS=2 ./build/mpckks_membership --benchmark --parties 8 --threshold 
 
 A simulated observer-validation mismatch was also injected to verify that it does not change the Gate CKKS decision; it is not a measured numerical failure.
 
-Raw measurements are in ignored `local/webcam/worker-protocol-verification.results.json` and `persistent-http-verification.results.json`; latest log `/tmp/mphe-compact-final-tests.log`. Headless Edge rendering confirmed the compact layout and Gate row. Hardware camera-switch rehearsal still uses the actual demonstration devices.
+Raw measurements are in ignored `local/webcam/worker-protocol-verification.results.json` and `persistent-http-verification.results.json`; latest log `/tmp/mphe-message-speed-tests.log`. Headless Edge rendering confirmed the compact layout and Gate row. Hardware camera-switch rehearsal still uses the actual demonstration devices.
 
 ## Remaining limits and records
 
@@ -96,22 +100,45 @@ Run `./demo.sh` (or `bash demo.sh`) from a WSL/Linux terminal. It prints `== MPH
 
 Options: `--parties N`, `--threshold X`, `--port P`, `--data-dir PATH`, `--non-interactive`, `--no-build`, `--check`, `--help`. `--check` verifies configuration, Python packages, local model files and build prerequisites without starting or building; port availability is checked only on actual launch. A busy port prompts for an alternate port in interactive mode; non-interactive mode fails explicitly. You can also choose `--port 8766`. No package/model download or automatic process termination occurs. The default launcher builds the C++ target incrementally, then uses exec to keep the server in the foreground; Ctrl+C closes the C++ worker as well.
 
-In **Research observer** view, expand **Research diagnostics → CKKS view · Slots / Levels / Error**:
+In **Research observer** view, the speed table compares the same frame, templates and threshold. **Research diagnostics → CKKS · message + error** now shows the scalar calculation and overlaid message/error diagram.
 
-- **Logical packing:** 512 dimensions occupy the configured 512 logical positions. Each drawn cell groups eight logical slots. After the inner product, only slot 0 is read as a score; 1/512 = 0.195% is a consumed-output ratio, not proof the other slots are zero.
-- **Batch / ring capacity:** 512 configured positions versus ring-dimension/2 = 8192 complex-slot capacity in the current context (6.25%). This is a configuration ratio. Sparse CKKS encoding can replicate the logical batch; the remaining ring capacity is not drawn as physical zero slots or free ciphertext memory.
-- **Stored modulus chain:** actual ciphertext component count, GetLevel, RNS limb count and log2(GetScalingFactor). The nominal configured 50-bit scaling parameter and the ciphertext's current scaling-factor metadata are distinct. These values do not measure noise or guarantee how many operations remain.
-- **Numerical error:** select the worst observed score or a particular employee. The linear bar shows `abs(CKKS − FP64) / 1e-4`; the log marker plots actual error magnitude from 1e-16 to 1e-4 so very small errors remain visible. Values below the plot floor, zero errors and tolerance exceedances are labeled. A log position is not a tolerance-used percentage. No artificial minimum fill is added to make tiny errors look larger.
+### Understanding the diagram
 
-Cryptographic decryption noise budget is **not measured**. No such budget is inferred from FP64 error, scale, unused slots or RNS limbs. The panel uses researcher diagnostics only; the Gate result payload receives no new plaintext. On a worker/gallery/policy change or missing metadata, prior measurements are cleared.
+The two blue input strips are symbolic 512D feature vectors packed in one ciphertext each. `EvalInnerProduct(...,512)` multiplies corresponding positions and sums the 512 products into one encrypted score. It is not allocating one result slot per employee: there is a separate result ciphertext for each employee, and this program consumes its slot 0 after Fusion. Other result positions are not treated as zeros or free registration capacity.
 
-A real OpenFHE synthetic-Walsh verification observed input level 0 / 5 RNS limbs / 2 components, and inner-product level 1 / 4 limbs / 2 components. Both reported 512 logical slots; the scalar is read from slot 0. This run's absolute error was 2.4674e-12, not a cryptographic noise estimate. The metadata fixture is `local/webcam/ckks-visualization-verification.results.json`.
+For a selected employee score, `m` is the FP64 reference and `e = CKKS decoded − m`. The blue bar represents the reference message. A translucent red band `m ± |e|` overlaps its boundary, while a red marker shows the actual decoded value `m+e`. This symmetric band is constructed from the observed absolute residual to illustrate overlap; it is **not** a statistical confidence interval, a guaranteed error bound, or the secret CKKS decryption-noise polynomial.
 
-Validation: Python suite **17/17 passed**, including interactive launcher input, invalid configuration, real launch on an unused port, HTTP response, Ctrl+C exit, port cleanup and busy-port re-prompt. Actual worker metadata and the CKKS math/UI checks passed; the synthetic fixture's graph was rendered with headless Edge. The visualization introduces no additional homomorphic operation and does not modify key reuse or the original inner-product/Fusion path.
+By default the shared horizontal axis is zoomed around `m`, with magnification shown. The message and red band use the same scale. At the actual `[-1,1]` score scale, a ~1e-12 error is correctly almost invisible; there is no artificial minimum-width error fill. Negative/positive errors, zero residual and stale-worker/gallery/policy changes are covered by tests.
+
+The former batch/ring-capacity graphic is moved to **Advanced**. A configured 512-slot batch on a ring allowing 8192 complex slots is a configuration ratio, not physical memory occupancy. Sparse encoding may repeat the batch. Actual level/RNS/scale metadata remain available as text and are not interpreted as a noise budget.
+
+### Measured plain/encrypted speed
+
+Both paths use the same normalized query, current gallery and threshold in one sequential C++ worker; FP64 runs first. Each query performs a real FP64 dot-product/max/decision path and a real CKKS query-encrypt/inner-product/all-party-partial-decrypt/Fusion/max/decision path. Stored joint keys and encrypted registrations are reused.
+
+- Core timers exclude query input parsing, shared ArcFace extraction, initial context/key/gallery setup, FP64-vs-CKKS error checking, JSON construction and diagnostic fingerprints/IPC.
+- The complete `worker_query_total_ms` remains the worker request duration including the FP64 baseline and observer validation, before trace generation/output serialization. It is deliberately different from `ckks_core_ms`.
+- The UI also reports shared extraction and `extraction + core` for each path. Those sums are not separately timed end-to-end requests.
+- FP64 is an intentionally non-private observer baseline. It is not a new production Gate mode, and no employee plaintext is added to the Gate result payload.
+- These are single-query warm-data observations. A sub-microsecond FP64 denominator makes timing ratios sensitive to timer/cache effects. No parallel/distributed/network-speed conclusion is drawn.
+
+2026-12-09 actual 3-party measurements:
+
+| Templates | FP64 core µs | CKKS core ms | Shared extraction ms | FP64 + face ms (sum) | CKKS + face ms (sum) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.558 | 73.204 | 193.939 | 193.939 | 267.143 |
+| 2 | 0.991 | 123.405 | 187.611 | 187.612 | 311.016 |
+| 3 | 1.191 | 201.065 | — | — | — |
+
+The direct restored-gallery row has no face extraction. For interpretation, common face extraction can dominate the end-to-end local computation even when the cryptographic core is much slower than the plain dot product. Raw results include the full `comparison` object in ignored `local/webcam/persistent-http-verification.results.json`.
+
+Build and all **17 Python checks** passed after the timing refactor, including unchanged keys/ciphertexts, FP64/CKKS decisions, stage-time accounting and original failure recovery. Four Node suites cover the controller, role model, message/error zoom and speed-comparison/stale-data behavior. Headless Edge rendered the new diagrams using an actual synthetic OpenFHE measurement. No face images are used in the README diagnostic figure.
 
 ```bash
-.venv/bin/python -m unittest discover -s tests -v
+MPLCONFIGDIR=/tmp/mphe-matplotlib NO_ALBUMENTATIONS_UPDATE=1 \
+  .venv/bin/python -m unittest discover -s tests -v
 node tests/test_ckks_view.cjs
+node tests/test_speed_view.cjs
 node tests/test_webcam_ui.cjs
 node tests/test_protocol_view.cjs
 ```

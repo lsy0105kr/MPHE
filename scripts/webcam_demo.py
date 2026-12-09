@@ -308,7 +308,7 @@ def handler_for(demo):
                 return
             if urlparse(self.path).path == '/':
                 self.reply(200, (ROOT/'scripts/webcam_demo.html').read_bytes(), 'text/html; charset=utf-8')
-            elif self.path in ('/protocol_view.js', '/protocol_view.css', '/ckks_view.js'):
+            elif self.path in ('/protocol_view.js', '/protocol_view.css', '/ckks_view.js', '/speed_view.js'):
                 file = ROOT/'scripts'/self.path[1:]
                 self.reply(200, file.read_bytes(), 'text/javascript; charset=utf-8' if file.suffix == '.js' else 'text/css; charset=utf-8')
             elif urlparse(self.path).path == '/company-inspection':

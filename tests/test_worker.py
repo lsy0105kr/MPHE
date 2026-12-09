@@ -26,6 +26,17 @@ class PersistentWorkerTests(unittest.TestCase):
                 values=[0.8*a+0.6*b for a,b in zip(walsh(0),walsh(511))]
                 report=worker.call('query',query=dict(id='ckks-fixture',values=values),trace=True)
                 self.assertTrue(report['passed'])
+                comparison=report['comparison']
+                self.assertEqual(comparison['fp64']['allow'],report['query']['fp64_allow'])
+                self.assertEqual(comparison['ckks']['allow'],report['query']['ckks_allow'])
+                self.assertEqual(comparison['fp64']['match_decide_ms'],report['fp64_ms'])
+                self.assertEqual(comparison['ckks']['query_encrypt_match_decrypt_decide_ms'],report['ckks_core_ms'])
+                self.assertGreaterEqual(report['worker_query_total_ms'],report['ckks_core_ms']+report['fp64_ms'])
+                stages=sum(comparison['ckks'][k] for k in ('query_encrypt_ms','match_ms','partial_decrypt_ms','fusion_ms'))
+                self.assertGreaterEqual(report['ckks_core_ms']+1e-6,stages)
+                self.assertTrue(comparison['key_setup_excluded'])
+                self.assertTrue(comparison['enrollment_encryption_excluded'])
+                self.assertGreaterEqual(report['validation_ms'],0)
                 config=report['worker']['ckks']
                 self.assertEqual(config['logical_slots'],512)
                 self.assertEqual(config['ring_complex_capacity'],config['ring_dimension']//2)
