@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>MPHE · 12/14 Demo</title>
+<link rel="stylesheet" href="/protocol_view.css">
+<style>
+body{font:16px system-ui;max-width:1240px;margin:28px auto;padding:0 20px;background:#f4f6fa;color:#17243b}section{background:white;padding:22px;border-radius:12px;margin:18px 0}video{width:100%;max-height:320px;background:#142238;border-radius:8px}button,input,select{font:inherit;padding:9px;margin:5px 4px 5px 0}button{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}#status{font-weight:650;font-size:21px}small{display:block;line-height:1.6}summary{cursor:pointer}h1{margin-bottom:4px}h2{font-size:20px;margin-top:0}.settings{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.muted{color:#526077}table{font-variant-numeric:tabular-nums}details{margin:10px 0}input[type=number]{width:95px}
+</style>
+<header><h1>MPHE · 12/14 Demo</h1><span class="muted">2026-12-14 research demo · 512D ArcFace / N-of-N CKKS</span></header>
+<div class="settings"><strong id="companyCount"></strong><label>Threshold <input id="thresholdInput" type="number" min="-1" max="1" step="0.01" value="0.5"></label><button id="applyThreshold">Apply</button><span class="muted">PASS if max score ≥ τ</span></div>
+<nav class="demo-jumps"><a href="#protocolExplorer">Protocol</a><a href="#cameraConsole">Camera</a><a href="#observerPanel">Research diagnostics</a></nav>
+<section id="protocolExplorer" aria-label="Protocol roles">
+<div class="protocol-toolbar"><h2>Protocol</h2><label>View <select id="protocolRoles"></select></label></div>
+<small class="boundary-note">Research simulator: role filters ≠ security isolation. All secret shares are currently in one C++ worker.</small>
+<div class="protocol-toolbar"><span id="protocolStage"></span><div><button id="protocolPrev">←</button><button id="protocolNext">→</button></div></div>
+<div id="protocolSteps" class="step-buttons"></div><small id="protocolEvidence"></small>
+<div id="protocolLanes" class="role-lanes" aria-label="Companies"></div>
+<div id="protocolGate" aria-label="Gate"></div>
+<details><summary>Message flow & visibility</summary><div id="protocolMessages"></div><label>Scope <select id="protocolMode"><option value="protocol">Protocol roles</option><option value="local">Actual local processes</option></select></label><p id="protocolCaption"></p><div class="table-scroll"><table><thead><tr><th>Data</th><th>Visible to</th><th>Scope</th></tr></thead><tbody id="disclosureBody"></tbody></table></div></details>
+</section>
+<section id="cameraConsole"><h2>Camera</h2><label>Device <select id="cameraDevice"><option value="">Default</option></select></label><button id="refreshCameras">Refresh devices</button><button id="camera">Start camera</button><video id="video" autoplay muted playsinline></video>
+<div><label>Company <select id="company"></select></label><label>Employee <input id="person" maxlength="80" placeholder="Employee label"></label><button id="enroll" disabled>Enroll frame</button><button id="query" disabled>Match frame</button></div>
+<details><summary>Manage enrollments</summary><pre id="gallery"></pre><div id="photos" style="display:flex;flex-wrap:wrap;gap:16px"></div></details>
+</section>
+<section id="resultConsole" aria-live="polite"><p id="status">Connecting…</p><a href="#protocolExplorer">View recorded protocol ↑</a><details><summary>Query timings</summary><pre id="result"></pre><small>Single-process sequential measurement. Server total excludes browser capture/upload and final report file write. C++ total excludes observer trace generation.</small></details></section>
+<section id="observerPanel"><details><summary>Research diagnostics · Plain / Cipher / Error</summary><small>Observer-only display, excluded from the Gate result object. This prototype still shares local memory; role filters are not access control. Cipher residues are not CKKS plaintext slots.</small><pre id="researchQuery">Run a query.</pre><details id="ckksView"><summary>CKKS view · Slots / Levels / Error</summary>
+<small>Measured layout and numerical error. Cryptographic noise budget: not measured.</small>
+<div id="ckksLayout" class="ckks-grid"></div>
+<div class="ckks-block"><h3>Numerical error <label class="ckks-chooser"><select id="ckksScore"><option value="">Worst absolute error</option></select></label></h3>
+<p id="ckksErrorValue">Run a query.</p><small id="ckksErrorMeta"></small>
+<label>Linear · error / tolerance (1e-4)</label><div id="ckksErrorBar" class="ckks-meter" role="img"><span id="ckksErrorFill" class="ckks-meter-fill"></span></div>
+<label>Log₁₀ error magnitude · not a budget percentage</label><div class="error-log-track"><span id="ckksErrorPin" class="error-log-pin" hidden></span></div><div class="error-log-labels"><span>1e-16</span><span>1e-12</span><span>1e-8</span><span>1e-4 tolerance</span></div>
+</div></details><div class="table-scroll"><table><thead><tr><th>Employee</th><th>Encrypted score sample (c0 / limb 0)</th><th>FP64 reference</th><th>CKKS decoded</th><th>|Error|</th></tr></thead><tbody id="researchScores"></tbody></table></div></details></section>
+<section><details><summary>Setup & implementation notes</summary><pre id="workerStatus"></pre><button id="restartWorker">Restart worker</button><small>Key and initial enrollment encryption are setup costs. Changing τ reuses keys and ciphertexts. Company membership is fixed for each server run; --parties N requires N ≥ 2. Key work grows with N; partial decryption and diagnostics grow with N × templates. Every party is required for N-of-N. No distributed/network performance has been measured.</small><small>Python owns local photos/embeddings; C++ currently holds all plaintext vectors for FP64 validation and all secret shares. No private-key values are exported. Company-side privacy needs separate processes and a different trust boundary.</small></details></section>
+<script src="/ckks_view.js"></script>
+<script src="/protocol_view.js"></script>
+<script>
+
+const $ = id => document.getElementById(id);
+let ready = false, busy = false, cameraBusy = false, state, stream = null;
+let deleteButtons = [], uiRevision = 0;
+let savedCamera = localStorage.getItem("mphe-camera") || "";
+function controls() { $('applyThreshold').disabled=busy; $('thresholdInput').disabled=busy; $('restartWorker').disabled = busy;  deleteButtons.forEach(button=>{button.disabled=busy;}); $('cameraDevice').disabled = busy || cameraBusy; $('refreshCameras').disabled = busy || cameraBusy; $('camera').disabled = busy || cameraBusy; $('enroll').disabled = !ready || busy || !state?.worker?.ready; $('query').disabled = !ready || busy || !state?.worker?.ready || !state?.enrollments.length; }
+function showState(s) {
+  window.MPHEProtocol?.update(s);
+  state = s;
+  const w = s.worker;
+  $('companyCount').textContent=s.companies.length+' companies';
+  if(docActive() !== $('thresholdInput')) $('thresholdInput').value=s.threshold;
+  $('workerStatus').textContent = w?.ready ? `Worker ${w.worker_id} · generation ${w.generation}\nKey init ${w.key_setup_ms.toFixed(2)} ms · initial encryption ${w.initial_enrollment_encrypt_ms.toFixed(2)} ms · setup total ${w.initial_setup_total_ms.toFixed(2)} ms\nKeyGen ${w.key_generation_count} · template encryptions ${w.template_encrypt_count} · active templates ${w.templates}` : `Worker unavailable: ${w?.error || 'connecting'}`;
+  if(s.last_update) $('workerStatus').textContent+=`\nLast update +${s.last_update.added.length} / -${s.last_update.removed.length} · encryption ${s.last_update.enrollment_encrypt_ms.toFixed(2)} ms`;
+  const company = $('company').value;
+  $('company').replaceChildren(...s.companies.map(c => new Option(c, c)));
+  if (s.companies.includes(company)) $('company').value = company;
+  $('gallery').textContent = `회사 ${s.companies.length}곳 · 임계값 ${s.threshold}\n` + s.enrollments.map(r=>`${r.company}: ${r.person}`).join('\n');
+  deleteButtons = [];
+  $('photos').replaceChildren(...s.enrollments.map(r => {
+    const card = document.createElement('figure'), img = document.createElement('img'), label = document.createElement('figcaption');
+    card.style.margin = '0'; img.src = r.image_url; img.alt = r.person; img.width = 120; img.height = 100; img.style.objectFit = 'cover';
+    label.textContent = `${r.company}: ${r.person}`;
+    const remove = document.createElement('button'); remove.textContent = '등록 삭제';
+    remove.onclick = () => deleteEnrollment(r.id); deleteButtons.push(remove);
+    card.append(img,label,remove); return card;
+  })); controls();
+}
+async function refreshCameras() {
+  const current = $('cameraDevice').value || savedCamera;
+  const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind === 'videoinput' && d.deviceId);
+  $('cameraDevice').replaceChildren(new Option('기본 카메라',''), ...devices.map((d,i)=>new Option(d.label || `카메라 ${i+1}`,d.deviceId)));
+  if (devices.some(d=>d.deviceId === current)) $('cameraDevice').value = current;
+}
+async function startCamera() {
+  const selected = $('cameraDevice').value;
+  ready = false; cameraBusy = true; controls();
+  if (stream) stream.getTracks().forEach(t=>t.stop());
+  stream = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,...(selected ? {deviceId:{exact:selected}} : {})},audio:false});
+    $('video').srcObject = stream; await $('video').play();
+    savedCamera = stream.getVideoTracks()[0].getSettings().deviceId || selected;
+    localStorage.setItem('mphe-camera', savedCamera);
+    await refreshCameras(); $('cameraDevice').value = savedCamera;
+    ready = true; $('status').textContent = 'Ready to capture';
+  } catch(e) { $('status').textContent = '카메라 접근 실패: ' + e.message; }
+  finally { cameraBusy = false; controls(); }
+}
+$('camera').onclick = startCamera;
+$('cameraDevice').onchange = () => { if (ready) startCamera(); };
+$('refreshCameras').onclick = () => refreshCameras().catch(e=>{$('status').textContent=e.message;});
+if (navigator.mediaDevices) {
+  navigator.mediaDevices.addEventListener('devicechange', () => refreshCameras().catch(()=>{}));
+  refreshCameras().catch(()=>{});
+}
+window.addEventListener('beforeunload',()=>{if(stream) stream.getTracks().forEach(t=>t.stop());});
+async function capture(action) {
+  busy = true; uiRevision++; controls(); $('result').textContent = ''; window.MPHEProtocol?.clear();
+  $('status').textContent = action === 'query' ? 'Matching…' : 'Enrolling…';
+  const expectedWorker = state?.worker?.worker_id;
+  try {
+    const canvas = document.createElement('canvas'); canvas.width = $('video').videoWidth; canvas.height = $('video').videoHeight;
+    canvas.getContext('2d').drawImage($('video'),0,0);
+    const response = await fetch('/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,image:canvas.toDataURL('image/jpeg',0.9),company:$('company').value,person:$('person').value})});
+    const data = await response.json(); if (!response.ok) throw Error(data.error);
+    if (data.state) { showState(data.state); $('status').textContent = 'Enrolled'; }
+    else {
+      const r = data.report, multi = r.query;
+      if (r.worker.worker_id !== expectedWorker) throw Error('워커가 재초기화되었습니다. 질의를 다시 촬영하세요');
+      showState({...state,threshold:r.query.threshold ?? state.threshold,worker:{...r.worker,ready:true,generation:state.worker.generation}});
+      const decision=data.gate;
+      if(!decision || decision.worker_id !== expectedWorker || decision.query_id !== multi.id) throw Error('Mismatched Gate response');
+      window.MPHEProtocol?.query(data);
+      $('status').textContent = `${decision.allow ? 'PASS' : 'DENY'} · score ${decision.best_score.toFixed(6)} · threshold ${decision.threshold}`;
+      $('result').textContent = `Query ${multi.id}\nFace extraction ${data.extraction_ms.toFixed(2)} ms\nQuery encryption ${r.query_encrypt_ms.toFixed(2)} ms\nMatching ${r.match_ms.toFixed(2)} ms\nPartial decrypt ${r.partial_decrypt_ms.toFixed(2)} ms\nFusion ${r.fusion_ms.toFixed(2)} ms\nC++ total ${r.worker_query_total_ms.toFixed(2)} ms · server total ${data.server_total_ms.toFixed(2)} ms\nObserver trace ${r.trace_ms?.toFixed(2) || '0.00'} ms · local IPC roundtrip ${data.worker_roundtrip_ms.toFixed(2)} ms`;
+
+
+    }
+  } catch(e) { window.MPHEProtocol?.clear(); $('status').textContent = '실패: ' + e.message; }
+  finally { busy = false; controls(); }
+}
+async function deleteEnrollment(id) {
+  if (busy) return;
+  busy = true; uiRevision++; controls(); $('result').textContent = ''; window.MPHEProtocol?.clear();
+  try {
+    const response = await fetch('/delete-enrollment', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+    const data = await response.json(); if (!response.ok) throw Error(data.error);
+    showState(data.state); $('status').textContent = 'Enrollment deleted';
+  } catch(e) { $('status').textContent = '삭제 실패: ' + e.message; }
+  finally { busy = false; controls(); }
+}
+async function refreshState() {
+  if (busy) return;
+  const revision = uiRevision;
+  try {
+    const response = await fetch('/state'); if (!response.ok) throw Error('서버 응답 오류');
+    const updated = await response.json();
+    if (!busy && revision === uiRevision && JSON.stringify(updated) !== JSON.stringify(state)) {
+      const initial = !state;
+      const reset = state?.worker?.worker_id !== updated.worker?.worker_id;
+      showState(updated);
+      if (!updated.worker?.ready) { $('result').textContent = ''; window.MPHEProtocol?.clear(); $('status').textContent = '워커 오류·초기화 필요: ' + updated.worker?.error; }
+      else if (initial) $('status').textContent = 'Start camera, then enroll or match';
+      else { $('result').textContent = ''; window.MPHEProtocol?.clear(); $('status').textContent = reset ? '워커 재초기화·등록 복원 완료. 새 질의를 촬영하세요' : 'State updated'; }
+    }
+  } catch(e) { if (!busy) { $('result').textContent = ''; window.MPHEProtocol?.clear(); $('status').textContent = '목록 동기화 실패: ' + e.message; } }
+}
+function docActive(){return document.activeElement;}
+$('applyThreshold').onclick=async()=>{
+  busy=true;uiRevision++;controls();$('result').textContent='';window.MPHEProtocol?.clear();
+  try{
+    const raw=$('thresholdInput').value, threshold=Number(raw);
+    if(!String(raw).trim() || !Number.isFinite(threshold) || threshold < -1 || threshold > 1) throw Error('Use threshold in [-1, 1]');
+    const response=await fetch('/threshold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({threshold})});
+    const data=await response.json();if(!response.ok)throw Error(data.error);
+    showState(data.state);$('status').textContent='Threshold updated. Run a new query.';
+  }catch(e){$('status').textContent=e.message;}
+  finally{busy=false;controls();}
+};
+$('restartWorker').onclick = async () => {
+  busy = true; uiRevision++; controls(); $('result').textContent = ''; window.MPHEProtocol?.clear();
+  $('workerStatus').textContent = '워커 재초기화·현재 등록 복원 중…';
+  $('status').textContent = '이전 결과를 지웠습니다. 초기화가 끝나면 새 질의를 촬영하세요';
+  try {
+    const response = await fetch('/restart-worker',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const data = await response.json(); if (!response.ok) throw Error(data.error);
+    showState(data.state); $('status').textContent = '워커 재초기화·등록 복원 완료';
+  } catch(e) { $('workerStatus').textContent = '워커 재초기화 실패: ' + e.message; }
+  finally {busy = false; controls();}
+};
+$('enroll').onclick = () => capture('enroll'); $('query').onclick = () => capture('query');
+refreshState(); setInterval(refreshState, 2000);
+</script>
+</html>

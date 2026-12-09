@@ -15,6 +15,15 @@ constexpr std::size_t kTemplatesPerCompany = 16;
 constexpr double kThreshold = 0.7;
 constexpr double kMaxError = 1e-4;
 
+inline std::string CompanyName(std::size_t index) {
+    std::string name;
+    do { name.insert(name.begin(), static_cast<char>('A' + index % 26));
+         if (index < 26) break;
+         index = index / 26 - 1;
+    } while (true);
+    return name;
+}
+
 using Embedding = std::vector<double>;
 
 struct Template {

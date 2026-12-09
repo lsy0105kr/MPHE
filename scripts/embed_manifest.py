@@ -11,8 +11,8 @@ import sys
 
 def validate_manifest(data, base):
     companies = data['companies']
-    if not 2 <= len(companies) <= 4 or len(set(companies)) != len(companies):
-        raise ValueError('companies must contain 2..4 unique IDs')
+    if len(companies) < 2 or len(set(companies)) != len(companies):
+        raise ValueError('companies must contain at least 2 unique IDs')
     if any(not isinstance(c, str) or not c for c in companies):
         raise ValueError('company IDs must be nonempty strings')
     enrolled = data['enrollments']

@@ -103,7 +103,7 @@ struct JointKeys {
     TreeStats public_tree;
 };
 
-JointKeys GenerateJointKeys(const Context& context, std::size_t count) {
+JointKeys GenerateJointKeys(const Context& context, std::size_t count, std::ostream& log = std::cout) {
     std::vector<Party> parties;
     parties.reserve(count);
     parties.push_back({"A", context->KeyGen()});
@@ -112,10 +112,10 @@ JointKeys GenerateJointKeys(const Context& context, std::size_t count) {
 
     std::vector<PublicKey<DCRTPoly>> public_contributions{base_public_key};
     for (std::size_t i = 1; i < count; ++i) {
-        const char label = static_cast<char>('A' + i);
+        const auto label = CompanyName(i);
         auto key = context->MultipartyKeyGen(base_public_key, false, true);
         if (!key.good()) throw std::runtime_error(std::string("Company ") + label + " key generation failed");
-        parties.push_back({std::string(1, label), std::move(key)});
+        parties.push_back({label, std::move(key)});
         const auto& contribution = parties.back().key.publicKey;
         ValidatePublicContribution(context, base_public_key, contribution, parties.back().name);
         public_contributions.push_back(contribution);
@@ -175,8 +175,8 @@ JointKeys GenerateJointKeys(const Context& context, std::size_t count) {
         if (eval_key->GetKeyTag() != tag)
             throw std::runtime_error("Final evaluation-sum key tag does not match the joint public key");
     }
-    std::cout << "Public-key tree joins=" << public_tree.joins << " levels=" << public_tree.levels << '\n';
-    std::cout << "Eval-key trees switch=" << switch_tree.joins << '/' << switch_tree.levels
+    log << "Public-key tree joins=" << public_tree.joins << " levels=" << public_tree.levels << '\n';
+    log << "Eval-key trees switch=" << switch_tree.joins << '/' << switch_tree.levels
               << " sum=" << sum_tree.joins << '/' << sum_tree.levels
               << " mult=" << mult_tree.joins << '/' << mult_tree.levels << '\n';
     return {std::move(parties), std::move(joint_public_key), tag, public_tree};
@@ -324,12 +324,12 @@ bool RunProfile(const Context& context, const JointKeys& joint, std::size_t temp
 std::size_t ParsePartyCount(int argc, char** argv) {
     if (argc == 1) return 2;
     if (argc != 3 || std::string(argv[1]) != "--parties")
-        throw std::runtime_error("Usage: mpckks_membership [--parties 2|3|4]");
+        throw std::runtime_error("Usage: mpckks_membership [--parties N] (synthetic: 2..511)");
     std::size_t used = 0;
     const std::string value = argv[2];
     const auto count = std::stoul(value, &used);
     if (used != value.size()) throw std::runtime_error("Invalid party count");
-    if (count < 2 || count > 4) throw std::runtime_error("Party count must be 2, 3, or 4");
+    if (count < 2 || count > 511) throw std::runtime_error("Synthetic profile supports 2..511 parties; use --worker for larger N");
     return count;
 }
 
@@ -347,12 +347,14 @@ bool Run(std::size_t count) {
 }
 
 #include "benchmark.h"
+#include "worker.h"
 
 }  // namespace
 }  // namespace mphe
 
 int main(int argc, char** argv) {
     try {
+        if (argc > 1 && std::string(argv[1]) == "--worker") return mphe::RunWorker(argc, argv);
         for (int i = 1; i < argc; ++i)
             if (std::string(argv[i]) == "--benchmark") return mphe::RunBenchmark(argc, argv) ? 0 : 1;
         return mphe::Run(mphe::ParsePartyCount(argc, argv)) ? 0 : 1;

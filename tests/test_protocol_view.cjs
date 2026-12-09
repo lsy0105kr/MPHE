@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict');
+const {model}=require('../scripts/protocol_view.js');
+for(const n of [2,3,4,8,28]) {
+  const companies=Array.from({length:n},(_,i)=>i<26?String.fromCharCode(65+i):'A'+String.fromCharCode(65+i-26));
+  const enrollments=companies.map(c=>({id:c,company:c,person:'employee-'+c,image_url:'/image/'+c}));
+  const worker={worker_id:'w1',gallery_revision:4,public_key_fingerprint:'public-key',ciphertext_fingerprints:Object.fromEntries(companies.map(c=>[c,'encrypted-'+c]))};
+  const state={companies,enrollments,worker};
+  const previews=Object.fromEntries(companies.map(c=>[c,{company:c,worker_id:'w1',gallery_revision:4,enrollments:[{...enrollments.find(r=>r.company===c),values_preview:[c==='A'?0.11:0.22],ciphertext_fingerprint:'encrypted-'+c}]}]));
+  const trace={query_id:'q1',worker_id:'w1',gallery_revision:4,query_ciphertext:'encrypted-query',score_ciphertexts:companies.map(c=>({template:c,company:c,fingerprint:'score-'+c})),partial_decryptions:companies.map(c=>({party:c,api:c==='A'?'MultipartyDecryptLead':'MultipartyDecryptMain',items:companies.map(t=>({template:t,company:t,fingerprint:c+'-partial-'+t}))}))};
+  const latest={query_preview:[0.345],report:{worker,trace,query:{id:'q1',ckks_allow:true,scores:companies.map(c=>({template:c,company:c,ckks:0.8}))}}};
+  const all=model(state,previews,latest,'observer',5);
+  assert.equal(all.cards.length,n+1);
+  assert.equal(all.cards.filter(c=>c.id!=='Gate').reduce((sum,c)=>sum+c.templates.length,0),n);
+  const gate=model(state,previews,latest,'Gate',5);
+  assert.equal(gate.cards.filter(c=>c.id!=='Gate').every(c=>c.templates.length===0),true);
+  assert.match(gate.cards.at(-1).lines.join('\n'),/0.34500/);
+  assert.match(gate.cards.at(-1).lines.join('\n'),/복원 점수/);
+  const a=model(state,previews,latest,'A',5);
+  assert.equal(a.cards.find(c=>c.id==='A').templates.length,1);
+  assert.equal(a.cards.find(c=>c.id==='B').templates.length,0);
+  assert.equal(a.cards.at(-1).lines.join('\n').includes('0.34500'),false);
+  assert.equal(a.cards.at(-1).lines.some(x=>x.startsWith('복원 점수')),false);
+  assert.match(a.cards.find(c=>c.id==='A').lines.join('\n'),/A-partial-A/);
+  assert.equal(model(state,previews,latest,'Gate',1).cards.at(-1).lines.some(x=>x.includes('0.34500')),false);
+  assert.equal(model({...state,worker:{...worker,worker_id:'new-worker'}},previews,latest).valid,false);
+  assert.equal(model({...state,worker:{...worker,gallery_revision:5}},previews,latest).valid,false);
+  assert.equal(model(state,previews,{...latest,report:{...latest.report,trace:{...trace,query_id:'old-query'}}}).valid,false);
+  assert.equal(model({companies:[],enrollments:[],worker:{ready:false}}, {}, null).valid,false);
+  const local=model(state,previews,latest,'Gate',5,'local');
+  assert.match(JSON.stringify(local.matrix),/Python 서버와 C\+\+ 워커 모두/);
+  assert.match(JSON.stringify(local.matrix),/인증·접근 제어가 아님/);
+}
+console.log('PASS: 2/3/4-company ownership filters, actual trace attribution, phase visibility, stale reset and actual-process disclosure');

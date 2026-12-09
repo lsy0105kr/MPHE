@@ -30,6 +30,11 @@ class ManifestTests(unittest.TestCase):
     def test_valid(self):
         embed.validate_manifest(self.data, self.base)
 
+    def test_more_companies(self):
+        self.data['companies'] = [f'company-{i}' for i in range(12)]
+        self.data['enrollments'][0]['company'] = 'company-11'
+        embed.validate_manifest(self.data, self.base)
+
     def test_unknown_company(self):
         self.data['enrollments'][0]['company'] = 'Z'
         with self.assertRaisesRegex(ValueError, 'unknown company'):

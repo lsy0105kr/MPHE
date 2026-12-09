@@ -1,57 +1,119 @@
-# MPHE: OpenFHE N-of-N CKKS fuzzy membership
+# MPHE · 12/14 Demo
 
-12/04 중간 보고용 기준 구현과 ArcFace 비교 파이프라인을 포함한 연구용 프로토타입입니다. 현재 암호화 매칭 실행은 **OpenFHE v1.6.1, 단일 C++ 프로세스, N-of-N CKKS**입니다.
+**2026-12-14 research demo** — webcam facial matching with ArcFace 512D embeddings and OpenFHE **v1.6.1 N-of-N CKKS**.
 
-## 현재 구현 범위
+## Run
 
-- 회사 수 2·3·4의 공동 공개키와 평가키 생성, Walsh 벡터 기반 512D CKKS 매칭
-- 템플릿당 암호문 1개, 질의 암호문 재사용, `EvalInnerProduct(..., 512)`
-- FP64·단일키 CKKS·N-of-N CKKS 비교를 제공하는 `--benchmark`
-- CPU InsightFace buffalo_sc를 이용한 실제 사진 임베딩 입력
-
-**보안 범위:** 모든 회사가 복호화에 참여하고 Fusion으로 수치 점수를 복원합니다. 키 조각과 원본 벡터는 한 프로세스에 있습니다. 따라서 점수를 감춘 한 비트 출력, 2-of-3, 회사별 독립 프로세스, 승인된 전체 DB의 독립 재계산 검증은 구현되지 않았습니다. API 조사 및 향후 프로토콜 설계는 [threshold 출력과 DB 검증 메모](docs/threshold-output-and-db-validation.md)를 참고하세요. ArcFace 모델 준비, 매니페스트, 명령, 전체 측정값은 [ArcFace 재현·측정 기록](docs/arcface-benchmark.md)에 있습니다.
-
-## 빌드 및 합성 실행
-
-OpenFHE **v1.6.1**과 `nlohmann_json`이 필요합니다. 별도 OpenFHE prefix를 사용하면 CMake 명령에 `-DCMAKE_PREFIX_PATH=/path/to/openfhe-prefix`를 지정합니다.
+Prepare OpenFHE 1.6.1, `nlohmann_json`, the Python environment and local buffalo_sc model using the [setup guide](docs/arcface-benchmark.md). Then run in WSL/Linux:
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel 4
-OMP_NUM_THREADS=2 ./build/mpckks_membership --parties 2
-OMP_NUM_THREADS=2 ./build/mpckks_membership --parties 3
-OMP_NUM_THREADS=2 ./build/mpckks_membership --parties 4
+./demo.sh
 ```
 
-`--parties` 생략 시 2곳을 실행합니다. 2곳은 2개·32개, 3곳은 3개·48개, 4곳은 4개 템플릿으로 실행합니다. 점수는 터미널에 출력됩니다. 검증 실패나 잘못된 인수는 0이 아닌 종료 코드를 반환합니다.
+```text
+== MPHE DEMO ==
+12/14 Research demo
+Companies (N >= 2) [3]:
+Threshold (-1 .. 1) [0.5]:
+HTTP port [8765]:
+```
 
-## 암호화 흐름
+The launcher checks prerequisites, builds incrementally and starts the persistent C++ worker. Open **http://localhost:8765** in Windows Chrome/Edge. An occupied port prompts for another one. **Ctrl+C** stops the server and worker. Dependencies/models are not downloaded automatically.
 
-1. A가 `KeyGen()`을 하고, 나머지 회사는 동일한 `pk_A`에 `MultipartyKeyGen(pk_A, false, true)`를 호출합니다.
-2. 공개키 기여분을 균형 이진 트리로 결합하고 공통 `a`와 컨텍스트를 확인합니다. 합산 비밀키 객체는 만들지 않습니다.
-3. 공동 키 스위칭·합산·곱셈 평가키 기여분을 결합하고 최종 키 태그를 검사합니다.
-4. 등록 템플릿과 질의를 최종 공동 공개키로 암호화하고 CKKS 내적을 계산합니다.
-5. 모든 회사의 부분 복호화 결과를 공식 `MultipartyDecryptFusion` API에 전달해 점수를 복원합니다. 최고 점수 0.7 이상이면 허용합니다.
+```bash
+./demo.sh --non-interactive --parties 8 --threshold 0.5
+./demo.sh --no-build --port 8766
+./demo.sh --non-interactive --check  # validate without building or starting
+```
 
-N-party 트리 순서는 OpenFHE v1.6.1 [threshold-fhe-5p.cpp](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/examples/threshold-fhe-5p.cpp)를, CKKS 흐름은 [threshold-fhe.cpp](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/examples/threshold-fhe.cpp) 및 [inner-product.cpp](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/examples/inner-product.cpp)를 참고했습니다. 5-party 파일은 BFV 예제이며 트리 결합 패턴만 참고했습니다.
+![12/14 Demo interface with separate company and Gate rows](docs/images/demo-overview.png)
 
-| CKKS 설정 | 값 |
+*Interface captured with an empty registration store. No employee images or biometric data are included.*
+
+## Demo workflow
+
+1. Select a camera and **Start camera**.
+2. Select a company, enter an employee label and **Enroll frame**.
+3. Capture another frame and **Match frame**. Gate returns **PASS iff the highest CKKS score ≥ threshold**; no expected label is needed.
+4. Change **Threshold → Apply** without recreating keys or re-encrypting registrations.
+5. Delete an employee in **Manage enrollments** or remove their JPG from `local/enrollments/`. Subsequent queries exclude them.
+6. Inspect **Protocol** and **Research diagnostics** for role ownership, actual ciphertext/share fingerprints, FP64 comparison and timings.
+
+Registrations persist across page/server restarts. Each added employee encrypts only their own template; deletion removes the corresponding search entry. On worker restart, fresh joint keys are generated and the current registry is restored. Initial setup and per-query processing times are reported separately.
+
+## What changed
+
+- Persistent C++ worker reuses joint public/evaluation keys and encrypted registrations.
+- Configurable **N ≥ 2**, with IDs `A…Z, AA…`; actual cryptographic runs through **N=8** validated.
+- Company cards share a horizontal row; **Gate** has its own row. Role views distinguish ownership and disclosure.
+- Camera selection, persistent photo previews, incremental enrollment, HTML/file deletion and threshold controls.
+- Query/worker IDs and gallery/policy versions prevent stale results after errors, deletion or restart.
+- Existing synthetic profiles and the FP64/single-key CKKS/N-of-N **`--benchmark` CLI remain available**.
+
+Company membership is fixed for a server run. Employee changes and policy updates are supported; company join/leave rekeying is a separate research task.
+
+## CKKS diagnostics
+
+Expand **Research diagnostics → CKKS view · Slots / Levels / Error**.
+
+![CKKS logical slots, actual modulus-chain metadata and measured numerical error](docs/images/ckks-diagnostics.png)
+
+*Actual OpenFHE measurements using synthetic Walsh vectors, not face data. The figure is an example run; randomized CKKS values vary.*
+
+- **Slots:** 512 input dimensions map to 512 logical positions. The inner-product score is read from **slot 0**; other output slots are not assumed zero.
+- **Batch/ring ratio:** 512 configured positions versus 8192 complex-slot capacity for ring dimension 16384. Sparse encoding can repeat the logical batch; the remainder is not interpreted as physical zeros.
+- **Level/RNS/scale:** actual ciphertext metadata, separate from a cryptographic noise estimate.
+- **Error:** `abs(CKKS − FP64)` against tolerance **`1e-4`**, shown on linear and log scales. **Cryptographic noise budget is not measured.**
+
+The Gate result object contains only query/worker IDs, threshold, CKKS best score and PASS/DENY. Plaintext/error comparison belongs to the research observer; it does not control the Gate decision.
+
+## Cryptographic path
+
+A alone calls `KeyGen()`. All other parties use the same `pk_A` with `MultipartyKeyGen(pk_A, false, true)`. Public/evaluation contributions are combined by balanced binary trees, carrying odd contributions to the next level. Trees are applied to public-key, EvalSum, key-switch and final EvalMult contributions. Every party calls MultiMultEvalKey only after the complete joint key-switch key is available. Final evaluation-key tags match the joint public key.
+
+The public-key tree uses 2 joins / 2 levels for 3 parties and 3 joins / 2 levels for 4 parties. This is a logical tree depth, not measured parallel latency. The [OpenFHE v1.6.1 five-party example](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/examples/threshold-fhe-5p.cpp) is BFV; only its contribution-combination order is referenced.
+
+Each template uses one ciphertext. Queries use **`EvalInnerProduct(..., 512)`**, A's **`MultipartyDecryptLead`**, other parties' **`MultipartyDecryptMain`**, and the official **`MultipartyDecryptFusion`** with N shares per score. No full-secret reconstruction or bootstrapping is used.
+
+| Setting | Value |
 | --- | --- |
-| 슬롯·벡터 차원 | 512 |
-| 곱셈 깊이 / 스케일링 모듈러스 | 3 / 50비트 |
-| 보안 수준 | `HEStd_128_classic` |
-| 링 차원 | 16,384 |
-| 부트스트래핑 | 미사용 |
-| 합성 임계값 / 허용 오차 | 0.7 / `1e-4` |
+| Library | OpenFHE 1.6.1 |
+| Embedding / logical slots | 512 / 512 |
+| Multiplicative depth / scaling parameter | 3 / 50 bits |
+| Security / ring dimension | `HEStd_128_classic` / 16384 |
+| Default demo threshold / numerical tolerance | 0.5 / `1e-4` |
 
-## 합성 검증
+## Validation and cost
 
-512차원 Walsh 패턴으로 각 회사에만 매칭되는 질의와 미등록 질의를 만듭니다. 회사별 전용 질의의 FP64 점수는 0.8, 나머지 점수는 0이며 미등록 질의는 모두 0입니다. 각 점수의 CKKS 유한성과 FP64 절대 오차, FP64·CKKS 판정을 기대 결과와 비교합니다.
+```bash
+cmake --build build -j2
+MPLCONFIGDIR=/tmp/mphe-matplotlib NO_ALBUMENTATIONS_UPDATE=1 \
+  .venv/bin/python -m unittest discover -s tests -v
+node tests/test_webcam_ui.cjs
+node tests/test_protocol_view.cjs
+node tests/test_ckks_view.cjs
 
-최근 실행한 명령은 `cmake --build build -j2`와 `OMP_NUM_THREADS=2 ./build/mpckks_membership --parties 3`입니다. 둘 다 성공했습니다. 3개 및 48개 템플릿 프로필의 모든 판정이 통과했고, 최대 절대 오차는 각각 `2.40293883491e-12`, `6.70955703456e-12`였습니다. 회사 전용 질의 허용과 미등록 질의 거절을 확인했습니다. 공개키 트리는 3곳에서 결합 2회·2레벨입니다.
+OMP_NUM_THREADS=2 ./build/mpckks_membership --parties 3
+OMP_NUM_THREADS=2 ./build/mpckks_membership --benchmark --parties 8 --threshold 0.7
+```
 
-과거 기록된 2·3·4곳 실행도 모두 통과했습니다. 공개키 트리 결합 횟수·레벨은 2곳 `1/1`, 3곳 `2/2`, 4곳 `3/2`였습니다. 해당 단일 프로세스 측정의 상세 점수, 오차, 구간별 시간은 [ArcFace 재현·측정 기록](docs/arcface-benchmark.md)에 있습니다. 네트워크 통신 시간이나 병렬 실행 성능은 측정하지 않았습니다.
+**17 Python checks** plus the UI/model checks cover persistent reuse, employee add/remove, file deletion, restart/error recovery, threshold changes, real ArcFace input, CKKS metadata, interactive startup and port conflicts. Expected labels remain offline evaluation metadata, not live decision inputs.
 
-## ArcFace 실행
+Example single-process measurements (2026-12-09, CPU, `OMP_NUM_THREADS=2`, one initial synthetic enrollment):
 
-실제 이미지 매니페스트 처리, buffalo_sc 준비, 재현 명령은 [ArcFace 문서](docs/arcface-benchmark.md)를 참조하세요. 기존 `--benchmark`와 ArcFace 추출 경로는 회귀 기준으로 보존합니다. 사진·모델·임베딩·원시 결과는 로컬 `local/` 아래에 두며 저장소에 포함하지 않습니다.
+| Parties | Key setup ms | First C++ query ms | Partial decryption ms | Max error in lifecycle checks |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 344.05 | 60.20 | 18.54 | 3.773e-12 |
+| 8 | 925.70 | 93.23 | 49.94 | 6.106e-12 |
+
+These are single-run local measurements, not a throughput benchmark. With N companies and M templates, partial decryption and diagnostic work grow as **N×M**; key setup also grows with N. Balanced-tree level count does not establish parallel speedup in this sequential process. Memory use and the 120-second worker response timeout limit practical scale. All N parties are required. Numerical accuracy must be checked at the intended size.
+
+## Research scope
+
+This is a **single-process research simulator**, not a deployed private Gate. Python can access local enrollment photos/vectors, and the C++ worker currently holds all plaintext vectors for FP64 validation and all secret-key shares. Role filters are explanatory UI, **not authentication or process isolation**. Numerical scores are revealed after Fusion; a private one-bit result, k-of-N decryption, company membership rekeying and calculation-integrity proofs remain future work.
+
+No distributed execution, parallel-party latency or network performance is claimed. Raw photos, models, embeddings, keys and result logs stay out of Git. The two reviewed README images use an empty registry or synthetic data.
+
+- [Demo guide, time boundaries and current limitations](docs/webcam-demo.md)
+- [ArcFace/model setup and comparison measurements](docs/arcface-benchmark.md)
+- [Threshold output and DB validation design notes](docs/threshold-output-and-db-validation.md)

@@ -31,8 +31,8 @@ Dataset LoadDataset(const std::string& path, std::size_t count, bool redistribut
     d.kind = "arcface";
     d.companies = data.at("companies").get<std::vector<std::string>>();
     std::set<std::string> companies(d.companies.begin(), d.companies.end()), ids;
-    if (companies.size() != d.companies.size() || companies.size() < 2 || companies.size() > 4 || companies.count(""))
-        throw std::runtime_error("Expected 2..4 unique nonempty company IDs");
+    if (companies.size() != d.companies.size() || companies.size() < 2 || companies.count(""))
+        throw std::runtime_error("Expected at least 2 unique nonempty company IDs");
     if (!redistribute && count != companies.size())
         throw std::runtime_error("--parties differs from manifest; use explicit --redistribute for cost experiment");
     for (const auto& row : data.at("enrollments")) {
@@ -57,7 +57,7 @@ Dataset FixedSynthetic(std::size_t count, double threshold) {
     if (threshold <= 1e-6 || threshold >= 1 - 1e-6)
         throw std::runtime_error("Synthetic boundary benchmark requires 1e-6 < threshold < 1-1e-6");
     Dataset d; d.kind = "synthetic-fixed-gallery";
-    for (std::size_t i = 0; i < count; ++i) d.companies.push_back(std::string(1, 'A' + i));
+    for (std::size_t i = 0; i < count; ++i) d.companies.push_back(CompanyName(i));
     for (std::size_t i = 0; i < 6; ++i)
         d.templates.push_back({"template-" + std::to_string(i), i % count, false, WalshVector(i)});
     auto unknown = WalshVector(511);
@@ -178,7 +178,7 @@ bool RunBenchmark(int argc, char** argv) {
         std::size_t used = 0;
         if (arg == "--parties") {
             count = std::stoul(value, &used);
-            if (used != value.size() || count < 2 || count > 4) throw std::runtime_error("Expected --parties 2|3|4");
+            if (used != value.size() || count < 2) throw std::runtime_error("Expected --parties N, N >= 2");
         } else if (arg == "--threshold") {
             threshold = std::stod(value, &used);
             if (used != value.size()) throw std::runtime_error("Invalid threshold");
