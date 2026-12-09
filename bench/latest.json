@@ -1,0 +1,128 @@
+{
+  "date": "2026-12-09 17:43",
+  "parties": 3,
+  "repeats": 5,
+  "threshold": 0.5,
+  "seed": 20261214,
+  "ckks": {
+    "configured_scale_bits": 50,
+    "embedding_dimensions": 512,
+    "logical_slots": 512,
+    "multiplicative_depth": 3,
+    "ring_complex_capacity": 8192,
+    "ring_dimension": 16384
+  },
+  "key_setup_ms": 673.414254,
+  "environment": {
+    "machine": "x86_64",
+    "system": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpus": 22,
+    "omp_num_threads": 2,
+    "note": "single process, sequential; no network"
+  },
+  "total_wall_s": 136.0357652509997,
+  "results": [
+    {
+      "people": 1,
+      "added_enrollment_encrypt_ms": 10.508253,
+      "cipher": {
+        "ckks_core_ms": 125.107369,
+        "query_encrypt_ms": 12.132146,
+        "match_ms": 64.235499,
+        "partial_decrypt_ms": 38.025817,
+        "fusion_ms": 9.787156,
+        "fp64_ms": 0.001296,
+        "core_min_ms": 123.234993,
+        "core_max_ms": 134.748365,
+        "max_abs_error": 4.059197422634497e-12,
+        "best": 0.7790747831400554,
+        "allow": true,
+        "agrees_with_fp64": true,
+        "repeats": 5
+      },
+      "plain": {
+        "ckks_core_ms": 107.784457,
+        "query_encrypt_ms": 1.301075,
+        "match_ms": 59.461856,
+        "partial_decrypt_ms": 38.971189,
+        "fusion_ms": 9.666612,
+        "fp64_ms": 0.001164,
+        "core_min_ms": 103.896697,
+        "core_max_ms": 120.532354,
+        "max_abs_error": 3.1773472741747355e-12,
+        "best": 0.779074783138752,
+        "allow": true,
+        "agrees_with_fp64": true,
+        "repeats": 5
+      }
+    },
+    {
+      "people": 10,
+      "added_enrollment_encrypt_ms": 107.105187,
+      "cipher": {
+        "ckks_core_ms": 1126.162307,
+        "query_encrypt_ms": 10.727999,
+        "match_ms": 636.965991,
+        "partial_decrypt_ms": 380.541086,
+        "fusion_ms": 91.96451300000001,
+        "fp64_ms": 0.010716,
+        "core_min_ms": 1113.332364,
+        "core_max_ms": 1147.004987,
+        "max_abs_error": 6.657625839512349e-12,
+        "best": 0.779074783136094,
+        "allow": true,
+        "agrees_with_fp64": true,
+        "repeats": 5
+      },
+      "plain": {
+        "ckks_core_ms": 1035.21194,
+        "query_encrypt_ms": 1.286404,
+        "match_ms": 567.178365,
+        "partial_decrypt_ms": 379.280098,
+        "fusion_ms": 90.05317,
+        "fp64_ms": 0.010423,
+        "core_min_ms": 1009.013924,
+        "core_max_ms": 1065.767894,
+        "max_abs_error": 2.957030453831777e-12,
+        "best": 0.7790747831379218,
+        "allow": true,
+        "agrees_with_fp64": true,
+        "repeats": 5
+      }
+    },
+    {
+      "people": 100,
+      "added_enrollment_encrypt_ms": 1075.9939149999998,
+      "cipher": {
+        "ckks_core_ms": 11391.600776,
+        "query_encrypt_ms": 13.328643,
+        "match_ms": 6644.751401,
+        "partial_decrypt_ms": 3870.440381,
+        "fusion_ms": 918.8333319999998,
+        "fp64_ms": 0.11376,
+        "core_min_ms": 11014.122858,
+        "core_max_ms": 11744.037682,
+        "max_abs_error": 1.0899118413343345e-11,
+        "best": 0.7790747831388908,
+        "allow": true,
+        "agrees_with_fp64": true,
+        "repeats": 5
+      },
+      "plain": {
+        "ckks_core_ms": 10357.431411,
+        "query_encrypt_ms": 1.35255,
+        "match_ms": 5548.899782,
+        "partial_decrypt_ms": 3910.751425,
+        "fusion_ms": 894.3143060000001,
+        "fp64_ms": 0.108776,
+        "core_min_ms": 10281.021235,
+        "core_max_ms": 10402.00798,
+        "max_abs_error": 5.3063178850898396e-12,
+        "best": 0.7790747831394577,
+        "allow": true,
+        "agrees_with_fp64": true,
+        "repeats": 5
+      }
+    }
+  ]
+}

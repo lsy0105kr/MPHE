@@ -33,6 +33,8 @@ class Demo:
     def __init__(self, args):
         self.args = args
         self.companies = [company_name(i) for i in range(args.parties)]
+        # Tests and older callers build args without this field; keep their encrypted-query behaviour.
+        self.query_mode = getattr(args, 'query_mode', 'cipher')
         self.directory = ROOT / 'local/webcam'
         self.directory.mkdir(parents=True, exist_ok=True)
         self.data_dir = Path(getattr(args, 'data_dir', ROOT/'local/enrollments')).resolve()
@@ -126,6 +128,7 @@ class Demo:
             error = str(exc)
             worker_status = dict(ready=False, generation=self.worker_generation, error=error)
         return dict(companies=self.companies, threshold=self.args.threshold,
+                    query_mode=self.query_mode,
                     worker=worker_status, last_update=self.last_update,
                     enrollments=[dict(id=r['id'], company=r['company'], person=r['person'],
                                       image_url='/enrollment-image?id='+r['id']) for r in self.gallery])
@@ -262,7 +265,11 @@ class Demo:
         query = extracted['queries'][0]
         query_started = time.perf_counter()
         try:
-            report = worker.call('query', query=query, trace=True, precision_debug=body.get('precision_debug') is True)
+            query_mode = body.get('query_mode', self.query_mode)
+            if query_mode not in ('cipher', 'plain'):
+                raise ValueError('query_mode must be "cipher" or "plain"')
+            report = worker.call('query', query=query, trace=True, query_mode=query_mode,
+                                 precision_debug=body.get('precision_debug') is True)
         except WorkerError as exc:
             self.worker_error = str(exc)
             self.close()
@@ -368,6 +375,8 @@ def main():
     parser.add_argument('--data-dir', type=Path, default=ROOT/'local/enrollments')
     parser.add_argument('--import-session', type=Path, help='Import last saved gallery from an old webcam session')
     parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--query-mode', choices=('cipher', 'plain'), default='plain',
+                        help='Default query path: plain = Gate plaintext q x Enc(x); cipher = Enc(q) x Enc(x)')
     parser.add_argument('--model-root', type=Path, default=ROOT/'local')
     parser.add_argument('--model', choices=('buffalo_sc', 'buffalo_l'), default='buffalo_sc')
     parser.add_argument('--binary', type=Path, default=ROOT/'build/mpckks_membership')

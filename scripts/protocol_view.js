@@ -40,10 +40,10 @@
     if (step >= 2) {
 
       gate.lines.push(gateVisible ? 'q[0:8] = '+plain(data?.query_preview) : '질의 평문은 이 회사 관점에서 표시하지 않음');
-      gate.lines.push('Enc_PK(q): 지문 '+short(trace?.query_ciphertext));
+      gate.lines.push(trace?.query_mode==='plain' ? '질의는 암호화하지 않음 (평문 q × Enc(x))' : 'Enc_PK(q): 지문 '+short(trace?.query_ciphertext));
     }
     if (step >= 3) {
-      gate.lines.push('연산: EvalInnerProduct(Enc(q), Enc(x_i), 512)');
+      gate.lines.push(trace?.query_mode==='plain' ? '연산: EvalSum(EvalMult(Enc(x_i), q), 512)' : '연산: EvalInnerProduct(Enc(q), Enc(x_i), 512)');
       for (const ct of (trace?.score_ciphertexts || []).slice(0,8)) gate.lines.push('C_score · 회사 '+ct.company+' · '+ct.template+' · 지문 '+ct.fingerprint);
     }
     if (step >= 4) {
@@ -60,8 +60,8 @@
       ...companies.slice(1).map(c=>({from:'회사 '+c,to:'키 결합 역할',type:'공개키·평가키 기여분',value:'동일 pk_A 사용 · 비밀키 조각 s_'+c+'는 송신하지 않음'})),
       {from:'키 결합 역할',to:'회사 전체 · Gate',type:'공개키 PK · 평가키 EK',value:'균형 트리 결합 · PK 지문 '+short(worker.public_key_fingerprint)}
     ] : step === 1 ? companies.map(c=>({from:'회사 '+c,to:'Gate',type:'등록 암호문',value:'Enc_PK(x_'+c+') · '+rows.filter(r=>r.company===c).length+'개 · 원본 임베딩 제외'}))
-      : step === 2 ? [{from:'Gate 웹캠',to:'Gate 암호화',type:'질의 평문 → 암호문',value:'q → Enc_PK(q) · 지문 '+short(trace?.query_ciphertext)}]
-      : step === 3 ? [{from:'Gate 보관 암호문',to:'Gate 계산',type:'암호문 연산',value:'Enc(q) × Enc(x_i) → C_score[i] · '+(trace?.score_ciphertexts.length ?? 0)+'개 실제 결과'}]
+      : step === 2 ? [trace?.query_mode==='plain' ? {from:'Gate 웹캠',to:'Gate 인코딩',type:'질의 평문 (암호화 없음)',value:'q → CKKS 평문 인코딩'} : {from:'Gate 웹캠',to:'Gate 암호화',type:'질의 평문 → 암호문',value:'q → Enc_PK(q) · 지문 '+short(trace?.query_ciphertext)}]
+      : step === 3 ? [{from:'Gate 보관 암호문',to:'Gate 계산',type:'암호문 연산',value:(trace?.query_mode==='plain'?'q × Enc(x_i)':'Enc(q) × Enc(x_i)')+' → C_score[i] · '+(trace?.score_ciphertexts.length ?? 0)+'개 실제 결과'}]
       : step === 4 ? companies.flatMap(c=>[
         {from:'Gate',to:'회사 '+c,type:'점수 암호문',value:'전체 등록에 대한 C_score[i]'},
         {from:'회사 '+c,to:'Gate',type:'부분 복호화 조각',value:'D_'+c+'[i] · '+(c==='A' ? 'Lead' : 'Main')+' · 원본 s_'+c+'는 보내지 않음'}])
@@ -135,7 +135,7 @@
     get('protocolLanes').replaceChildren(...view.cards.filter(c=>c.id!=='Gate').map(cardNode));
     get('protocolGate').replaceChildren(cardNode(view.cards.at(-1)));
     const sample=latest?.report?.trace?.query_sample;
-    get('researchQuery').textContent=view.valid ? 'Plain q[0:8] = '+latest.query_preview.map(x=>Number(x).toFixed(6)).join(', ')+'\nEnc(q), c0/limb0: '+(sample?.residues.join(', ')||'pending')+'\nObserver validation: '+(latest.report.passed?'PASS':'DIFFERENCE')+' · max |error| '+latest.report.query.max_abs_error.toExponential(3)+'\nResidues are not decoded CKKS slots.' : 'Run a query.';
+    get('researchQuery').textContent=view.valid ? 'Plain q[0:8] = '+latest.query_preview.map(x=>Number(x).toFixed(6)).join(', ')+'\nEnc(q), c0/limb0: '+(latest?.report?.trace?.query_mode==='plain'?'none (plaintext query path)':(sample?.residues.join(', ')||'pending'))+'\nObserver validation: '+(latest.report.passed?'PASS':'DIFFERENCE')+' · max |error| '+latest.report.query.max_abs_error.toExponential(3)+'\nResidues are not decoded CKKS slots.' : 'Run a query.';
     get('researchScores').replaceChildren(...(view.valid?latest.report.query.scores:[]).map(score=>{
       const tr=make('tr'), sample=latest.report.trace.score_ciphertexts.find(c=>c.template===score.template)?.sample;
       tr.append(...[score.company+' / '+(state.enrollments.find(e=>e.id===score.template)?.person || score.template),

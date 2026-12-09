@@ -156,6 +156,10 @@ public:
         const auto& row = request.at("query");
         const auto values = ReadVector(row);
         const bool precision_debug=request.value("precision_debug",false);
+        // "cipher": Enc(q) x Enc(x) with relinearization. "plain": Gate's plaintext q x Enc(x), no relinearization.
+        const auto query_mode = request.value("query_mode", std::string("cipher"));
+        if (query_mode != "cipher" && query_mode != "plain") throw std::runtime_error("Unknown query_mode");
+        const bool plain_query = query_mode == "plain";
         std::vector<Plaintext> fused_plaintexts; fused_plaintexts.reserve(gallery.size());
 
         // Plain reference path includes every dot product, max selection and Gate decision.
@@ -173,13 +177,19 @@ public:
         // Encrypted reference path excludes the FP64 baseline and observer validation.
         const auto ckks_start = Clock::now();
         start = Clock::now();
-        const auto encrypted_query = EncryptVector(context, keys.public_key, values);
+        // query_ms is encode+encrypt in cipher mode and encode only in plain mode.
+        Encrypted encrypted_query;
+        Plaintext plain_query_slots;
+        if (plain_query) plain_query_slots = context->MakeCKKSPackedPlaintext(values, 1, 0, nullptr, kSlots);
+        else encrypted_query = EncryptVector(context, keys.public_key, values);
         const double query_ms = Milliseconds(Clock::now() - start);
         start = Clock::now();
         std::vector<Encrypted> matches;
         matches.reserve(gallery.size());
         for (const auto& [id, entry] : gallery)
-            matches.push_back(context->EvalInnerProduct(encrypted_query, entry.ciphertext, kSlots));
+            matches.push_back(plain_query
+                ? context->EvalSum(context->EvalMult(entry.ciphertext, plain_query_slots), kSlots)
+                : context->EvalInnerProduct(encrypted_query, entry.ciphertext, kSlots));
         const double match_ms = Milliseconds(Clock::now() - start);
         start = Clock::now();
         std::vector<std::vector<Encrypted>> partials;
@@ -223,7 +233,7 @@ public:
             {"ckks_best", gallery.empty() ? Json(nullptr) : Json(best)},
             {"fp64_allow", plain_allow}, {"ckks_allow", ckks_allow},
             {"decision_mismatch", mismatch}, {"max_abs_error", max_error}, {"scores", scores}};
-        Json comparison = {{"templates", gallery.size()}, {"parties", count},
+        Json comparison = {{"templates", gallery.size()}, {"parties", count}, {"query_mode", query_mode},
             {"threshold", threshold}, {"key_setup_excluded", true}, {"enrollment_encryption_excluded", true},
             {"fp64", {{"match_decide_ms", fp64_ms}, {"allow", plain_allow}}},
             {"ckks", {{"query_encrypt_match_decrypt_decide_ms", ckks_ms}, {"allow", ckks_allow},
@@ -237,7 +247,10 @@ public:
         const auto trace_start = Clock::now();
         if (request.value("trace", false)) {
             trace = {{"query_id", row.at("id")}, {"worker_id", worker_id},
-                {"gallery_revision", revision}, {"policy_revision", policy_revision}, {"query_metadata", CipherInfo(encrypted_query)}, {"query_sample", CipherSample(encrypted_query)}, {"query_ciphertext", CipherFingerprint(encrypted_query)},
+                {"gallery_revision", revision}, {"policy_revision", policy_revision}, {"query_mode", query_mode},
+                {"query_metadata", plain_query ? Json(nullptr) : CipherInfo(encrypted_query)},
+                {"query_sample", plain_query ? Json(nullptr) : CipherSample(encrypted_query)},
+                {"query_ciphertext", plain_query ? Json(nullptr) : Json(CipherFingerprint(encrypted_query))},
                 {"score_ciphertexts", Json::array()}, {"partial_decryptions", Json::array()},
                 {"fusion_shares_per_score", count}};
             std::size_t t = 0;
@@ -260,7 +273,8 @@ public:
         Json precision_debug_report=nullptr;
         if (precision_debug) {
             Json input_estimate;
-            try {
+            if (plain_query) input_estimate={{"kind","Unavailable"},{"reason","Plaintext query: no input ciphertext exists"}};
+            else try {
                 std::vector<Encrypted> shares;
                 for(std::size_t p=0;p<count;++p) {
                     auto share=p==0?context->MultipartyDecryptLead({encrypted_query},keys.parties[p].key.secretKey)
@@ -276,13 +290,13 @@ public:
                 final.push_back({{"template",id},{"metadata",CipherInfo(matches[i])},{"estimate",PrecisionEstimate(fused_plaintexts[i],matches[i])}});
                 ++i;
             }
-            precision_debug_report={{"input",{{"metadata",CipherInfo(encrypted_query)},{"estimate",input_estimate}}},
-                {"final",final},{"intermediate",{{"kind","Unavailable"},{"reason","EvalInnerProduct internal EvalMult/EvalSum not instrumented"}}},
+            precision_debug_report={{"input",{{"metadata",plain_query?Json(nullptr):CipherInfo(encrypted_query)},{"estimate",input_estimate}}},
+                {"final",final},{"intermediate",{{"kind","Unavailable"},{"reason","Internal EvalMult/EvalSum not instrumented"}}},
                 {"modulus_headroom",{{"kind","Unavailable"},{"reason","No coefficient-norm/correctness bound measured"}}}};
         }
         const double precision_debug_ms=Milliseconds(Clock::now()-debug_start);
         return {{"passed", !mismatch && max_error <= kMaxError}, {"templates", gallery.size()},
-            {"query", query}, {"precision_diagnostics", precision_debug_report}, {"precision_diagnostics_ms", precision_debug?Json(precision_debug_ms):Json(nullptr)}, {"comparison", comparison}, {"ckks_core_ms", ckks_ms}, {"validation_ms", validation_ms}, {"fp64_ms", fp64_ms}, {"query_encrypt_ms", query_ms},
+            {"query", query}, {"query_mode", query_mode}, {"precision_diagnostics", precision_debug_report}, {"precision_diagnostics_ms", precision_debug?Json(precision_debug_ms):Json(nullptr)}, {"comparison", comparison}, {"ckks_core_ms", ckks_ms}, {"validation_ms", validation_ms}, {"fp64_ms", fp64_ms}, {"query_encrypt_ms", query_ms},
             {"match_ms", match_ms}, {"partial_decrypt_ms", partial_ms}, {"fusion_ms", fusion_ms},
             {"worker_query_total_ms", query_total_ms}, {"trace", trace},
             {"trace_ms", trace_ms}};
