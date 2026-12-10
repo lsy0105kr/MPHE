@@ -121,8 +121,8 @@
     function cardNode(card) {
       const lane=make('article',undefined,'role-card '+(card.id==='Gate'?'gate-card':'company-card')+(card.active?' active':''));
       lane.append(make('h3',card.title));
-      if(card.templates.length>12) lane.append(make('small','미리보기는 처음 12명만 표시 (전체 '+card.templates.length+'명)'));
-      for(const template of card.templates.slice(0,12)) {
+      if(card.templates.length>4) lane.append(make('small','미리보기는 처음 4명만 표시 (전체 '+card.templates.length+'명, 나머지는 등록 관리 탭)'));
+      for(const template of card.templates.slice(0,4)) {
         const box=make('div',undefined,'template-preview'),img=make('img');img.src=template.image;img.alt=template.label;img.width=64;img.height=64;
         const detail=make('details'),summary=make('summary','평문 / 암호문');
         detail.append(summary,make('pre','x[0:8] = '+template.vector),make('pre','Enc(x) 잔여값: '+(template.sample?.residues.join(', ') || '대기 중')),make('small','ID '+template.ciphertext));

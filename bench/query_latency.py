@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Query latency: plaintext query vs encrypted query, by number of people enrolled in one company.
+"""질의 latency 벤치마크: 패킹 방식 × 질의 경로(평문/암호문) × 한 회사의 인원수.
 
-Uses the persistent C++ worker (same joint keys and the same encrypted gallery for both paths).
-Embeddings are seeded synthetic unit vectors, so no face data is needed; CKKS cost does not
-depend on the vector values. Writes RESULTS.md and latest.json next to this script.
+상주 C++ 워커에서 같은 공동 키와 같은 암호화 DB로 측정한다. 임베딩은 시드가 고정된 합성 단위벡터라
+얼굴 데이터가 필요 없다(CKKS 연산 시간은 벡터 값과 무관). 결과는 RESULTS.md와 latest.json에 쓴다.
 """
 import argparse
 import json
@@ -22,8 +21,9 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 from cpp_worker import CppWorker  # noqa: E402
 
-MODES = ('cipher', 'plain')
-LABEL = {'cipher': 'Enc(q) × Enc(x)', 'plain': 'plain q × Enc(x)'}
+PACKINGS = ('none', 'horizontal', 'vertical')
+PACKING_LABEL = {'none': '없음 (1명/암호문)', 'horizontal': '가로 (16명/암호문)', 'vertical': '세로 (좌표별 512개)'}
+MODE_LABEL = {'cipher': 'Enc(q) × Enc(x)', 'plain': '평문 q × Enc(x)'}
 STAGES = ('ckks_core_ms', 'query_encrypt_ms', 'match_ms', 'partial_decrypt_ms', 'fusion_ms')
 
 
@@ -40,8 +40,7 @@ def measure(worker, query, mode, repeats):
     runs = [worker.call('query', query=query, query_mode=mode) for _ in range(repeats)]
     row = {k: statistics.median(r[k] for r in runs) for k in STAGES}
     row.update(fp64_ms=statistics.median(r['fp64_ms'] for r in runs),
-               core_min_ms=min(r['ckks_core_ms'] for r in runs),
-               core_max_ms=max(r['ckks_core_ms'] for r in runs),
+               result_ciphertexts=runs[0]['comparison']['result_ciphertexts'],
                max_abs_error=max(r['query']['max_abs_error'] for r in runs),
                best=runs[0]['query']['ckks_best'], allow=runs[0]['query']['ckks_allow'],
                agrees_with_fp64=all(r['passed'] for r in runs), repeats=repeats)
@@ -50,106 +49,127 @@ def measure(worker, query, mode, repeats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--sizes', default='1,10,100', help='People enrolled in company A (default: 1,10,100)')
-    parser.add_argument('--parties', type=int, default=3, help='Companies holding key shares (default: 3)')
-    parser.add_argument('--repeats', type=int, default=5, help='Queries per mode and size; median reported (default: 5)')
+    parser.add_argument('--sizes', default='1,10,100', help='회사 A에 등록할 인원 (기본 1,10,100)')
+    parser.add_argument('--packings', default=','.join(PACKINGS), help='측정할 패킹 (기본 none,horizontal,vertical)')
+    parser.add_argument('--parties', type=int, default=3, help='키 조각을 가진 회사 수 (기본 3)')
+    parser.add_argument('--repeats', type=int, default=5, help='칸마다 질의 횟수, 중앙값 보고 (기본 5)')
     parser.add_argument('--threshold', type=float, default=0.5)
     parser.add_argument('--seed', type=int, default=20261214)
     parser.add_argument('--binary', type=Path, default=ROOT / 'build/mpckks_membership')
-    parser.add_argument('--no-write', action='store_true', help='Print only; keep RESULTS.md and latest.json')
+    parser.add_argument('--no-write', action='store_true', help='화면에만 출력하고 결과 파일은 그대로 둠')
     args = parser.parse_args()
     sizes = sorted({int(s) for s in args.sizes.split(',')})
-    if not sizes or sizes[0] < 1 or args.parties < 2 or args.repeats < 1:
-        parser.error('need sizes >= 1, parties >= 2, repeats >= 1')
+    packings = [p for p in args.packings.split(',') if p]
+    if not sizes or sizes[0] < 1 or args.parties < 2 or args.repeats < 1 or any(p not in PACKINGS for p in packings):
+        parser.error('sizes >= 1, parties >= 2, repeats >= 1, packings 는 none/horizontal/vertical')
     if not args.binary.is_file():
-        parser.error(f'{args.binary} not found; build first (cmake --build build)')
+        parser.error(f'{args.binary} 가 없습니다. 먼저 빌드하세요 (cmake --build build)')
 
     rng = random.Random(args.seed)
     people = [random_unit(rng) for _ in range(sizes[-1])]
-    # Query: person 0 with noise (cosine about 0.8), so every gallery size contains one match.
+    # 질의: 0번 사람에 잡음을 섞어(코사인 약 0.78) 모든 인원수에서 한 명과 일치하게 한다.
     noise = random_unit(rng)
     query = dict(id='bench-query', values=unit([0.8 * a + 0.6 * b for a, b in zip(people[0], noise)]))
 
-    with tempfile.TemporaryDirectory() as tmp:
-        started = time.perf_counter()
-        worker = CppWorker(args.binary, args.parties, Path(tmp) / 'worker.log', timeout=1800)
-        try:
-            worker.call('init', threshold=args.threshold, enrollments=[])
-            key_setup_ms = worker.status['key_setup_ms']
-            ckks = worker.status['ckks']
-            results, enrolled = [], 0
-            for size in sizes:
-                encrypt_ms = 0.0
-                while enrolled < size:
-                    reply = worker.call('add', enrollment=dict(id=f'person-{enrolled:05d}', company='A',
-                                                               values=people[enrolled]))
-                    encrypt_ms += reply['enrollment_encrypt_ms']
-                    enrolled += 1
-                worker.call('query', query=query, query_mode='plain')  # warm-up, not recorded
-                row = dict(people=size, added_enrollment_encrypt_ms=encrypt_ms)
-                for mode in MODES:
-                    row[mode] = measure(worker, query, mode, args.repeats)
-                results.append(row)
-                c, p = row['cipher'], row['plain']
-                print(f"people={size:5d}  cipher {c['ckks_core_ms']:10.1f} ms   plain {p['ckks_core_ms']:10.1f} ms   "
-                      f"plain/cipher {p['ckks_core_ms'] / c['ckks_core_ms']:.2f}", flush=True)
-        finally:
-            worker.close()
-        wall_s = time.perf_counter() - started
+    started = time.perf_counter()
+    results, ckks, key_setup = [], {}, {}
+    for packing in packings:
+        modes = ('plain',) if packing == 'vertical' else ('cipher', 'plain')
+        with tempfile.TemporaryDirectory() as tmp:
+            worker = CppWorker(args.binary, args.parties, Path(tmp) / 'worker.log', timeout=1800, packing=packing)
+            try:
+                worker.call('init', threshold=args.threshold, enrollments=[])
+                key_setup[packing] = worker.status['key_setup_ms']
+                ckks[packing] = worker.status['ckks']
+                enrolled = 0
+                for size in sizes:
+                    worker.call('add_many', enrollments=[dict(id=f'person-{i:05d}', company='A', values=people[i])
+                                                         for i in range(enrolled, size)])
+                    enrolled = size
+                    warm = worker.call('query', query=query, query_mode='plain')  # 워밍업 겸 패킹 재구성
+                    row = dict(packing=packing, people=size, build_ms=warm['packing_build_ms'])
+                    for mode in modes:
+                        row[mode] = measure(worker, query, mode, args.repeats)
+                    results.append(row)
+                    print(f"{packing:10s} 인원={size:5d}  " + '  '.join(
+                        f"{mode} {row[mode]['ckks_core_ms']:9.1f} ms" for mode in modes), flush=True)
+            finally:
+                worker.close()
 
     report = dict(
         date=time.strftime('%Y-%m-%d %H:%M'), parties=args.parties, repeats=args.repeats,
-        threshold=args.threshold, seed=args.seed, ckks=ckks, key_setup_ms=key_setup_ms,
+        threshold=args.threshold, seed=args.seed, ckks=ckks, key_setup_ms=key_setup,
         environment=dict(machine=platform.machine(), system=platform.platform(), cpus=os.cpu_count(),
                          omp_num_threads=2, note='single process, sequential; no network'),
-        total_wall_s=wall_s, results=results)
+        total_wall_s=time.perf_counter() - started, results=results)
     markdown = render(report)
     print('\n' + markdown)
     if not args.no_write:
-        (HERE / 'latest.json').write_text(json.dumps(report, indent=2) + '\n')
+        (HERE / 'latest.json').write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n')
         (HERE / 'RESULTS.md').write_text(markdown)
-        print(f'Wrote {HERE / "RESULTS.md"} and {HERE / "latest.json"}')
+        print(f'저장: {HERE / "RESULTS.md"}, {HERE / "latest.json"}')
 
 
 def render(report):
-    r = report['results']
-    lines = ['# Query latency results', '',
-             f"- Date: {report['date']}",
-             f"- Companies (key shares): {report['parties']}, all people enrolled in company A",
-             f"- CKKS: ring dimension {report['ckks']['ring_dimension']}, depth {report['ckks']['multiplicative_depth']}, "
-             f"scale {report['ckks']['configured_scale_bits']} bits, {report['ckks']['logical_slots']} slots, one ciphertext per person",
-             f"- Median of {report['repeats']} queries per cell; joint key setup {report['key_setup_ms']:.0f} ms (not included below)",
-             f"- Machine: {report['environment']['cpus']} logical CPUs, worker limited to OMP_NUM_THREADS=2, "
-             'single process, sequential, no network',
-             '- Core time = query encode/encrypt + matching + all-party partial decryption + Fusion + decision. '
-             'Face extraction is excluded.', '',
-             '## 1. Plaintext query vs encrypted query', '',
-             '| People | Enc(q) × Enc(x) core ms | plain q × Enc(x) core ms | Saved ms | plain / cipher | FP64 µs |',
-             '| ---: | ---: | ---: | ---: | ---: | ---: |']
-    for row in r:
-        c, p = row['cipher'], row['plain']
-        lines.append(f"| {row['people']} | {c['ckks_core_ms']:.1f} | {p['ckks_core_ms']:.1f} | "
-                     f"{c['ckks_core_ms'] - p['ckks_core_ms']:.1f} | {p['ckks_core_ms'] / c['ckks_core_ms']:.2f} | "
-                     f"{p['fp64_ms'] * 1000:.2f} |")
-    lines += ['', '## 2. Latency by number of people', '',
-              '| People | Mode | Core ms | Per person ms | Query prep ms | Matching ms | Partial decrypt ms | Fusion ms |',
-              '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |']
-    for row in r:
-        for mode in MODES:
-            m = row[mode]
-            lines.append(f"| {row['people']} | {LABEL[mode]} | {m['ckks_core_ms']:.1f} | "
-                         f"{m['ckks_core_ms'] / row['people']:.1f} | {m['query_encrypt_ms']:.2f} | {m['match_ms']:.1f} | "
-                         f"{m['partial_decrypt_ms']:.1f} | {m['fusion_ms']:.1f} |")
-    lines += ['', '## 3. Correctness check', '',
-              '| People | Mode | Best score | Decision | Max abs error vs FP64 | Agrees with FP64 |',
-              '| ---: | --- | ---: | --- | ---: | --- |']
-    for row in r:
-        for mode in MODES:
-            m = row[mode]
-            lines.append(f"| {row['people']} | {LABEL[mode]} | {m['best']:.6f} | {'PASS' if m['allow'] else 'DENY'} | "
-                         f"{m['max_abs_error']:.2e} | {'yes' if m['agrees_with_fp64'] else 'NO'} |")
-    lines += ['', 'Query prep is encode + encrypt for the encrypted query and encode only for the plaintext query. '
-              'These are local single-run medians, not throughput statistics.', '']
+    rows = report['results']
+    sizes = sorted({r['people'] for r in rows})
+    packings = [p for p in PACKINGS if any(r['packing'] == p for r in rows)]
+    cell = {(r['packing'], r['people']): r for r in rows}
+    first = report['ckks'][packings[0]]
+    lines = ['# 질의 latency 측정 결과', '',
+             f"- 측정 시각: {report['date']}",
+             f"- 회사(키 조각 보유자) {report['parties']}곳, 전원 회사 A에 등록",
+             f"- CKKS: 링 차원 {first['ring_dimension']}, 깊이 {first['multiplicative_depth']}, 스케일 {first['configured_scale_bits']}비트",
+             f"- 칸마다 질의 {report['repeats']}회의 중앙값. 공동 키 설정 시간(아래 표에 미포함): "
+             + ', '.join(f"{PACKING_LABEL[p].split(' ')[0]} {report['key_setup_ms'][p]:.0f} ms" for p in packings),
+             f"- 장비: 논리 CPU {report['environment']['cpus']}개, 워커는 OMP_NUM_THREADS=2, 단일 프로세스 순차 실행, 네트워크 없음",
+             '- Core 시간 = 질의 인코딩/암호화 + 매칭 + 전 회사 부분 복호화 + Fusion + 판정. 얼굴 추출은 제외.', '']
+
+    lines += ['## 1. 패킹 방식별 (평문 질의)', '',
+              '| 인원 | ' + ' | '.join(PACKING_LABEL[p] + ' ms' for p in packings) + ' | 결과 암호문 수 (' + ' / '.join(
+                  PACKING_LABEL[p].split(' ')[0] for p in packings) + ') |',
+              '| ---: | ' + ' | '.join('---:' for _ in packings) + ' | --- |']
+    for size in sizes:
+        lines.append(f'| {size} | ' + ' | '.join(f"{cell[(p, size)]['plain']['ckks_core_ms']:.1f}" for p in packings)
+                     + ' | ' + ' / '.join(str(cell[(p, size)]['plain']['result_ciphertexts']) for p in packings) + ' |')
+
+    lines += ['', '## 2. 평문 질의 대 암호문 질의', '',
+              '| 패킹 | 인원 | Enc(q) × Enc(x) ms | 평문 q × Enc(x) ms | 평문 / 암호문 | 평문 FP64 µs |',
+              '| --- | ---: | ---: | ---: | ---: | ---: |']
+    for packing in packings:
+        for size in sizes:
+            r = cell[(packing, size)]
+            if 'cipher' not in r:
+                continue
+            c, p = r['cipher'], r['plain']
+            lines.append(f"| {PACKING_LABEL[packing]} | {size} | {c['ckks_core_ms']:.1f} | {p['ckks_core_ms']:.1f} | "
+                         f"{p['ckks_core_ms'] / c['ckks_core_ms']:.2f} | {p['fp64_ms'] * 1000:.2f} |")
+
+    lines += ['', '## 3. 단계별 시간', '',
+              '| 패킹 | 인원 | 질의 경로 | Core ms | 1인당 ms | 질의 준비 ms | 매칭 ms | 부분 복호화 ms | Fusion ms | 패킹 재구성 ms |',
+              '| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
+    for r in rows:
+        for mode in ('cipher', 'plain'):
+            if mode not in r:
+                continue
+            m = r[mode]
+            lines.append(f"| {PACKING_LABEL[r['packing']]} | {r['people']} | {MODE_LABEL[mode]} | {m['ckks_core_ms']:.1f} | "
+                         f"{m['ckks_core_ms'] / r['people']:.1f} | {m['query_encrypt_ms']:.2f} | {m['match_ms']:.1f} | "
+                         f"{m['partial_decrypt_ms']:.1f} | {m['fusion_ms']:.1f} | {r['build_ms']:.0f} |")
+
+    lines += ['', '## 4. 정확성 확인', '',
+              '| 패킹 | 인원 | 질의 경로 | 최고 점수 | 판정 | FP64 대비 최대 오차 | FP64와 일치 |',
+              '| --- | ---: | --- | ---: | --- | ---: | --- |']
+    for r in rows:
+        for mode in ('cipher', 'plain'):
+            if mode not in r:
+                continue
+            m = r[mode]
+            lines.append(f"| {PACKING_LABEL[r['packing']]} | {r['people']} | {MODE_LABEL[mode]} | {m['best']:.6f} | "
+                         f"{'통과' if m['allow'] else '거부'} | {m['max_abs_error']:.2e} | {'예' if m['agrees_with_fp64'] else '아니오'} |")
+    lines += ['', '질의 준비는 암호문 질의에서 인코딩+암호화, 평문 질의에서 인코딩입니다. 패킹 재구성은 등록이 바뀐 뒤 '
+              '첫 질의 때 드는 암호화 비용이며 core 시간에 넣지 않습니다. 세로 패킹은 평문 질의만 지원합니다. '
+              '로컬 단일 실행의 중앙값이며 처리량 통계가 아닙니다.', '']
     return '\n'.join(lines)
 
 

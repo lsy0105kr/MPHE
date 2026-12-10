@@ -40,7 +40,7 @@ mkdir -p local/results
 
 ### 매니페스트와 실제 얼굴 실행
 
-[`examples/manifest.json`](examples/manifest.json)은 A·B·C별 등록과 등록자/미등록자 질의의 전체 예시다. `image`는 매니페스트 파일 위치 기준 상대 경로 또는 절대 경로다. 각 항목에 고유 `id`, 동일 인물을 나타내는 `person`, 이용 권한 또는 출처를 나타내는 `source`가 필요하다. 등록에는 `company`, 질의에는 불리언 `registered`를 넣는다. `registered`는 평가 라벨이며 임계값에서 반드시 허용된다는 뜻이 아니다. 최소 예시는 다음과 같다.
+[`examples/manifest.json`](../examples/manifest.json)은 A·B·C별 등록과 등록자/미등록자 질의의 전체 예시다. `image`는 매니페스트 파일 위치 기준 상대 경로 또는 절대 경로다. 각 항목에 고유 `id`, 동일 인물을 나타내는 `person`, 이용 권한 또는 출처를 나타내는 `source`가 필요하다. 등록에는 `company`, 질의에는 불리언 `registered`를 넣는다. `registered`는 평가 라벨이며 임계값에서 반드시 허용된다는 뜻이 아니다. 최소 예시는 다음과 같다.
 
 ```json
 {

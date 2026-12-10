@@ -1,57 +1,71 @@
-# CKKS precision diagnostics — OpenFHE 1.6.1
+# CKKS 정밀도와 오차 진단 (OpenFHE 1.6.1)
 
-## Sources verified locally
+오차·진단 탭에는 성격이 다른 두 가지가 있습니다.
 
-The installed 1.6.1 source is under `build/openfhe-src`. Relevant upstream version-pinned files:
-
-- [CKKSPackedEncoding API](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/include/encoding/ckkspackedencoding.h), GetLogError / GetLogPrecision, lines 281–299.
-- [Decode](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/encoding/ckkspackedencoding.cpp), lines 315–365 and 399–479: normalization, imaginary/conjugate standard-deviation estimate, minimum floor, CKKS_M_FACTOR adjustment, randomized decoding and FFT projection.
-- [Official Fusion](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/cryptocontext.cpp), lines 624–665: multi-limb interpolation, slots, NoiseScaleDeg, actual scaling factor, scaling technique and execution mode forwarded to Decode.
-- [Rescale](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/scheme/ckksrns/ckksrns-leveledshe.cpp), lines 188–205: drops RNS elements, changes level/NoiseScaleDeg and divides the scaling factor.
-- [Inner product](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/schemebase/base-advancedshe.cpp), lines 366–382: EvalMult followed by EvalSum. These internals are not instrumented by this demo.
-
-## Measured / Estimated / Unavailable
-
-| Metric | Type | Units and interpretation |
+| 화면 | 성격 | 무엇을 보여 주나 |
 | --- | --- | --- |
-| Remaining modulus bits | Measured | Bit length of the product of actual remaining RNS moduli, `GetParams()->GetModulus().GetMSB()`. Not a noise budget. |
-| Level / RNS limbs / NoiseScaleDeg | Measured | Direct ciphertext metadata. NoiseScaleDeg is not an error magnitude or the number of precision bits lost. |
-| GetScalingFactor | Measured | Runtime scale tag Δ; display log2(Δ). Encode already raises its scaling factor by NoiseScaleDeg; do not exponentiate this tag again. |
-| Effective scale (current REAL flexible mode) | Measured | For multi-limb FLEXIBLEAUTO/EXT, Decode first multiplies by 2^p/Δ then normalizes by 2^-p, giving net 1/Δ. Thus effective scale is Δ, not fixed 2^50 and not Δ^NoiseScaleDeg. |
-| GetLogError | Estimated | Rounded log2 of the implementation's aggregate approximation-error standard-deviation estimate, in its 2^p-normalized Decode/FFT frame. Not the norm/max of a coefficient noise polynomial. |
-| GetLogPrecision | Estimated | For REAL: p−GetLogError, with p=encoding plaintext-modulus parameter (50 here). Absolute fractional precision bits for slot approximation, not relative significant bits for every message magnitude. |
-| Slot σ | Estimated, derived | `2^(-GetLogPrecision())`. Rounding, a minimum-error floor, the CKKS_M_FACTOR factor and randomized decoding affect the estimate. It is neither a maximum error nor a correctness bound. |
-| Coefficient-space error norm / noise polynomial | Unavailable | Not reconstructed, exported or inferred from slot σ or the FP64 residual. |
-| Modulus headroom / wraparound safety | Unavailable | No validated coefficient-norm/correctness bound is measured. Q−scale−an error-bit guess is not presented as a budget. |
-| Observed output error | Measured reference discrepancy | abs(decoded score − FP64 reference), separate from the official estimate. No requirement that it equal or lie below one estimated σ. |
+| CKKS 오차 누적 · 단계별 실측 | **실측** | 각 단계 암호문을 복호화한 값과 같은 단계의 FP64 값의 차이 |
+| CKKS 정밀도 추정 · MSB → LSB | **추정** | OpenFHE가 복호화 때 계산하는 공식 오차 추정치 |
 
-The estimate is only enabled for the source-verified multi-limb REAL flexible-scaling EXEC_EVALUATION path. Unsupported normalization/modes or nonfinite/error API returns produce Unavailable, never zero. The demo does not switch to EXEC_NOISE_ESTIMATION, change CKKS parameters, or disable the library's decoding safeguards.
+둘 다 매칭할 때마다 자동으로 실행되고, core 시간 측정 밖에서 따로 잽니다(`precision_diagnostics_ms`). 관찰자 전용이며 Gate 결과 객체에는 들어가지 않습니다.
 
-## Bar semantics
+## 단계별 실측
 
-The bar runs MSB → LSB. Blue is the conceptual unit-reference scaled-slot message Δ×m, using m=1 as the axis reference. It is **not a map of c0/c1 storage**, and does not assert the actual coefficient magnitude or a message's relative significant-bit count.
+![단계별 누적 오차](images/error-stages.png)
 
-For an estimated absolute precision P, σ_slot≈2^-P. Expressing this estimate in scaled-slot units gives log2(Δ σ_slot)=log2Δ−P. The translucent red overlay covers that low-order range of the blue reference bar; the quantities overlap and are not separate storage areas. The red range is a standard-deviation-based schematic, not a maximum-error support interval. No coefficient-space noise size is calculated from it.
+최고 점수 템플릿 하나에 대해 파이프라인을 한 단계씩 다시 실행하고, 단계마다 암호문을 N-of-N으로 공동 복호화해 평문 계산과 비교합니다.
 
-Each stage uses its own measured scale axis (the left label explicitly shows 2^log2Δ). Equal visual widths across stages therefore do not imply equal absolute error. There is no monotonic noise animation or decryption-safe / decision-guaranteed indicator. Q is reported separately, and modulus headroom remains Unavailable. Score margin to threshold is an observed margin, not a certified decision bound.
+| 패킹 | 측정 단계 |
+| --- | --- |
+| 없음 | 등록 암호문 → (질의 암호문) → 슬롯별 곱 → 512칸 합산 |
+| 가로 | 등록 블록 → (질의 암호문) → 슬롯별 곱 → 블록별 합산 → 슬롯 마스크 |
+| 세로 | 좌표 암호문 → 스칼라 곱 누적 합 1·8·64·512항 |
 
-## Real checkpoints and optional cost
+읽는 법:
 
-Diagnostics run on every Match frame; the demo no longer has a Precision debug option. Input encryption and the final EvalInnerProduct result are real observable checkpoints. Multiplication/rescale/sum intermediate states remain explicitly Unavailable; no duplicate substitute multiplication or synthetic trajectory is generated.
+- **각 줄은 그 단계까지의 누적 오차**입니다. 그 단계가 새로 더한 양이 아닙니다. "×N"은 첫 단계 대비 배수입니다.
+- **막대는 로그 축**이고 오른쪽 끝은 판정 여유 `|점수 − τ|`(여유가 10⁻⁴보다 작으면 허용 오차 10⁻⁴)입니다.
+- **초기 단계 값은 실제보다 크게 나옵니다.** 진단용 복호화 때 회사마다 잡음(OpenFHE 기본값, 표준편차 2²⁰)을 더하는데, 갓 암호화한 암호문은 스케일이 약 2⁶⁹로 작아서 이 잡음이 측정 오차의 대부분을 차지합니다. 곱셈 뒤에는 스케일이 2¹⁰⁰이라 영향이 거의 없습니다. 그래서 곱셈 단계에서 오차가 줄어든 것처럼 보일 수 있습니다.
+- **단계마다 비교하는 칸 수가 다릅니다.** 예를 들어 가로의 블록 합산은 점수 칸만, 슬롯 마스크는 8192칸 전부를 비교합니다. RMS는 칸 수에 따라 달라지므로 단계 간에는 최대 오차를 비교하세요.
+- 실제로 오차가 쌓이는 곳은 512칸을 더하는 합산 단계입니다.
 
-Final precision metrics are read from the normal official Fusion plaintext, after the core timer. Input precision needs one extra diagnostic N-of-N Lead/Main/Fusion over the preserved encrypted query. Its plaintext and raw polynomial are not returned. Both metric collection and diagnostic input decryption are timed under `precision_diagnostics_ms`, outside `fp64_ms`, `ckks_core_ms`, `worker_query_total_ms`, and the existing matching/Fusion phase timers. Overall server/IPC wall time does include diagnostics. The worker flag still defaults off for direct callers (absent estimates and duration are null); the demo server always sets it. All core paths retain the official N-share Fusion, persistent keys/ciphertexts, 512 slots and EvalInnerProduct(...,512); no full-secret object or bootstrap is introduced.
+현재 회로는 곱셈 1회라 최종 오차가 10⁻¹¹ 수준이고 판정 여유의 수십억분의 1입니다. 암호 상태 비교 회로(깊이 17 이상)를 넣으면 이 그림이 크게 달라집니다.
 
-The diagnostic payload is observer-only. The explicit Gate result object is unchanged and contains no input embedding, plaintext diagnostic vector, secret share or raw decrypted polynomial. The simulator still lacks process isolation as documented in the main guide.
+## 공식 정밀도 추정
 
-## Observed run (randomized estimates vary)
+![정밀도 추정 패널](images/ckks-precision.png)
 
-A 3-party synthetic Walsh check observed FLEXIBLEAUTOEXT:
+| 항목 | 종류 | 의미 |
+| --- | --- | --- |
+| 남은 Q 비트 | 실측 | 남아 있는 RNS 모듈러스 곱의 비트 길이. 잡음 예산이 아닙니다 |
+| 레벨 / RNS limb / NoiseScaleDeg | 실측 | 암호문 메타데이터. NoiseScaleDeg는 오차 크기가 아닙니다 |
+| 유효 스케일 | 실측 | 실행 시점의 스케일 Δ. `log2(Δ)`로 표시 |
+| 정밀도 (절대) | 추정 | `GetLogPrecision()`. 슬롯 근사의 절대 소수 비트 수 |
+| 슬롯 σ | 추정에서 유도 | `2^(-정밀도)`. 표준편차 추정이며 최대 오차나 정확성 한계가 아닙니다 |
+| 모듈러스 여유 | 미측정 | 계수 노름이나 정확성 한계를 재지 않으므로 표시하지 않습니다 |
 
-| Checkpoint | Q bit length | Level | RNS limbs | NoiseScaleDeg | log2 Δ | LogError | Precision |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Encrypted input | 230 | 0 | 5 | 2 | 69.0875 | 10 | 40 bits |
-| Final inner product | 211 | 1 | 4 | 2 | 100.0000 | 10 | 40 bits |
+- 파란 막대는 단위 기준 메시지 Δ×1을, 빨간 빗금은 추정된 하위 비트 영향(`log2Δ − 정밀도`)을 나타냅니다. 둘은 겹쳐 있으며 c0/c1의 비트 저장 구조가 아닙니다.
+- 지점은 "질의 암호화 직후"와 "연산·Fusion 이후" 둘입니다. 평문 질의에서는 질의 암호문이 없어 첫 지점이 비어 있습니다.
+- 지점마다 스케일 축이 달라서 막대 너비를 지점끼리 직접 비교할 수 없습니다.
+- 추정은 소스에서 정규화를 확인한 경우(다중 limb, REAL, FLEXIBLEAUTO/EXT, EXEC_EVALUATION)에만 표시하고, 그 밖에는 "미측정"으로 둡니다.
 
-These are one run's actual values, not prescribed constants. The final API-derived slot sigma was 9.095e-13; the same score's observed abs(CKKS-FP64) residual was 2.425e-12. They measure different things and are not assumed equal. Estimation uses all decoded slots, not a per-slot maximum or a bound for the score alone.
+## 참고한 소스
 
-Verification covers API identities (Precision+LogError=p), actual Q/scale/NoiseScaleDeg, optional diagnostic on/off without changing worker/key generation, absence of intermediate estimates/headroom, and numerical score tolerance 1e-4. Raw fixture: ignored `local/webcam/ckks-visualization-verification.results.json`; log `/tmp/mphe-precision-all.log`. CMake build, all 17 Python tests (including real-face HTTP diagnostics), and the four Node UI/model checks passed. The worker regression runs 2/3/4/8 parties and checks incremental add/remove, reuse and restart, FP64/CKKS decisions and the 1e-4 score tolerance.
+`build/openfhe-src`에 받아 둔 1.6.1 소스 기준입니다.
+
+- [CKKSPackedEncoding](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/include/encoding/ckkspackedencoding.h): `GetLogError`, `GetLogPrecision`
+- [Decode](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/encoding/ckkspackedencoding.cpp): 정규화와 표준편차 추정
+- [MultipartyDecryptFusion](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/cryptocontext.cpp)
+- [부분 복호화의 잡음](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/schemerns/rns-multiparty.cpp): 기본 경로는 `NoiseFlooding::MP_SD`(2²⁰) 가우시안. 이 데모는 더 강한 `NOISE_FLOODING_MULTIPARTY` 모드를 켜지 않았습니다
+
+## 2026-12-10 관측값 (회사 3곳, 가로 패킹, 암호문 질의, 37명)
+
+| 단계 | 최대 오차 | 레벨 | 스케일 |
+| --- | ---: | ---: | ---: |
+| 등록 블록 암호문 | 8.0e-12 | 0 | 2^69.1 |
+| 질의 암호문 | 7.6e-12 | 0 | 2^69.1 |
+| 슬롯별 곱 | 7.0e-12 | 1 | 2^100.0 |
+| 블록별 합산 | 1.1e-11 | 1 | 2^100.0 |
+| 슬롯 마스크 | 1.4e-11 | 2 | 2^100.0 |
+
+암호화에 난수가 들어가므로 실행마다 조금씩 달라집니다.
