@@ -93,30 +93,41 @@ The 0.5 threshold is an arbitrary demo policy, not a calibrated operating point.
 
 ## Evaluation
 
-`./testbench/run.sh` runs the pipeline on real face embeddings and reports accuracy, CKKS error and latency. Results below are from 2026-12-10 on LFW: 1084 people with two usable photos each, first photo enrolled, second queried, `buffalo_sc`, 3 companies. Full tables are in [testbench/RESULTS.md](testbench/RESULTS.md).
+`./testbench/run.sh` runs the pipeline on real face embeddings. Results below are from 2026-12-10 on LFW: 1084 people with two usable photos each, first photo enrolled, second queried, `buffalo_sc`, 3 companies. Full tables are in [testbench/RESULTS.md](testbench/RESULTS.md).
 
-Accuracy over all pairs (1,084 genuine, 1,173,972 impostor), on plaintext scores:
+**No encryption vs CKKS.** All 1,175,056 pairs (1,084 genuine, 1,173,972 impostor) were scored both ways. The largest score difference was 4.1e-11 and no pair changed sides at any threshold, so the error rates are identical:
 
-| θ | Same person rejected (FNMR) | Different person accepted (FMR) |
-| ---: | ---: | ---: |
-| 0.35 | 1.75% | 0.0003% (3 pairs) |
-| 0.40 | 4.34% | 0 pairs |
-| 0.50 (demo default) | 13.65% | 0 pairs |
+| θ | FNMR unencrypted | FNMR CKKS | FMR unencrypted | FMR CKKS | Decisions changed |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.30 | 1.20% | 1.20% | 0.0052% | 0.0052% | 0 |
+| 0.40 | 4.34% | 4.34% | 0% | 0% | 0 |
+| 0.50 (demo default) | 13.65% | 13.65% | 0% | 0% | 0 |
 
-Gate decision, CKKS error and core latency by gallery size (plaintext query, median ms):
+FNMR is the share of same-person pairs scoring below θ, FMR the share of different-person pairs at or above θ.
 
-| People | Enrolled denied (FNIR) | Outsider passed (FPIR) | Min margin to θ | Max CKKS error | none | horizontal | vertical |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 10 | 10.0% | 0% | 1.8e-02 | 2.1e-11 | 1045 | 390 | 1325 |
-| 100 | 8.0% | 0% | 3.1e-03 | 3.6e-11 | 10014 | 1170 | 1331 |
-| 1000 | 13.3% | 0% | 3.6e-04 | 3.7e-11 | — | 8213 | 1337 |
+**Gallery size and layout.** CKKS core latency in ms, query sent in the clear:
 
-- CKKS changed no decision in 130 encrypted queries. The closest best score to θ was 3.6e-04 away, about 10^7 times the largest CKKS error.
-- At θ = 0.5 the model itself rejects roughly one enrolled person in seven on this dataset; no outsider passed. The threshold sweep above shows the trade-off.
-- The horizontal layout costs about 0.13 s per 16 people. The vertical layout stays near 1.3 s regardless of gallery size and overtakes horizontal at around 100 people, but pays about 19 s of re-encryption whenever the gallery changes.
-- An encrypted query is about 8 to 10% slower than a plaintext query in every layout, with the same error.
+| People | none | horizontal | vertical | Max CKKS error | Outsider passes gate (predicted) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 1176 | 375 | 1289 | 2.2e-11 | < 0.003% |
+| 100 | 10063 | 1187 | 1352 | 2.5e-11 | < 0.026% |
+| 1000 | — | 8178 | 1247 | 4.0e-11 | < 0.26% |
 
-Latency is sequential and single-process with no network cost, and varies with machine state. θ was not tuned on a held-out set, and people whose photos lack exactly one detected face are excluded.
+The gate's false-pass rate follows from the 1:1 rate as FPIR = 1 − (1 − FMR)^N. No impostor pair reached 0.5, so the last column is a rule-of-3 upper bound. The horizontal layout costs about 0.13 s per 16 people; the vertical layout stays near 1.3 s and overtakes it at around 100 people, but pays about 19 s of re-encryption whenever the gallery changes. Encrypting the query as well is 7 to 9% slower with the same error.
+
+**Choosing θ.** Thresholds picked on one half of the people and applied to the other half (542 people, 293,222 impostor pairs):
+
+| Rule | θ | Same person passed | Different person passed |
+| --- | ---: | ---: | ---: |
+| Demo default | 0.500 | 480 / 542 | 0 |
+| FMR = 0.1% on dev | 0.231 | 541 / 542 | 321 |
+| FMR = 0.01% on dev | 0.293 | 538 / 542 | 18 |
+| Above every dev impostor score | 0.359 | 534 / 542 | 0 |
+| Same, plus 0.05 margin | 0.409 | 520 / 542 | 0 |
+
+The counts are the same under CKKS. At 0.5 the face model rejects about one enrolled person in eight on this dataset; a threshold near 0.36 to 0.41 rejects far fewer and still passed no impostor pair.
+
+Latency is sequential and single-process with no network cost, and varies with machine state. People whose photos lack exactly one detected face are excluded, which favours cleaner images.
 
 ## Setup
 

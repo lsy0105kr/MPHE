@@ -40,6 +40,7 @@ class RateTests(unittest.TestCase):
         text = render(report)
         self.assertIn('0.50 ← gate', text)
         self.assertIn('| 2 | vertical | 1 |', text)
+        self.assertIn('| 2 | 25.00% | 50.00% (2) | < 43.750% | — (2) |', text)   # 1-(1-3/12)^2 with no false match
 
 
 if __name__ == '__main__':
