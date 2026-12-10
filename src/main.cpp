@@ -51,9 +51,9 @@ struct TreeStats {
     std::size_t levels{0};
 };
 
-Context MakeContext() {
+Context MakeContext(std::uint32_t batch_size = kSlots) {
     CCParams<CryptoContextCKKSRNS> parameters;
-    parameters.SetBatchSize(kSlots);
+    parameters.SetBatchSize(batch_size);
     parameters.SetMultiplicativeDepth(3);
     parameters.SetScalingModSize(50);
     parameters.SetSecurityLevel(HEStd_128_classic);
@@ -103,7 +103,9 @@ struct JointKeys {
     TreeStats public_tree;
 };
 
-JointKeys GenerateJointKeys(const Context& context, std::size_t count, std::ostream& log = std::cout) {
+// sum_keys: joint EvalSum keys for the 512-slot inner product. rotations: joint rotation keys for packed layouts.
+JointKeys GenerateJointKeys(const Context& context, std::size_t count, std::ostream& log = std::cout,
+                            bool sum_keys = true, const std::vector<std::int32_t>& rotations = {}) {
     std::vector<Party> parties;
     parties.reserve(count);
     parties.push_back({"A", context->KeyGen()});
@@ -144,18 +146,47 @@ JointKeys GenerateJointKeys(const Context& context, std::size_t count, std::ostr
             return context->MultiAddEvalKeys(lhs, rhs, tag);
         });
 
-    context->EvalSumKeyGen(parties[0].key.secretKey);
-    auto base_sum_keys = std::make_shared<std::map<std::uint32_t, EvalKey<DCRTPoly>>>(
-        context->GetEvalSumKeyMap(parties[0].key.secretKey->GetKeyTag()));
-    std::vector<EvalSumMap> sum_contributions{base_sum_keys};
-    for (std::size_t i = 1; i < count; ++i) {
-        sum_contributions.push_back(context->MultiEvalSumKeyGen(parties[i].key.secretKey, base_sum_keys, tag));
+    EvalSumMap joint_sum_keys;
+    TreeStats sum_tree;
+    if (sum_keys) {
+        context->EvalSumKeyGen(parties[0].key.secretKey);
+        auto base_sum_keys = std::make_shared<std::map<std::uint32_t, EvalKey<DCRTPoly>>>(
+            context->GetEvalSumKeyMap(parties[0].key.secretKey->GetKeyTag()));
+        std::vector<EvalSumMap> sum_contributions{base_sum_keys};
+        for (std::size_t i = 1; i < count; ++i) {
+            sum_contributions.push_back(context->MultiEvalSumKeyGen(parties[i].key.secretKey, base_sum_keys, tag));
+        }
+        auto joined = BalancedTree(
+            std::move(sum_contributions), [&](const auto& lhs, const auto& rhs) {
+                return context->MultiAddEvalSumKeys(lhs, rhs, tag);
+            });
+        joint_sum_keys = joined.first;
+        sum_tree = joined.second;
+        context->InsertEvalSumKey(joint_sum_keys);
+        context->ClearEvalSumKeys(parties[0].key.secretKey->GetKeyTag());
     }
-    auto [joint_sum_keys, sum_tree] = BalancedTree(
-        std::move(sum_contributions), [&](const auto& lhs, const auto& rhs) {
-            return context->MultiAddEvalSumKeys(lhs, rhs, tag);
-        });
-    context->InsertEvalSumKey(joint_sum_keys);
+    if (!rotations.empty()) {
+        // Same shared-a flow as the sum keys: A generates, the others extend A's keys, contributions are added.
+        context->EvalAtIndexKeyGen(parties[0].key.secretKey, rotations);
+        auto base_rotation_keys = std::make_shared<std::map<std::uint32_t, EvalKey<DCRTPoly>>>(
+            context->GetEvalAutomorphismKeyMap(parties[0].key.secretKey->GetKeyTag()));
+        std::vector<EvalSumMap> rotation_contributions{base_rotation_keys};
+        for (std::size_t i = 1; i < count; ++i) {
+            rotation_contributions.push_back(
+                context->MultiEvalAtIndexKeyGen(parties[i].key.secretKey, base_rotation_keys, rotations, tag));
+        }
+        auto joined = BalancedTree(
+            std::move(rotation_contributions), [&](const auto& lhs, const auto& rhs) {
+                return context->MultiAddEvalAutomorphismKeys(lhs, rhs, tag);
+            });
+        for (const auto& [index, eval_key] : *joined.first) {
+            (void)index;
+            if (eval_key->GetKeyTag() != tag)
+                throw std::runtime_error("Final rotation key tag does not match the joint public key");
+        }
+        context->InsertEvalAutomorphismKey(joined.first, tag);
+        context->ClearEvalAutomorphismKeys(parties[0].key.secretKey->GetKeyTag());
+    }
 
     std::vector<EvalKey<DCRTPoly>> mult_contributions;
     mult_contributions.reserve(count);
@@ -166,11 +197,10 @@ JointKeys GenerateJointKeys(const Context& context, std::size_t count, std::ostr
             return context->MultiAddEvalMultKeys(lhs, rhs, tag);
         });
     context->InsertEvalMultKey({joint_mult_key});
-    context->ClearEvalSumKeys(parties[0].key.secretKey->GetKeyTag());
 
     if (joint_switch_key->GetKeyTag() != tag || joint_mult_key->GetKeyTag() != tag)
         throw std::runtime_error("Final evaluation-key tag does not match the joint public key");
-    for (const auto& [index, eval_key] : *joint_sum_keys) {
+    if (joint_sum_keys) for (const auto& [index, eval_key] : *joint_sum_keys) {
         (void)index;
         if (eval_key->GetKeyTag() != tag)
             throw std::runtime_error("Final evaluation-sum key tag does not match the joint public key");

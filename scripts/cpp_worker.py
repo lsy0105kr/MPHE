@@ -12,13 +12,16 @@ class WorkerError(ValueError):
 
 
 class CppWorker:
-    def __init__(self, binary, parties, log_path, timeout=120):
+    def __init__(self, binary, parties, log_path, timeout=120, packing='none'):
         self.timeout = timeout
         self.responses = Queue()
         self.status = None
         self.log = log_path.open('w')
         try:
-            self.process = subprocess.Popen([str(binary), '--worker', '--parties', str(parties)],
+            command = [str(binary), '--worker', '--parties', str(parties)]
+            if packing != 'none':
+                command += ['--packing', packing]
+            self.process = subprocess.Popen(command,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log,
                 text=True, bufsize=1, env={**os.environ, 'OMP_NUM_THREADS':'2'})
         except OSError:

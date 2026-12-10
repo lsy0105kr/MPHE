@@ -43,7 +43,7 @@
       gate.lines.push(trace?.query_mode==='plain' ? '질의는 암호화하지 않음 (평문 q × Enc(x))' : 'Enc_PK(q): 지문 '+short(trace?.query_ciphertext));
     }
     if (step >= 3) {
-      gate.lines.push(trace?.query_mode==='plain' ? '연산: EvalSum(EvalMult(Enc(x_i), q), 512)' : '연산: EvalInnerProduct(Enc(q), Enc(x_i), 512)');
+      gate.lines.push('연산: '+(trace?.operation || (trace?.query_mode==='plain' ? 'EvalSum(EvalMult(Enc(x_i), q), 512)' : 'EvalInnerProduct(Enc(q), Enc(x_i), 512)')));
       for (const ct of (trace?.score_ciphertexts || []).slice(0,8)) gate.lines.push('C_score · 회사 '+ct.company+' · '+ct.template+' · 지문 '+ct.fingerprint);
     }
     if (step >= 4) {
@@ -100,6 +100,7 @@
     const view=model(state,previews,latest,role,step,mode);
     root.MPHESpeed?.update(state,view.valid?latest:null);
     root.MPHECKKS?.update(state,view.valid?latest:null);
+    root.MPHEError?.update(view.valid?latest:null);
     get('protocolCaption').textContent=view.caption;
     get('protocolEvidence').textContent=view.valid ? 'Query '+view.queryId+' · recorded trace' : 'Run a query for a recorded trace';
     get('protocolStage').textContent=(step+1)+'/6 · '+STEPS[step];
@@ -117,7 +118,8 @@
     function cardNode(card) {
       const lane=make('article',undefined,'role-card '+(card.id==='Gate'?'gate-card':'company-card')+(card.active?' active':''));
       lane.append(make('h3',card.title));
-      for(const template of card.templates) {
+      if(card.templates.length>12) lane.append(make('small','미리보기는 처음 12명만 표시 (전체 '+card.templates.length+'명)'));
+      for(const template of card.templates.slice(0,12)) {
         const box=make('div',undefined,'template-preview'),img=make('img');img.src=template.image;img.alt=template.label;img.width=64;img.height=64;
         const detail=make('details'),summary=make('summary','Plain / Cipher');
         detail.append(summary,make('pre','x[0:8] = '+template.vector),make('pre','Enc(x) residues: '+(template.sample?.residues.join(', ') || 'pending')),make('small','ID '+template.ciphertext));
@@ -137,7 +139,7 @@
     const sample=latest?.report?.trace?.query_sample;
     get('researchQuery').textContent=view.valid ? 'Plain q[0:8] = '+latest.query_preview.map(x=>Number(x).toFixed(6)).join(', ')+'\nEnc(q), c0/limb0: '+(latest?.report?.trace?.query_mode==='plain'?'none (plaintext query path)':(sample?.residues.join(', ')||'pending'))+'\nObserver validation: '+(latest.report.passed?'PASS':'DIFFERENCE')+' · max |error| '+latest.report.query.max_abs_error.toExponential(3)+'\nResidues are not decoded CKKS slots.' : 'Run a query.';
     get('researchScores').replaceChildren(...(view.valid?latest.report.query.scores:[]).map(score=>{
-      const tr=make('tr'), sample=latest.report.trace.score_ciphertexts.find(c=>c.template===score.template)?.sample;
+      const tr=make('tr'), sample=latest.report.trace.score_ciphertexts.find(c=>c.template===score.template||c.template===score.unit)?.sample;
       tr.append(...[score.company+' / '+(state.enrollments.find(e=>e.id===score.template)?.person || score.template),
         sample?.residues.join(', ')||'—',score.fp64.toFixed(9),score.ckks.toFixed(9),Math.abs(score.fp64-score.ckks).toExponential(3)].map(v=>make('td',v)));return tr;
     }));

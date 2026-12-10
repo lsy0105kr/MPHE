@@ -1,8 +1,25 @@
 // Included after benchmark.h in main.cpp; stdout is a JSON-lines protocol only.
+//
+// Packing layouts (chosen when the worker starts; changing it means new keys and a re-encrypted gallery):
+//   none        one ciphertext per person, 512 slots (the original baseline)
+//   horizontal  16 people per ciphertext, each in 512 consecutive slots; per-block sum by 9 rotations, then a slot mask
+//   vertical    ciphertext k holds coordinate k of every person; a plaintext query needs only 512 scalar multiplications
+constexpr std::uint32_t kPackedSlots = 8192;
+constexpr std::size_t kPeoplePerBlock = kPackedSlots / kSlots;
+
 struct CachedTemplate {
     Embedding values;
-    Encrypted ciphertext;
+    Encrypted ciphertext;  // null in packed layouts
     std::string company;
+    std::string fingerprint;
+    Json sample;
+    Json metadata;
+};
+
+struct PackedBlock {
+    std::string company;
+    std::vector<std::string> ids;
+    Encrypted ciphertext;
     std::string fingerprint;
     Json sample;
     Json metadata;
@@ -65,6 +82,7 @@ class MembershipWorker {
     Context context;
     JointKeys keys;
     std::size_t count;
+    std::string packing;
     std::map<std::string, CachedTemplate> gallery;
     std::set<std::string> company_ids;
     std::string worker_id, public_fingerprint;
@@ -73,11 +91,29 @@ class MembershipWorker {
     double threshold{0};
     bool initialized{false};
 
+    // Packed layouts are rebuilt lazily (at the next query) after any gallery change.
+    bool packed_dirty{true};
+    double packed_build_ms{0};
+    std::size_t packed_builds{0};
+    std::vector<PackedBlock> blocks;                              // horizontal
+    std::vector<Encrypted> columns;                               // vertical: 512 coordinate ciphertexts
+    std::string columns_fingerprint;
+    Json columns_sample, columns_metadata;
+    std::map<std::string, std::pair<std::size_t, std::size_t>> position;  // id -> (block, slot index within layout)
+
+    bool Packed() const { return packing != "none"; }
+    std::uint32_t Slots() const { return Packed() ? kPackedSlots : kSlots; }
+
+    Encrypted EncryptSlots(const std::vector<double>& values) const {
+        return context->Encrypt(keys.public_key, context->MakeCKKSPackedPlaintext(values, 1, 0, nullptr, Slots()));
+    }
+
     CachedTemplate EncryptRow(const Json& row, double& encrypt_ms) {
         const auto company = row.at("company").get<std::string>();
         if (!company_ids.count(company))
             throw std::runtime_error("Unknown company");
         auto values = ReadVector(row);
+        if (Packed()) return {std::move(values), nullptr, company, "", nullptr, nullptr};
         auto start = Clock::now();
         auto ct = EncryptVector(context, keys.public_key, values);
         encrypt_ms += Milliseconds(Clock::now() - start);
@@ -86,25 +122,228 @@ class MembershipWorker {
         auto metadata = CipherInfo(ct);
         return {std::move(values), std::move(ct), company, fingerprint, sample, metadata};
     }
+
+    void AddRow(const Json& row, double& encrypt_ms) {
+        const auto id = row.at("id").get<std::string>();
+        if (id.empty() || gallery.count(id)) throw std::runtime_error("Duplicate/empty enrollment ID");
+        gallery.emplace(id, EncryptRow(row, encrypt_ms));
+        if (!Packed()) ++encrypted_count;
+    }
+
+    // Each company encrypts only its own people; Gate concatenates (horizontal) or adds (vertical) the ciphertexts.
+    void BuildPacked() {
+        const auto start = Clock::now();
+        blocks.clear(); columns.clear(); position.clear();
+        columns_fingerprint.clear(); columns_sample = nullptr; columns_metadata = nullptr;
+        std::map<std::string, std::vector<std::string>> by_company;
+        for (const auto& [id, entry] : gallery) by_company[entry.company].push_back(id);
+        if (packing == "horizontal") {
+            for (const auto& [company, ids] : by_company) {
+                for (std::size_t first = 0; first < ids.size(); first += kPeoplePerBlock) {
+                    PackedBlock block;
+                    block.company = company;
+                    std::vector<double> slots(kPackedSlots, 0.0);
+                    for (std::size_t p = 0; p < kPeoplePerBlock && first + p < ids.size(); ++p) {
+                        const auto& id = ids[first + p];
+                        const auto& values = gallery.at(id).values;
+                        std::copy(values.begin(), values.end(), slots.begin() + p * kSlots);
+                        position[id] = {blocks.size(), p};
+                        block.ids.push_back(id);
+                    }
+                    block.ciphertext = EncryptSlots(slots);
+                    ++encrypted_count;
+                    block.fingerprint = CipherFingerprint(block.ciphertext);
+                    block.sample = CipherSample(block.ciphertext);
+                    block.metadata = CipherInfo(block.ciphertext);
+                    blocks.push_back(std::move(block));
+                }
+            }
+        } else if (!gallery.empty()) {
+            if (gallery.size() > kPackedSlots) throw std::runtime_error("Vertical packing holds at most 8192 people");
+            std::size_t slot = 0;
+            for (const auto& [id, entry] : gallery) position[id] = {0, slot++};
+            columns.assign(kSlots, nullptr);
+            for (const auto& [company, ids] : by_company) {
+                for (std::size_t k = 0; k < kSlots; ++k) {
+                    std::vector<double> slots(kPackedSlots, 0.0);
+                    for (const auto& id : ids) slots[position.at(id).second] = gallery.at(id).values[k];
+                    auto ct = EncryptSlots(slots);
+                    ++encrypted_count;
+                    columns[k] = columns[k] ? context->EvalAdd(columns[k], ct) : ct;
+                }
+            }
+            columns_fingerprint = CipherFingerprint(columns[0]);
+            columns_sample = CipherSample(columns[0]);
+            columns_metadata = CipherInfo(columns[0]);
+        }
+        packed_dirty = false;
+        ++packed_builds;
+        packed_build_ms = Milliseconds(Clock::now() - start);
+    }
+
+    std::string TemplateFingerprint(const std::string& id, const CachedTemplate& entry, bool verify) const {
+        if (!Packed()) return verify ? CipherFingerprint(entry.ciphertext) : entry.fingerprint;
+        const auto where = position.find(id);
+        if (packed_dirty || where == position.end()) return "pending-" + packing + "-pack";
+        if (packing == "horizontal")
+            return blocks.at(where->second.first).fingerprint + "#" + std::to_string(where->second.second);
+        return columns_fingerprint + "@slot" + std::to_string(where->second.second);
+    }
+
+    // Diagnostic N-of-N decryption (Lead/Main/Fusion), used only by observer diagnostics.
+    Plaintext JointDecrypt(const Encrypted& ct) const {
+        std::vector<Encrypted> shares;
+        for (std::size_t p = 0; p < count; ++p) {
+            auto share = p == 0 ? context->MultipartyDecryptLead({ct}, keys.parties[p].key.secretKey)
+                                : context->MultipartyDecryptMain({ct}, keys.parties[p].key.secretKey);
+            shares.push_back(share.at(0));
+        }
+        Plaintext plain;
+        const auto result = context->MultipartyDecryptFusion(shares, &plain);
+        if (!result.isValid || !plain) throw std::runtime_error("Diagnostic joint decryption failed");
+        return plain;
+    }
+
+    // Measured error of one pipeline checkpoint: decrypt it and compare with the exact FP64 value of that stage.
+    Json StageReport(const std::string& stage, const Encrypted& ct, const std::vector<std::size_t>& slots,
+                     const std::vector<double>& expected) const {
+        const auto start = Clock::now();
+        const auto plain = JointDecrypt(ct);
+        const auto& decoded = plain->GetCKKSPackedValue();
+        double max_error = 0, squares = 0;
+        for (std::size_t i = 0; i < expected.size(); ++i) {
+            const std::size_t slot = slots.empty() ? i : slots[i];
+            const double error = std::abs(decoded.at(slot).real() - expected[i]);
+            max_error = std::max(max_error, error);
+            squares += error * error;
+        }
+        const double rms = expected.empty() ? 0 : std::sqrt(squares / static_cast<double>(expected.size()));
+        const auto info = CipherInfo(ct);
+        return {{"stage", stage}, {"max_abs_error", max_error}, {"rms_error", rms},
+            {"error_bits", max_error > 0 ? Json(std::log2(max_error)) : Json(nullptr)},
+            {"compared_slots", expected.size()}, {"level", info.at("level")},
+            {"rns_towers", info.at("rns_towers")}, {"scale_bits", info.at("scale_bits")},
+            {"remaining_modulus_bits", info.at("remaining_modulus_bits")},
+            {"decrypt_ms", Milliseconds(Clock::now() - start)}};
+    }
+
+    std::vector<double> Replicated(const Embedding& values) const {
+        std::vector<double> slots(kPackedSlots);
+        for (std::size_t b = 0; b < kPeoplePerBlock; ++b) std::copy(values.begin(), values.end(), slots.begin() + b * kSlots);
+        return slots;
+    }
+
+    Plaintext BlockMask() const {
+        std::vector<double> mask(kPackedSlots, 0.0);
+        for (std::size_t b = 0; b < kPeoplePerBlock; ++b) mask[b * kSlots] = 1.0;
+        return context->MakeCKKSPackedPlaintext(mask, 1, 0, nullptr, kPackedSlots);
+    }
+
+    Encrypted BlockSums(Encrypted product) const {
+        for (std::int32_t step = 1; step < static_cast<std::int32_t>(kSlots); step <<= 1)
+            product = context->EvalAdd(product, context->EvalRotate(product, step));
+        return product;
+    }
+
+    // Re-runs the pipeline for one target step by step and measures the error after every operation.
+    Json ErrorStages(const Embedding& query, bool plain_query, const Encrypted& encrypted_query,
+                     const Plaintext& plain_query_slots, const std::string& target) const {
+        Json stages = Json::array();
+        const auto& entry = gallery.at(target);
+        std::string description;
+        if (packing == "none") {
+            description = "한 사람(최고 점수 템플릿)의 512칸 암호문";
+            std::vector<double> products(kSlots);
+            for (std::size_t i = 0; i < kSlots; ++i) products[i] = query[i] * entry.values[i];
+            stages.push_back(StageReport("등록 암호문 Enc(x)", entry.ciphertext, {}, entry.values));
+            if (!plain_query) stages.push_back(StageReport("질의 암호문 Enc(q)", encrypted_query, {}, query));
+            const auto product = plain_query ? context->EvalMult(entry.ciphertext, plain_query_slots)
+                                             : context->EvalMult(encrypted_query, entry.ciphertext);
+            stages.push_back(StageReport("슬롯별 곱 q_i·x_i (EvalMult)", product, {}, products));
+            const auto sum = context->EvalSum(product, kSlots);
+            stages.push_back(StageReport("512칸 합산 (EvalSum, 회전 9회)", sum, {},
+                                         std::vector<double>(kSlots, PlainScore(query, entry.values))));
+        } else if (packing == "horizontal") {
+            const auto& block = blocks.at(position.at(target).first);
+            description = "최고 점수 템플릿이 들어 있는 블록 암호문 (" + std::to_string(block.ids.size()) + "명)";
+            std::vector<double> packed(kPackedSlots, 0.0), products(kPackedSlots, 0.0), masked(kPackedSlots, 0.0), scores;
+            std::vector<std::size_t> score_slots;
+            for (std::size_t p = 0; p < block.ids.size(); ++p) {
+                const auto& values = gallery.at(block.ids[p]).values;
+                for (std::size_t i = 0; i < kSlots; ++i) {
+                    packed[p * kSlots + i] = values[i];
+                    products[p * kSlots + i] = query[i] * values[i];
+                }
+                scores.push_back(PlainScore(query, values));
+                score_slots.push_back(p * kSlots);
+                masked[p * kSlots] = scores.back();
+            }
+            stages.push_back(StageReport("등록 블록 암호문 Enc(x_1‖…‖x_16)", block.ciphertext, {}, packed));
+            if (!plain_query) stages.push_back(StageReport("질의 암호문 Enc(q‖…‖q)", encrypted_query, {}, Replicated(query)));
+            const auto product = plain_query ? context->EvalMult(block.ciphertext, plain_query_slots)
+                                             : context->EvalMult(block.ciphertext, encrypted_query);
+            stages.push_back(StageReport("슬롯별 곱 (EvalMult)", product, {}, products));
+            const auto sums = BlockSums(product);
+            stages.push_back(StageReport("블록별 합산 (회전 9회)", sums, score_slots, scores));
+            stages.push_back(StageReport("슬롯 마스크 (점수 칸만 남김)", context->EvalMult(sums, BlockMask()), {}, masked));
+        } else {
+            description = "전체 인원의 좌표별 암호문 512개 (" + std::to_string(gallery.size()) + "명)";
+            std::vector<double> column(gallery.size()), partial(gallery.size(), 0.0);
+            std::size_t j = 0;
+            for (const auto& [id, row] : gallery) column[j++] = row.values[0];
+            stages.push_back(StageReport("좌표 암호문 Enc(col_0)", columns.at(0), {}, column));
+            Encrypted sum;
+            for (std::size_t k = 0; k < kSlots; ++k) {
+                auto term = context->EvalMult(columns[k], query[k]);
+                sum = sum ? context->EvalAdd(sum, term) : term;
+                j = 0;
+                for (const auto& [id, row] : gallery) partial[j++] += query[k] * row.values[k];
+                const std::size_t terms = k + 1;
+                if (terms == 1 || terms == 8 || terms == 64 || terms == kSlots)
+                    stages.push_back(StageReport("스칼라 곱 누적 합 (" + std::to_string(terms) + "항)", sum, {}, partial));
+            }
+        }
+        return {{"target", target}, {"description", description}, {"packing", packing}, {"stages", stages},
+            {"method", "각 단계의 암호문을 진단용으로 공동 복호화해 같은 단계의 FP64 값과 비교한 실측 오차"},
+            {"note", "측정값에는 진단용 공동 복호화 때 더해지는 잡음이 포함된다. 스케일이 작은 초기 단계일수록 그 비중이 크다."}};
+    }
+
 public:
-    explicit MembershipWorker(std::size_t n) : count(n) {
+    MembershipWorker(std::size_t n, std::string layout) : count(n), packing(std::move(layout)) {
+        if (packing != "none" && packing != "horizontal" && packing != "vertical")
+            throw std::runtime_error("Unknown packing (none, horizontal, vertical)");
         for (std::size_t i = 0; i < count; ++i) company_ids.insert(CompanyName(i));
         const auto start = Clock::now();
-        context = MakeContext();
-        keys = GenerateJointKeys(context, count, std::cerr);
+        context = MakeContext(Slots());
+        if (Packed() && context->GetRingDimension() / 2 != kPackedSlots)
+            throw std::runtime_error("Packed layouts expect ring dimension 16384");
+        std::vector<std::int32_t> rotations;
+        if (packing == "horizontal")
+            for (std::int32_t step = 1; step < static_cast<std::int32_t>(kSlots); step <<= 1) rotations.push_back(step);
+        keys = GenerateJointKeys(context, count, std::cerr, !Packed(), rotations);
         key_ms = Milliseconds(Clock::now() - start);
         public_fingerprint = CipherFingerprint(keys.public_key);
         worker_id = std::to_string(Clock::now().time_since_epoch().count());
     }
     Json Status(bool verify = false) const {
         Json fingerprints = Json::object(), samples = Json::object(), metadata = Json::object();
-        for (const auto& [id, entry] : gallery) fingerprints[id] = verify ? CipherFingerprint(entry.ciphertext) : entry.fingerprint;
-        for (const auto& [id, entry] : gallery) samples[id] = entry.sample;
-        for (const auto& [id, entry] : gallery) metadata[id] = entry.metadata;
+        for (const auto& [id, entry] : gallery) {
+            fingerprints[id] = TemplateFingerprint(id, entry, verify);
+            if (!Packed()) { samples[id] = entry.sample; metadata[id] = entry.metadata; continue; }
+            const auto where = position.find(id);
+            const bool built = !packed_dirty && where != position.end();
+            samples[id] = !built ? Json(nullptr) : packing == "horizontal" ? blocks.at(where->second.first).sample : columns_sample;
+            metadata[id] = !built ? Json(nullptr) : packing == "horizontal" ? blocks.at(where->second.first).metadata : columns_metadata;
+        }
+        const std::size_t ciphertexts = !Packed() ? gallery.size() : packed_dirty ? 0
+            : packing == "horizontal" ? blocks.size() : columns.size();
         return {{"worker_id", worker_id}, {"initialized", initialized}, {"parties", count},
             {"public_key_fingerprint", public_fingerprint}, {"key_generation_count", 1}, {"template_encrypt_count", encrypted_count},
             {"query_count", query_count}, {"gallery_revision", revision}, {"policy_revision", policy_revision}, {"ciphertext_samples", samples}, {"ciphertext_metadata", metadata},
-            {"ckks", {{"logical_slots", kSlots}, {"embedding_dimensions", kSlots}, {"ring_dimension", context->GetRingDimension()}, {"ring_complex_capacity", context->GetRingDimension()/2}, {"multiplicative_depth", 3}, {"configured_scale_bits", 50}}},
+            {"ckks", {{"logical_slots", Slots()}, {"embedding_dimensions", kSlots}, {"ring_dimension", context->GetRingDimension()}, {"ring_complex_capacity", context->GetRingDimension()/2}, {"multiplicative_depth", 3}, {"configured_scale_bits", 50}}},
+            {"packing", {{"mode", packing}, {"people_per_ciphertext", !Packed() ? 1 : packing == "horizontal" ? kPeoplePerBlock : kPackedSlots},
+                {"stored_ciphertexts", ciphertexts}, {"pending_rebuild", Packed() && packed_dirty && !gallery.empty()},
+                {"last_build_ms", packed_builds ? Json(packed_build_ms) : Json(nullptr)}, {"builds", packed_builds}}},
             {"templates", gallery.size()}, {"ciphertext_fingerprints", fingerprints},
             {"key_setup_ms", key_ms}, {"initial_enrollment_encrypt_ms", initial_encrypt_ms},
             {"initial_setup_total_ms", initial_total_ms}, {"threshold", threshold}};
@@ -124,7 +363,8 @@ public:
                 initial.emplace(id, EncryptRow(row, encrypt_ms));
             }
             gallery = std::move(initial); threshold = policy; initialized = true;
-            encrypted_count = gallery.size(); revision = 1;
+            if (!Packed()) encrypted_count = gallery.size();
+            revision = 1; packed_dirty = true;
             initial_encrypt_ms = encrypt_ms;
             initial_total_ms = key_ms + Milliseconds(Clock::now() - start);
             return Json::object();
@@ -139,17 +379,32 @@ public:
         }
         if (op == "add") {
             const auto& row = request.at("enrollment");
-            const auto id = row.at("id").get<std::string>();
-            if (id.empty() || gallery.count(id)) throw std::runtime_error("Duplicate/empty enrollment ID");
             double ms = 0;
-            auto entry = EncryptRow(row, ms);
-            gallery.emplace(id, std::move(entry)); ++encrypted_count; ++revision;
-            return {{"added_id", id}, {"enrollment_encrypt_ms", ms}};
+            AddRow(row, ms);
+            ++revision; packed_dirty = true;
+            return {{"added_id", row.at("id")}, {"enrollment_encrypt_ms", ms}};
+        }
+        if (op == "add_many") {
+            // All-or-nothing: validate and encrypt into a copy first.
+            const auto backup = gallery;
+            const auto backup_count = encrypted_count;
+            double ms = 0;
+            try {
+                for (const auto& row : request.at("enrollments")) AddRow(row, ms);
+            } catch (...) { gallery = backup; encrypted_count = backup_count; throw; }
+            ++revision; packed_dirty = true;
+            return {{"added", request.at("enrollments").size()}, {"enrollment_encrypt_ms", ms}};
         }
         if (op == "remove") {
             const auto id = request.at("id").get<std::string>();
-            if (gallery.erase(id)) ++revision;
+            if (gallery.erase(id)) { ++revision; packed_dirty = true; }
             return {{"removed_id", id}};
+        }
+        if (op == "remove_many") {
+            std::size_t removed = 0;
+            for (const auto& id : request.at("ids")) removed += gallery.erase(id.get<std::string>());
+            if (removed) { ++revision; packed_dirty = true; }
+            return {{"removed", removed}};
         }
         if (op != "query") throw std::runtime_error("Unknown worker operation");
         const auto total_start = Clock::now();
@@ -160,7 +415,12 @@ public:
         const auto query_mode = request.value("query_mode", std::string("cipher"));
         if (query_mode != "cipher" && query_mode != "plain") throw std::runtime_error("Unknown query_mode");
         const bool plain_query = query_mode == "plain";
-        std::vector<Plaintext> fused_plaintexts; fused_plaintexts.reserve(gallery.size());
+        if (packing == "vertical" && !plain_query)
+            throw std::runtime_error("Vertical packing supports the plaintext query path only");
+
+        // Packed layouts are (re)built here after gallery changes; this is enrollment cost, not query cost.
+        double build_ms = 0;
+        if (Packed() && packed_dirty) { BuildPacked(); build_ms = packed_build_ms; }
 
         // Plain reference path includes every dot product, max selection and Gate decision.
         auto start = Clock::now();
@@ -180,16 +440,49 @@ public:
         // query_ms is encode+encrypt in cipher mode and encode only in plain mode.
         Encrypted encrypted_query;
         Plaintext plain_query_slots;
-        if (plain_query) plain_query_slots = context->MakeCKKSPackedPlaintext(values, 1, 0, nullptr, kSlots);
-        else encrypted_query = EncryptVector(context, keys.public_key, values);
+        if (packing != "vertical") {
+            const auto query_slots = Packed() ? Replicated(values) : values;
+            if (plain_query) plain_query_slots = context->MakeCKKSPackedPlaintext(query_slots, 1, 0, nullptr, Slots());
+            else encrypted_query = EncryptSlots(query_slots);
+        }
         const double query_ms = Milliseconds(Clock::now() - start);
         start = Clock::now();
+        // One result ciphertext ("unit") per person, per block, or for everyone, depending on the layout.
         std::vector<Encrypted> matches;
-        matches.reserve(gallery.size());
-        for (const auto& [id, entry] : gallery)
-            matches.push_back(plain_query
-                ? context->EvalSum(context->EvalMult(entry.ciphertext, plain_query_slots), kSlots)
-                : context->EvalInnerProduct(encrypted_query, entry.ciphertext, kSlots));
+        std::vector<std::string> unit_labels, unit_companies;
+        std::string operation;
+        if (packing == "none") {
+            operation = plain_query ? "EvalSum(EvalMult(Enc(x_i), q), 512)" : "EvalInnerProduct(Enc(q), Enc(x_i), 512)";
+            matches.reserve(gallery.size());
+            for (const auto& [id, entry] : gallery) {
+                matches.push_back(plain_query
+                    ? context->EvalSum(context->EvalMult(entry.ciphertext, plain_query_slots), kSlots)
+                    : context->EvalInnerProduct(encrypted_query, entry.ciphertext, kSlots));
+                unit_labels.push_back(id); unit_companies.push_back(entry.company);
+            }
+        } else if (packing == "horizontal") {
+            operation = std::string("블록마다 ") + (plain_query ? "EvalMult(Enc(블록), q‖…‖q)" : "EvalMult(Enc(블록), Enc(q‖…‖q))")
+                + " → 회전 9회로 블록별 합산 → 슬롯 마스크 (암호문 하나에 16명)";
+            const auto mask = BlockMask();
+            std::map<std::string, std::size_t> per_company;
+            for (const auto& block : blocks) {
+                auto product = plain_query ? context->EvalMult(block.ciphertext, plain_query_slots)
+                                           : context->EvalMult(block.ciphertext, encrypted_query);
+                matches.push_back(context->EvalMult(BlockSums(product), mask));
+                unit_labels.push_back(block.company + "-block-" + std::to_string(per_company[block.company]++) + " (" + std::to_string(block.ids.size()) + "명)");
+                unit_companies.push_back(block.company);
+            }
+        } else if (!gallery.empty()) {
+            operation = "Σ_k q_k · Enc(col_k): 스칼라 곱 512회와 덧셈만 사용 (회전·키 스위칭 없음, 암호문 하나에 전원)";
+            Encrypted sum;
+            for (std::size_t k = 0; k < kSlots; ++k) {
+                auto term = context->EvalMult(columns[k], values[k]);
+                sum = sum ? context->EvalAdd(sum, term) : term;
+            }
+            matches.push_back(sum);
+            unit_labels.push_back("all-columns (" + std::to_string(gallery.size()) + "명)");
+            unit_companies.push_back("ALL");
+        }
         const double match_ms = Milliseconds(Clock::now() - start);
         start = Clock::now();
         std::vector<std::vector<Encrypted>> partials;
@@ -197,23 +490,36 @@ public:
             partials.push_back(p == 0 ? context->MultipartyDecryptLead(matches, keys.parties[p].key.secretKey)
                                      : context->MultipartyDecryptMain(matches, keys.parties[p].key.secretKey));
         const double partial_ms = Milliseconds(Clock::now() - start);
-        double fusion_ms = 0, best = -2;
-        std::vector<double> decoded;
-        decoded.reserve(matches.size());
+        double best = -2;
+        std::string best_id;
+        std::vector<Plaintext> fused_plaintexts; fused_plaintexts.reserve(matches.size());
+        start = Clock::now();
         for (std::size_t index = 0; index < matches.size(); ++index) {
-            start = Clock::now();
             std::vector<Encrypted> shares;
             for (const auto& p : partials) shares.push_back(p[index]);
             Plaintext pt;
             auto result = context->MultipartyDecryptFusion(shares, &pt);
             if (!result.isValid || !pt) throw std::runtime_error("Worker fusion failed");
-            const auto score = pt->GetCKKSPackedValue().at(0).real();
-            fusion_ms += Milliseconds(Clock::now() - start);
-            if (!std::isfinite(score)) throw std::runtime_error("Nonfinite worker score");
-            best = std::max(best, score);
-            decoded.push_back(score);
             fused_plaintexts.push_back(pt);
         }
+        std::vector<double> decoded;
+        std::vector<std::string> score_units;
+        decoded.reserve(gallery.size());
+        {
+            std::size_t index = 0;
+            for (const auto& [id, entry] : gallery) {
+                std::size_t unit = index, slot = 0;
+                if (packing == "horizontal") { unit = position.at(id).first; slot = position.at(id).second * kSlots; }
+                else if (packing == "vertical") { unit = 0; slot = position.at(id).second; }
+                const auto score = fused_plaintexts.at(unit)->GetCKKSPackedValue().at(slot).real();
+                if (!std::isfinite(score)) throw std::runtime_error("Nonfinite worker score");
+                if (score > best) { best = score; best_id = id; }
+                decoded.push_back(score);
+                score_units.push_back(unit_labels.at(unit));
+                ++index;
+            }
+        }
+        const double fusion_ms = Milliseconds(Clock::now() - start);
         const bool ckks_allow = best >= threshold;
         const double ckks_ms = Milliseconds(Clock::now() - ckks_start);
 
@@ -223,7 +529,9 @@ public:
         std::size_t index = 0;
         for (const auto& [id, entry] : gallery) {
             max_error = std::max(max_error, std::abs(decoded[index] - plain[index]));
-            scores.push_back({{"template", id}, {"company", entry.company}, {"fp64", plain[index]}, {"ckks", decoded[index]}});
+            Json score = {{"template", id}, {"company", entry.company}, {"fp64", plain[index]}, {"ckks", decoded[index]}};
+            if (Packed()) score["unit"] = score_units[index];
+            scores.push_back(score);
             ++index;
         }
         ++query_count;
@@ -234,6 +542,7 @@ public:
             {"fp64_allow", plain_allow}, {"ckks_allow", ckks_allow},
             {"decision_mismatch", mismatch}, {"max_abs_error", max_error}, {"scores", scores}};
         Json comparison = {{"templates", gallery.size()}, {"parties", count}, {"query_mode", query_mode},
+            {"packing", packing}, {"result_ciphertexts", matches.size()},
             {"threshold", threshold}, {"key_setup_excluded", true}, {"enrollment_encryption_excluded", true},
             {"fp64", {{"match_decide_ms", fp64_ms}, {"allow", plain_allow}}},
             {"ckks", {{"query_encrypt_match_decrypt_decide_ms", ckks_ms}, {"allow", ckks_allow},
@@ -248,55 +557,49 @@ public:
         if (request.value("trace", false)) {
             trace = {{"query_id", row.at("id")}, {"worker_id", worker_id},
                 {"gallery_revision", revision}, {"policy_revision", policy_revision}, {"query_mode", query_mode},
-                {"query_metadata", plain_query ? Json(nullptr) : CipherInfo(encrypted_query)},
-                {"query_sample", plain_query ? Json(nullptr) : CipherSample(encrypted_query)},
-                {"query_ciphertext", plain_query ? Json(nullptr) : Json(CipherFingerprint(encrypted_query))},
+                {"packing", packing}, {"operation", operation},
+                {"query_metadata", encrypted_query ? CipherInfo(encrypted_query) : Json(nullptr)},
+                {"query_sample", encrypted_query ? CipherSample(encrypted_query) : Json(nullptr)},
+                {"query_ciphertext", encrypted_query ? Json(CipherFingerprint(encrypted_query)) : Json(nullptr)},
                 {"score_ciphertexts", Json::array()}, {"partial_decryptions", Json::array()},
                 {"fusion_shares_per_score", count}};
-            std::size_t t = 0;
-            for (const auto& [id, entry] : gallery) {
-                trace["score_ciphertexts"].push_back({{"template", id}, {"company", entry.company},
-                    {"metadata", CipherInfo(matches[t])}, {"sample", CipherSample(matches[t])}, {"fingerprint", CipherFingerprint(matches[t++])}});
-            }
+            for (std::size_t t = 0; t < matches.size(); ++t)
+                trace["score_ciphertexts"].push_back({{"template", unit_labels[t]}, {"company", unit_companies[t]},
+                    {"metadata", CipherInfo(matches[t])}, {"sample", CipherSample(matches[t])}, {"fingerprint", CipherFingerprint(matches[t])}});
             if (!matches.empty()) for (std::size_t p = 0; p < count; ++p) {
                 Json items = Json::array();
-                t = 0;
-                for (const auto& [id, entry] : gallery)
-                    items.push_back({{"template", id}, {"company", entry.company},
-                        {"fingerprint", CipherFingerprint(partials[p][t++])}});
+                for (std::size_t t = 0; t < matches.size(); ++t)
+                    items.push_back({{"template", unit_labels[t]}, {"company", unit_companies[t]},
+                        {"fingerprint", CipherFingerprint(partials[p][t])}});
                 trace["partial_decryptions"].push_back({{"party", CompanyName(p)},
                     {"api", p == 0 ? "MultipartyDecryptLead" : "MultipartyDecryptMain"}, {"items", items}});
             }
         }
         const double trace_ms=Milliseconds(Clock::now()-trace_start);
         const auto debug_start=Clock::now();
-        Json precision_debug_report=nullptr;
+        Json precision_debug_report=nullptr, error_stages=nullptr;
         if (precision_debug) {
             Json input_estimate;
-            if (plain_query) input_estimate={{"kind","Unavailable"},{"reason","Plaintext query: no input ciphertext exists"}};
+            if (!encrypted_query) input_estimate={{"kind","Unavailable"},{"reason","Plaintext query: no input ciphertext exists"}};
             else try {
-                std::vector<Encrypted> shares;
-                for(std::size_t p=0;p<count;++p) {
-                    auto share=p==0?context->MultipartyDecryptLead({encrypted_query},keys.parties[p].key.secretKey)
-                                   :context->MultipartyDecryptMain({encrypted_query},keys.parties[p].key.secretKey);
-                    shares.push_back(share.at(0));
-                }
-                Plaintext input;
-                auto result=context->MultipartyDecryptFusion(shares,&input);
-                input_estimate=result.isValid&&input?PrecisionEstimate(input,encrypted_query):Json({{"kind","Unavailable"}});
+                input_estimate=PrecisionEstimate(JointDecrypt(encrypted_query),encrypted_query);
             } catch(const std::exception& e){input_estimate={{"kind","Unavailable"},{"reason",e.what()}};}
-            Json final=Json::array();std::size_t i=0;
-            for(const auto& [id,entry]:gallery) {
-                final.push_back({{"template",id},{"metadata",CipherInfo(matches[i])},{"estimate",PrecisionEstimate(fused_plaintexts[i],matches[i])}});
-                ++i;
-            }
-            precision_debug_report={{"input",{{"metadata",plain_query?Json(nullptr):CipherInfo(encrypted_query)},{"estimate",input_estimate}}},
-                {"final",final},{"intermediate",{{"kind","Unavailable"},{"reason","Internal EvalMult/EvalSum not instrumented"}}},
+            Json final=Json::array();
+            for(std::size_t i=0;i<matches.size();++i)
+                final.push_back({{"template",unit_labels[i]},{"metadata",CipherInfo(matches[i])},{"estimate",PrecisionEstimate(fused_plaintexts[i],matches[i])}});
+            precision_debug_report={{"input",{{"metadata",encrypted_query?CipherInfo(encrypted_query):Json(nullptr)},{"estimate",input_estimate}}},
+                {"final",final},{"intermediate",{{"kind","Unavailable"},{"reason","Official estimator is read only at input and output; see error_stages for measured per-stage error"}}},
                 {"modulus_headroom",{{"kind","Unavailable"},{"reason","No coefficient-norm/correctness bound measured"}}}};
+            if (!gallery.empty()) {
+                try { error_stages = ErrorStages(values, plain_query, encrypted_query, plain_query_slots, best_id); }
+                catch (const std::exception& e) { error_stages = {{"error", e.what()}, {"stages", Json::array()}}; }
+            }
         }
         const double precision_debug_ms=Milliseconds(Clock::now()-debug_start);
         return {{"passed", !mismatch && max_error <= kMaxError}, {"templates", gallery.size()},
-            {"query", query}, {"query_mode", query_mode}, {"precision_diagnostics", precision_debug_report}, {"precision_diagnostics_ms", precision_debug?Json(precision_debug_ms):Json(nullptr)}, {"comparison", comparison}, {"ckks_core_ms", ckks_ms}, {"validation_ms", validation_ms}, {"fp64_ms", fp64_ms}, {"query_encrypt_ms", query_ms},
+            {"query", query}, {"query_mode", query_mode}, {"packing", packing}, {"packing_build_ms", build_ms},
+            {"precision_diagnostics", precision_debug_report}, {"error_stages", error_stages},
+            {"precision_diagnostics_ms", precision_debug?Json(precision_debug_ms):Json(nullptr)}, {"comparison", comparison}, {"ckks_core_ms", ckks_ms}, {"validation_ms", validation_ms}, {"fp64_ms", fp64_ms}, {"query_encrypt_ms", query_ms},
             {"match_ms", match_ms}, {"partial_decrypt_ms", partial_ms}, {"fusion_ms", fusion_ms},
             {"worker_query_total_ms", query_total_ms}, {"trace", trace},
             {"trace_ms", trace_ms}};
@@ -305,13 +608,15 @@ public:
 };
 
 int RunWorker(int argc, char** argv) {
-    if (argc != 4 || std::string(argv[1]) != "--worker" || std::string(argv[2]) != "--parties")
-        throw std::runtime_error("Usage: mpckks_membership --worker --parties N (N >= 2)");
+    const std::string usage = "Usage: mpckks_membership --worker --parties N [--packing none|horizontal|vertical] (N >= 2)";
+    if ((argc != 4 && argc != 6) || std::string(argv[1]) != "--worker" || std::string(argv[2]) != "--parties" ||
+        (argc == 6 && std::string(argv[4]) != "--packing"))
+        throw std::runtime_error(usage);
     const std::string value = argv[3];
     std::size_t used = 0;
     const auto count = std::stoul(value, &used);
     if (used != value.size() || value.find_first_not_of("0123456789") != std::string::npos || count < 2) throw std::runtime_error("Worker requires N >= 2");
-    MembershipWorker worker(count);
+    MembershipWorker worker(count, argc == 6 ? argv[5] : "none");
     std::cout << Json({{"ok", true}, {"worker", worker.Status()}}).dump() << std::endl;
     std::string line;
     while (std::getline(std::cin, line)) {

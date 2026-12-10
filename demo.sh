@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 
 DEMO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-parties="" threshold="" port="" query_mode="plain"
+parties="" threshold="" port="" query_mode="plain" packing="none"
 data_dir="$DEMO_ROOT/local/enrollments"
 interactive=1 build=1 check_only=0
 python_bin="${MPHE_PYTHON:-$DEMO_ROOT/.venv/bin/python}"
@@ -14,6 +14,7 @@ Usage: ./demo.sh [options]
   --parties N         Company count, N >= 2 (default: 3)
   --threshold X       Matching threshold in [-1, 1] (default: 0.5)
   --query-mode M      Default query path: plain or cipher (default: plain)
+  --packing P         Database layout: none, horizontal or vertical (default: none)
   --port P            Local HTTP port (default: 8765)
   --data-dir PATH     Persistent employee registry directory
   --non-interactive   Use defaults for omitted values; do not prompt
@@ -28,10 +29,11 @@ HELP
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 while (($#)); do
     case "$1" in
-        --parties|--threshold|--port|--data-dir|--query-mode)
+        --parties|--threshold|--port|--data-dir|--query-mode|--packing)
             (($# >= 2)) || fail "Missing value for $1"
             case "$1" in
                 --parties) parties="$2";; --threshold) threshold="$2";;
+                --packing) [[ "$2" == none || "$2" == horizontal || "$2" == vertical ]] || fail "--packing must be none, horizontal or vertical"; packing="$2";;
                 --query-mode) [[ "$2" == plain || "$2" == cipher ]] || fail "--query-mode must be plain or cipher"; query_mode="$2";;
                 --port) port="$2";; --data-dir) [[ -n "$2" ]] || fail "--data-dir cannot be empty"; data_dir="$2";;
             esac
@@ -129,4 +131,4 @@ fi
 printf '\nOpen http://localhost:%s\nPress Ctrl+C to stop.\n\n' "$port"
 exec "$python_bin" "$DEMO_ROOT/scripts/webcam_demo.py" \
     --parties "$parties" --threshold "$threshold" --port "$port" --data-dir "$data_dir" \
-    --query-mode "$query_mode"
+    --query-mode "$query_mode" --packing "$packing"

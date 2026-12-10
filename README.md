@@ -129,5 +129,6 @@ This is a **single-process research simulator**, not a deployed private Gate. Py
 No distributed execution, parallel-party latency or network performance is claimed. Raw photos, models, embeddings, keys and result logs stay out of Git. The two reviewed README images use an empty registry or synthetic data.
 
 - [Demo guide, time boundaries and current limitations](docs/webcam-demo.md)
+- [Test menu: datasets, packing layouts, error stages and Markdown log export](docs/test-menu.md)
 - [ArcFace/model setup and comparison measurements](docs/arcface-benchmark.md)
 - [Threshold output and DB validation design notes](docs/threshold-output-and-db-validation.md)

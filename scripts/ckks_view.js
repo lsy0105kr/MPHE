@@ -7,8 +7,9 @@
   if(!valid)return{valid:false};
   const score=r.query.scores.find(s=>s.template===id)||r.query.scores[0];
   const d=r.precision_diagnostics;
-  const checkpoint=stage==='input'?d?.input:stage==='final'?d?.final?.find(x=>x.template===score?.template):null;
-  const metadata=checkpoint?.metadata||(stage==='input'?t.query_metadata:stage==='final'?t.score_ciphertexts.find(x=>x.template===score?.template)?.metadata:null);
+  const unit=score?.unit||score?.template;
+  const checkpoint=stage==='input'?d?.input:stage==='final'?d?.final?.find(x=>x.template===unit):null;
+  const metadata=checkpoint?.metadata||(stage==='input'?t.query_metadata:stage==='final'?t.score_ciphertexts.find(x=>x.template===unit)?.metadata:null);
   const estimate=checkpoint?.estimate?.kind==='Estimated'?checkpoint.estimate:null;
   const scale=Number.isFinite(metadata?.effective_scale_bits)?metadata.effective_scale_bits:null;
   const precision=Number.isFinite(estimate?.precision_bits)?estimate.precision_bits:null;

@@ -25,3 +25,12 @@
 /* CKKS observer precision diagnostics */
 #ckksView{margin:20px 0}.ckks-block{padding:16px;background:#f6f8fc;border-radius:9px;min-width:0}#ckksView small{font-size:12px;line-height:1.6}#ckksView p{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.overlap-axis{display:flex;justify-content:space-between;font:12px ui-monospace,monospace;margin:12px 0 24px}
 .precision-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:15px 0}.precision-metrics strong{display:block;font-size:20px;margin:8px 0}.precision-bar{position:relative;height:48px;background:#d8e7f5;overflow:hidden;border-radius:5px;margin:12px 0}.precision-message{position:absolute;inset:0;background:#377db5}.precision-error{position:absolute;right:0;top:0;height:100%;background:repeating-linear-gradient(135deg,#db4363c9 0 6px,#ed8caaa8 6px 12px)}.precision-axis{font-size:13px;margin-top:20px}
+
+/* Test menu and measured error stages */
+.menu-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 0;border-top:1px solid #e3e8f0}
+.menu-row:first-of-type{border-top:0}.menu-row>strong{min-width:150px}.menu-row>small{flex-basis:100%;color:#526077}
+.menu-row input[type=number]{width:72px}
+.error-row{display:grid;grid-template-columns:minmax(170px,1.3fr) 3fr minmax(190px,1.2fr);gap:10px;align-items:center;margin-top:10px}
+.error-track{background:#e6ebf3;border-radius:4px;height:16px;overflow:hidden}
+.error-fill{background:#b45309;height:100%}
+.error-value{font-variant-numeric:tabular-nums}.error-detail{color:#526077}
