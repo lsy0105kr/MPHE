@@ -4,7 +4,7 @@ Last updated 2026-12-10. For how to start the demo see the [README](../README.md
 
 ## Layout
 
-- **설정** (settings, left): threshold, packing, query path, datasets, log export. The first line summarizes the current state, e.g. `패킹 가로 · 평문 질의 · A 13명 / B 13명 / C 11명`.
+- **설정** (settings, left): threshold, datasets, log export. The first line summarizes the current state, e.g. `패킹 가로 · 평문 질의 · A 13명 / B 13명 / C 11명`.
 - **실행** (run, centre): camera, enroll, match, decision. After a match one line shows query time, final error, gallery size and the number of result ciphertexts.
 - Tabs (bottom), one visible at a time:
 
@@ -25,9 +25,9 @@ With the view set to Gate or a company, the 성능 and 오차·진단 tabs are e
 - **임계값 → 적용** changes the threshold in [-1, 1] without touching keys or ciphertexts.
 - Next to 매칭, an estimated query time appears when the current layout and gallery size would take 3 seconds or more. It uses fixed per-ciphertext costs measured on one machine.
 
-## Packing and query path
+## Packing
 
-Choose **패킹** and press **적용**. The worker restarts with new joint keys and the gallery is encrypted again in that layout.
+The layout is chosen at launch, e.g. `./demo.sh --packing vertical` (default `horizontal`), and shown in the summary line of the settings panel. Layouts are compared in the [testbench](../testbench/README.md).
 
 | Layout | Database | Query circuit | Result ciphertexts | Limits |
 | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ Choose **패킹** and press **적용**. The worker restarts with new joint keys 
 
 - Horizontal blocks contain one company's employees only. The slot mask removes the partial sums left outside slots 0, 512, 1024, ... before decryption.
 - Vertical columns are built per company (each fills only its own people's slots) and added by the Gate. After a gallery change they are rebuilt at the next query: 512 encryptions per non-empty company, about 20 s for three companies. This is reported as 패킹 재구성 and excluded from the core time.
-- The query path applies from the next match without pressing 적용. In the vertical layout it is fixed to plaintext.
+- The demo always sends a plaintext query. Start with `--query-mode cipher` to use an encrypted query instead (not available in the vertical layout). The two paths are compared in the [testbench](../testbench/README.md).
 
 ## Datasets
 

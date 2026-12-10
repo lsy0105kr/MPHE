@@ -28,7 +28,7 @@ Open http://localhost:8765 in Windows Chrome or Edge. Ctrl+C stops the server an
 
 ```bash
 ./demo.sh --non-interactive --parties 8 --threshold 0.5
-./demo.sh --packing horizontal --query-mode plain
+./demo.sh --packing vertical
 ./demo.sh --non-interactive --check    # validate prerequisites only
 ```
 
@@ -42,11 +42,11 @@ The UI text is Korean. Labels below are given as they appear on screen.
 4. Change the threshold and press **적용**. Keys and stored ciphertexts are reused.
 5. Delete an employee in the **등록 관리** tab, or remove the JPG under `local/enrollments/`.
 
-The left panel (**설정**) holds the threshold, packing layout, query path, dataset controls and log export. The tabs at the bottom are 프로토콜 (protocol), 성능 (speed), 오차·진단 (error and diagnostics), 등록 관리 (enrollments) and 설정 메모 (setup notes). See the [demo guide](docs/demo-guide.md) for details.
+The left panel (**설정**) holds the threshold, dataset controls and log export. The tabs at the bottom are 프로토콜 (protocol), 성능 (speed), 오차·진단 (error and diagnostics), 등록 관리 (enrollments) and 설정 메모 (setup notes). See the [demo guide](docs/demo-guide.md) for details.
 
 ## Packing layouts
 
-Selected in the settings panel or with `--packing`. Switching layouts restarts the worker, regenerates the joint keys and re-encrypts the gallery.
+Chosen at launch with `--packing` (default `horizontal`). The joint keys and the encrypted gallery are specific to a layout.
 
 | Layout | Database | Query circuit | Result ciphertexts |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Selected in the settings panel or with `--packing`. Switching layouts restarts t
 
 After the block sums in the horizontal layout, slots other than 0, 512, 1024, ... still hold partial sums. A plaintext mask zeroes them before decryption. The vertical layout uses no rotation or key switching, supports the plaintext query path only, and holds up to 8192 people. A gallery change triggers 512 encryptions per non-empty company at the next query.
 
-The query path is either `plain q × Enc(x)`, where the Gate does not encrypt the camera embedding, or `Enc(q) × Enc(x)`, which adds one relinearization.
+The demo uses a plaintext query: the Gate multiplies its own camera embedding into the encrypted database (`plain q × Enc(x)`). The encrypted-query path (`Enc(q) × Enc(x)`) remains in the worker and is compared in the [testbench](testbench/README.md); `--query-mode cipher` selects it for a demo run.
 
 ## Datasets and log export
 
@@ -91,19 +91,32 @@ Scores are decrypted with A's `MultipartyDecryptLead`, the other parties' `Multi
 
 The 0.5 threshold is an arbitrary demo policy, not a calibrated operating point.
 
-## Measurements
+## Evaluation
 
-`./bench/run.sh` reproduces the table. 2026-12-10, 3 parties, plaintext query, median of 5 queries, CKKS core time in ms. Full results are in [bench/RESULTS.md](bench/RESULTS.md).
+`./testbench/run.sh` runs the pipeline on real face embeddings and reports accuracy, CKKS error and latency. Results below are from 2026-12-10 on LFW: 1084 people with two usable photos each, first photo enrolled, second queried, `buffalo_sc`, 3 companies. Full tables are in [testbench/RESULTS.md](testbench/RESULTS.md).
 
-| People | none | horizontal | vertical | Result ciphertexts |
-| ---: | ---: | ---: | ---: | --- |
-| 1 | 199 | 267 | 2996 | 1 / 1 / 1 |
-| 10 | 1973 | 240 | 2801 | 10 / 1 / 1 |
-| 100 | 15456 | 1913 | 3645 | 100 / 7 / 1 |
+Accuracy over all pairs (1,084 genuine, 1,173,972 impostor), on plaintext scores:
 
-Layout none grows linearly with the gallery, horizontal is about 8x cheaper, and vertical is nearly flat. The plaintext query path saves little: one relinearization out of ten key switches, and partial decryption is unchanged. All combinations agreed with the FP64 decision, with a maximum error around 1e-11.
+| θ | Same person rejected (FNMR) | Different person accepted (FMR) |
+| ---: | ---: | ---: |
+| 0.35 | 1.75% | 0.0003% (3 pairs) |
+| 0.40 | 4.34% | 0 pairs |
+| 0.50 (demo default) | 13.65% | 0 pairs |
 
-Absolute times vary with machine state. On the same laptop, layout none took about 100 ms per person on 12/9 and 150 to 200 ms in the run above. These are sequential single-process numbers with no network cost.
+Gate decision, CKKS error and core latency by gallery size (plaintext query, median ms):
+
+| People | Enrolled denied (FNIR) | Outsider passed (FPIR) | Min margin to θ | Max CKKS error | none | horizontal | vertical |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 10.0% | 0% | 1.8e-02 | 2.1e-11 | 1045 | 390 | 1325 |
+| 100 | 8.0% | 0% | 3.1e-03 | 3.6e-11 | 10014 | 1170 | 1331 |
+| 1000 | 13.3% | 0% | 3.6e-04 | 3.7e-11 | — | 8213 | 1337 |
+
+- CKKS changed no decision in 130 encrypted queries. The closest best score to θ was 3.6e-04 away, about 10^7 times the largest CKKS error.
+- At θ = 0.5 the model itself rejects roughly one enrolled person in seven on this dataset; no outsider passed. The threshold sweep above shows the trade-off.
+- The horizontal layout costs about 0.13 s per 16 people. The vertical layout stays near 1.3 s regardless of gallery size and overtakes horizontal at around 100 people, but pays about 19 s of re-encryption whenever the gallery changes.
+- An encrypted query is about 8 to 10% slower than a plaintext query in every layout, with the same error.
+
+Latency is sequential and single-process with no network cost, and varies with machine state. θ was not tuned on a held-out set, and people whose photos lack exactly one detected face are excluded.
 
 ## Setup
 
@@ -150,7 +163,7 @@ OMP_NUM_THREADS=2 ./build/mpckks_membership --parties 3
 OMP_NUM_THREADS=2 ./build/mpckks_membership --benchmark --parties 8 --threshold 0.7
 ```
 
-22 Python tests and 5 Node tests cover worker reuse, enrollment add/remove, restart recovery, threshold changes, real ArcFace input, the three packing layouts with their error stages, and log export. The `--benchmark` CLI compares FP64, single-key CKKS and N-of-N CKKS on the unpacked circuit.
+24 Python tests and 5 Node tests cover worker reuse, enrollment add/remove, restart recovery, threshold changes, real ArcFace input, the three packing layouts with their error stages, and log export. The `--benchmark` CLI compares FP64, single-key CKKS and N-of-N CKKS on the unpacked circuit.
 
 ## Research scope
 
@@ -166,6 +179,6 @@ This is a single-process research simulator, not a deployed private Gate.
 
 - [Demo guide](docs/demo-guide.md)
 - [CKKS precision and error diagnostics](docs/ckks-precision.md)
-- [Query latency benchmark](bench/README.md)
+- [Evaluation testbench](testbench/README.md)
 - [ArcFace setup and benchmark record](docs/arcface-benchmark.md)
 - [Threshold output and DB validation design notes](docs/threshold-output-and-db-validation.md)

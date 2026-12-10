@@ -125,22 +125,6 @@ class Demo:
     def event(self, kind, detail):
         self.events.append(dict(time=time.strftime('%H:%M:%S'), kind=kind, detail=detail))
 
-    def settings(self, packing=None, query_mode=None):
-        packing = self.packing if packing is None else packing
-        query_mode = self.query_mode if query_mode is None else query_mode
-        if packing not in PACKINGS or query_mode not in ('cipher', 'plain'):
-            raise ValueError('Unknown packing or query path')
-        if packing == 'vertical':
-            query_mode = 'plain'  # the vertical layout only has a plaintext-query circuit
-        self.query_mode = query_mode
-        if packing != self.packing:
-            # A layout is a property of the encrypted database: new keys, re-encrypted gallery.
-            self.packing = packing
-            self.close()
-        self.ensure_worker()
-        self.event('설정', f'패킹 {self.packing} · 질의 경로 {self.query_mode}')
-        return dict(state=self.state())
-
     def embedding(self, key, raw):
         """Cached (values, jpeg) for a dataset image, or None when the image has no single usable face."""
         cache_file = self.dataset_root/('dataset-cache-'+self.args.model+'.json')
@@ -413,7 +397,7 @@ class Demo:
             if query_mode not in ('cipher', 'plain'):
                 raise ValueError('query_mode must be "cipher" or "plain"')
             if self.packing == 'vertical':
-                query_mode = 'plain'
+                query_mode = 'plain'  # the vertical layout only has a plaintext-query circuit
             # Diagnostics always run; they are timed separately and never enter the core timers or the Gate object.
             report = worker.call('query', query=query, trace=True, query_mode=query_mode, precision_debug=True)
         except WorkerError as exc:
@@ -499,7 +483,7 @@ def handler_for(demo):
                 self.reply(403, dict(error='Open the demo from its local URL'))
                 return
             if self.path not in ('/capture', '/delete-enrollment', '/restart-worker', '/threshold',
-                                 '/settings', '/dataset', '/export-log'):
+                                 '/dataset', '/export-log'):
                 self.reply(404, dict(error='Not found'))
                 return
             try:
@@ -509,9 +493,7 @@ def handler_for(demo):
                 body = json.loads(self.rfile.read(length))
                 if not isinstance(body, dict):
                     raise ValueError('Expected a JSON object')
-                if self.path == '/settings':
-                    self.reply(200, demo.settings(body.get('packing'), body.get('query_mode')))
-                elif self.path == '/export-log':
+                if self.path == '/export-log':
                     self.reply(200, demo.export_log())
                 elif self.path == '/dataset':
                     if body.get('op') == 'add':
@@ -541,7 +523,7 @@ def main():
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--query-mode', choices=('cipher', 'plain'), default='plain',
                         help='Default query path: plain = Gate plaintext q x Enc(x); cipher = Enc(q) x Enc(x)')
-    parser.add_argument('--packing', choices=PACKINGS, default='none',
+    parser.add_argument('--packing', choices=PACKINGS, default='horizontal',
                         help='Database layout: none (1 person/ciphertext), horizontal (16), vertical (coordinate-wise)')
     parser.add_argument('--model-root', type=Path, default=ROOT/'local')
     parser.add_argument('--model', choices=('buffalo_sc', 'buffalo_l'), default='buffalo_sc')

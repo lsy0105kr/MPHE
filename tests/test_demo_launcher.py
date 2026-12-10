@@ -88,7 +88,9 @@ class LauncherTests(unittest.TestCase):
                 self.assertEqual(state['worker']['parties'],2)
                 self.assertTrue(state['worker']['ready'])
                 self.assertEqual(state['threshold'],0.6)
-                self.assertEqual(state['worker']['ckks']['logical_slots'],512)
+                # The launcher defaults to the horizontal layout (16 people per 8192-slot ciphertext).
+                self.assertEqual(state['packing'],'horizontal')
+                self.assertEqual(state['worker']['ckks']['logical_slots'],8192)
                 with urlopen(f'http://127.0.0.1:{port}/ckks_view.js') as response:
                     self.assertEqual(response.status,200)
             finally:
