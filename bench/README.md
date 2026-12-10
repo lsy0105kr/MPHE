@@ -1,33 +1,29 @@
-# 질의 latency 벤치마크
+# Query latency benchmark
 
-세 가지를 한 번에 잽니다.
+Measures CKKS core time across three axes: packing layout (none, horizontal, vertical), query path (plaintext or encrypted query), and the number of people enrolled in company A.
 
-1. **패킹 방식**: 없음 / 가로 / 세로
-2. **질의 경로**: 평문 `q × Enc(x)` 대 암호문 `Enc(q) × Enc(x)`
-3. **인원수**: 회사 A에 1명, 10명, 100명이 등록됐을 때
-
-## 실행
+## Run
 
 ```bash
-./bench/run.sh                               # 기본: 패킹 3종 · 1, 10, 100명 · 회사 3곳 · 5회 반복 (약 6분)
-./bench/run.sh --sizes 1,5,20,50             # 인원 단위 변경
-./bench/run.sh --packings none,horizontal    # 일부 패킹만
-./bench/run.sh --parties 8 --repeats 3       # 회사 수, 반복 횟수 변경
-./bench/run.sh --no-write                    # 화면에만 출력하고 결과 파일은 유지
+./bench/run.sh                               # all layouts, 1/10/100 people, 3 parties, 5 repeats (about 6 min)
+./bench/run.sh --sizes 1,5,20,50
+./bench/run.sh --packings none,horizontal
+./bench/run.sh --parties 8 --repeats 3
+./bench/run.sh --no-write                    # print only
 ```
 
-실행이 끝나면 [`RESULTS.md`](RESULTS.md)(표)와 `latest.json`(원본 수치)을 덮어씁니다.
+A run overwrites [`RESULTS.md`](RESULTS.md) and `latest.json`.
 
-## 측정 방식
+## Method
 
-- 패킹마다 상주 C++ 워커를 하나 띄우고, **같은 공동 키와 같은 암호화 DB**로 두 질의 경로를 번갈아 실행합니다.
-- 임베딩은 시드가 고정된 합성 단위벡터입니다. CKKS 연산 시간은 벡터 값과 무관하므로 얼굴 데이터가 필요 없습니다.
-- 질의는 0번 사람에 잡음을 섞은 벡터(코사인 약 0.78)라서 모든 인원수에서 한 명과 일치합니다.
-- 칸마다 여러 번 질의한 **중앙값**을 씁니다. FP64 평문 결과와 판정·점수가 일치하는지도 함께 확인합니다.
-- Core 시간 = 질의 인코딩/암호화 + 매칭 + 전 회사 부분 복호화 + Fusion + 판정. 얼굴 추출, 키 설정, 패킹 재구성은 뺍니다.
+- One persistent C++ worker per layout. Both query paths use the same joint keys and the same encrypted gallery.
+- Embeddings are seeded synthetic unit vectors. CKKS cost does not depend on the values, so no face data is needed.
+- The query is person 0 mixed with noise (cosine about 0.78), so every gallery size has one match.
+- Each cell is the median of several queries. Scores and decisions are checked against FP64.
+- Core time covers query encode/encrypt, matching, all-party partial decryption, Fusion and the decision. Face extraction, key setup and packing rebuild are excluded.
 
-## 한계
+## Limits
 
-- 단일 프로세스에서 순차 실행한 로컬 측정입니다. 네트워크 비용과 회사 간 병렬 처리는 반영되지 않습니다.
-- 워커는 `OMP_NUM_THREADS=2`로 제한됩니다.
-- **절대값은 장비 상태에 따라 크게 달라집니다.** 같은 노트북에서 패킹 없음의 1인당 시간이 약 100ms(12월 9일)에서 150~200ms(12월 10일 오후)까지 나왔습니다. 방식 간 비율을 보는 용도로 쓰고, 발표용 수치는 발표 장비에서 다시 재세요.
+- Sequential, single process, no network.
+- The worker runs with `OMP_NUM_THREADS=2`.
+- Absolute times depend on machine state. On the same laptop, layout none took about 100 ms per person on 12/9 and 150 to 200 ms on the afternoon of 12/10. Use the ratios between layouts, and re-run on the presentation machine for numbers you intend to quote.

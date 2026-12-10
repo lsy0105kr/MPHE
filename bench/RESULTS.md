@@ -1,69 +1,69 @@
-# 질의 latency 측정 결과
+# Query latency results
 
-- 측정 시각: 2026-12-10 14:00
-- 회사(키 조각 보유자) 3곳, 전원 회사 A에 등록
-- CKKS: 링 차원 16384, 깊이 3, 스케일 50비트
-- 칸마다 질의 5회의 중앙값. 공동 키 설정 시간(아래 표에 미포함): 없음 1134 ms, 가로 1081 ms, 세로 354 ms
-- 장비: 논리 CPU 22개, 워커는 OMP_NUM_THREADS=2, 단일 프로세스 순차 실행, 네트워크 없음
-- Core 시간 = 질의 인코딩/암호화 + 매칭 + 전 회사 부분 복호화 + Fusion + 판정. 얼굴 추출은 제외.
+- Date: 2026-12-10 14:00
+- Companies (key shares): 3, all people enrolled in company A
+- CKKS: ring dimension 16384, depth 3, scale 50 bits
+- Median of 5 queries per cell. Joint key setup (not included below): none 1134 ms, horizontal 1081 ms, vertical 354 ms
+- Machine: 22 logical CPUs, worker limited to OMP_NUM_THREADS=2, single process, sequential, no network
+- Core time = query encode/encrypt + matching + all-party partial decryption + Fusion + decision. Face extraction is excluded.
 
-## 1. 패킹 방식별 (평문 질의)
+## 1. Packing layouts (plaintext query)
 
-| 인원 | 없음 (1명/암호문) ms | 가로 (16명/암호문) ms | 세로 (좌표별 512개) ms | 결과 암호문 수 (없음 / 가로 / 세로) |
+| People | none ms | horizontal ms | vertical ms | Result ciphertexts (none / horizontal / vertical) |
 | ---: | ---: | ---: | ---: | --- |
 | 1 | 199.3 | 266.9 | 2996.2 | 1 / 1 / 1 |
 | 10 | 1972.7 | 240.2 | 2801.4 | 10 / 1 / 1 |
 | 100 | 15455.8 | 1913.0 | 3644.9 | 100 / 7 / 1 |
 
-## 2. 평문 질의 대 암호문 질의
+## 2. Plaintext query vs encrypted query
 
-| 패킹 | 인원 | Enc(q) × Enc(x) ms | 평문 q × Enc(x) ms | 평문 / 암호문 | 평문 FP64 µs |
+| Layout | People | Enc(q) × Enc(x) ms | plain q × Enc(x) ms | plain / cipher | FP64 µs |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 없음 (1명/암호문) | 1 | 199.0 | 199.3 | 1.00 | 1.50 |
-| 없음 (1명/암호문) | 10 | 1927.8 | 1972.7 | 1.02 | 11.92 |
-| 없음 (1명/암호문) | 100 | 13795.7 | 15455.8 | 1.12 | 88.03 |
-| 가로 (16명/암호문) | 1 | 322.1 | 266.9 | 0.83 | 1.26 |
-| 가로 (16명/암호문) | 10 | 291.5 | 240.2 | 0.82 | 7.82 |
-| 가로 (16명/암호문) | 100 | 1767.5 | 1913.0 | 1.08 | 92.07 |
+| none | 1 | 199.0 | 199.3 | 1.00 | 1.50 |
+| none | 10 | 1927.8 | 1972.7 | 1.02 | 11.92 |
+| none | 100 | 13795.7 | 15455.8 | 1.12 | 88.03 |
+| horizontal | 1 | 322.1 | 266.9 | 0.83 | 1.26 |
+| horizontal | 10 | 291.5 | 240.2 | 0.82 | 7.82 |
+| horizontal | 100 | 1767.5 | 1913.0 | 1.08 | 92.07 |
 
-## 3. 단계별 시간
+## 3. Stage timings
 
-| 패킹 | 인원 | 질의 경로 | Core ms | 1인당 ms | 질의 준비 ms | 매칭 ms | 부분 복호화 ms | Fusion ms | 패킹 재구성 ms |
+| Layout | People | Query path | Core ms | Per person ms | Query prep ms | Matching ms | Partial decrypt ms | Fusion ms | Packing rebuild ms |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 없음 (1명/암호문) | 1 | Enc(q) × Enc(x) | 199.0 | 199.0 | 10.03 | 113.5 | 58.4 | 34.9 | 0 |
-| 없음 (1명/암호문) | 1 | 평문 q × Enc(x) | 199.3 | 199.3 | 1.29 | 116.1 | 96.2 | 10.8 | 0 |
-| 없음 (1명/암호문) | 10 | Enc(q) × Enc(x) | 1927.8 | 192.8 | 17.19 | 1194.5 | 564.4 | 190.9 | 0 |
-| 없음 (1명/암호문) | 10 | 평문 q × Enc(x) | 1972.7 | 197.3 | 1.27 | 1105.3 | 592.4 | 215.6 | 0 |
-| 없음 (1명/암호문) | 100 | Enc(q) × Enc(x) | 13795.7 | 138.0 | 13.70 | 8887.9 | 3676.4 | 1324.2 | 0 |
-| 없음 (1명/암호문) | 100 | 평문 q × Enc(x) | 15455.8 | 154.6 | 1.48 | 9333.0 | 5277.3 | 1595.0 | 0 |
-| 가로 (16명/암호문) | 1 | Enc(q) × Enc(x) | 322.1 | 322.1 | 26.15 | 234.8 | 54.9 | 15.8 | 50 |
-| 가로 (16명/암호문) | 1 | 평문 q × Enc(x) | 266.9 | 266.9 | 4.06 | 200.0 | 41.4 | 16.5 | 50 |
-| 가로 (16명/암호문) | 10 | Enc(q) × Enc(x) | 291.5 | 29.1 | 12.45 | 196.1 | 55.8 | 13.1 | 13 |
-| 가로 (16명/암호문) | 10 | 평문 q × Enc(x) | 240.2 | 24.0 | 2.22 | 161.4 | 57.7 | 20.7 | 13 |
-| 가로 (16명/암호문) | 100 | Enc(q) × Enc(x) | 1767.5 | 17.7 | 10.20 | 1354.2 | 321.8 | 105.1 | 128 |
-| 가로 (16명/암호문) | 100 | 평문 q × Enc(x) | 1913.0 | 19.1 | 2.79 | 1372.5 | 393.0 | 144.7 | 128 |
-| 세로 (좌표별 512개) | 1 | 평문 q × Enc(x) | 2996.2 | 2996.2 | 0.00 | 2923.8 | 63.1 | 17.5 | 13723 |
-| 세로 (좌표별 512개) | 10 | 평문 q × Enc(x) | 2801.4 | 280.1 | 0.00 | 2716.3 | 54.5 | 19.9 | 11444 |
-| 세로 (좌표별 512개) | 100 | 평문 q × Enc(x) | 3644.9 | 36.4 | 0.00 | 3486.8 | 82.9 | 31.0 | 13310 |
+| none | 1 | Enc(q) × Enc(x) | 199.0 | 199.0 | 10.03 | 113.5 | 58.4 | 34.9 | 0 |
+| none | 1 | plain q × Enc(x) | 199.3 | 199.3 | 1.29 | 116.1 | 96.2 | 10.8 | 0 |
+| none | 10 | Enc(q) × Enc(x) | 1927.8 | 192.8 | 17.19 | 1194.5 | 564.4 | 190.9 | 0 |
+| none | 10 | plain q × Enc(x) | 1972.7 | 197.3 | 1.27 | 1105.3 | 592.4 | 215.6 | 0 |
+| none | 100 | Enc(q) × Enc(x) | 13795.7 | 138.0 | 13.70 | 8887.9 | 3676.4 | 1324.2 | 0 |
+| none | 100 | plain q × Enc(x) | 15455.8 | 154.6 | 1.48 | 9333.0 | 5277.3 | 1595.0 | 0 |
+| horizontal | 1 | Enc(q) × Enc(x) | 322.1 | 322.1 | 26.15 | 234.8 | 54.9 | 15.8 | 50 |
+| horizontal | 1 | plain q × Enc(x) | 266.9 | 266.9 | 4.06 | 200.0 | 41.4 | 16.5 | 50 |
+| horizontal | 10 | Enc(q) × Enc(x) | 291.5 | 29.1 | 12.45 | 196.1 | 55.8 | 13.1 | 13 |
+| horizontal | 10 | plain q × Enc(x) | 240.2 | 24.0 | 2.22 | 161.4 | 57.7 | 20.7 | 13 |
+| horizontal | 100 | Enc(q) × Enc(x) | 1767.5 | 17.7 | 10.20 | 1354.2 | 321.8 | 105.1 | 128 |
+| horizontal | 100 | plain q × Enc(x) | 1913.0 | 19.1 | 2.79 | 1372.5 | 393.0 | 144.7 | 128 |
+| vertical | 1 | plain q × Enc(x) | 2996.2 | 2996.2 | 0.00 | 2923.8 | 63.1 | 17.5 | 13723 |
+| vertical | 10 | plain q × Enc(x) | 2801.4 | 280.1 | 0.00 | 2716.3 | 54.5 | 19.9 | 11444 |
+| vertical | 100 | plain q × Enc(x) | 3644.9 | 36.4 | 0.00 | 3486.8 | 82.9 | 31.0 | 13310 |
 
-## 4. 정확성 확인
+## 4. Correctness check
 
-| 패킹 | 인원 | 질의 경로 | 최고 점수 | 판정 | FP64 대비 최대 오차 | FP64와 일치 |
+| Layout | People | Query path | Best score | Decision | Max abs error vs FP64 | Agrees with FP64 |
 | --- | ---: | --- | ---: | --- | ---: | --- |
-| 없음 (1명/암호문) | 1 | Enc(q) × Enc(x) | 0.779075 | 통과 | 3.09e-12 | 예 |
-| 없음 (1명/암호문) | 1 | 평문 q × Enc(x) | 0.779075 | 통과 | 1.73e-12 | 예 |
-| 없음 (1명/암호문) | 10 | Enc(q) × Enc(x) | 0.779075 | 통과 | 4.30e-12 | 예 |
-| 없음 (1명/암호문) | 10 | 평문 q × Enc(x) | 0.779075 | 통과 | 4.63e-12 | 예 |
-| 없음 (1명/암호문) | 100 | Enc(q) × Enc(x) | 0.779075 | 통과 | 1.05e-11 | 예 |
-| 없음 (1명/암호문) | 100 | 평문 q × Enc(x) | 0.779075 | 통과 | 6.72e-12 | 예 |
-| 가로 (16명/암호문) | 1 | Enc(q) × Enc(x) | 0.779075 | 통과 | 2.34e-11 | 예 |
-| 가로 (16명/암호문) | 1 | 평문 q × Enc(x) | 0.779075 | 통과 | 1.51e-11 | 예 |
-| 가로 (16명/암호문) | 10 | Enc(q) × Enc(x) | 0.779075 | 통과 | 1.78e-11 | 예 |
-| 가로 (16명/암호문) | 10 | 평문 q × Enc(x) | 0.779075 | 통과 | 2.11e-11 | 예 |
-| 가로 (16명/암호문) | 100 | Enc(q) × Enc(x) | 0.779075 | 통과 | 2.50e-11 | 예 |
-| 가로 (16명/암호문) | 100 | 평문 q × Enc(x) | 0.779075 | 통과 | 2.29e-11 | 예 |
-| 세로 (좌표별 512개) | 1 | 평문 q × Enc(x) | 0.779075 | 통과 | 8.72e-12 | 예 |
-| 세로 (좌표별 512개) | 10 | 평문 q × Enc(x) | 0.779075 | 통과 | 1.77e-11 | 예 |
-| 세로 (좌표별 512개) | 100 | 평문 q × Enc(x) | 0.779075 | 통과 | 1.71e-11 | 예 |
+| none | 1 | Enc(q) × Enc(x) | 0.779075 | PASS | 3.09e-12 | yes |
+| none | 1 | plain q × Enc(x) | 0.779075 | PASS | 1.73e-12 | yes |
+| none | 10 | Enc(q) × Enc(x) | 0.779075 | PASS | 4.30e-12 | yes |
+| none | 10 | plain q × Enc(x) | 0.779075 | PASS | 4.63e-12 | yes |
+| none | 100 | Enc(q) × Enc(x) | 0.779075 | PASS | 1.05e-11 | yes |
+| none | 100 | plain q × Enc(x) | 0.779075 | PASS | 6.72e-12 | yes |
+| horizontal | 1 | Enc(q) × Enc(x) | 0.779075 | PASS | 2.34e-11 | yes |
+| horizontal | 1 | plain q × Enc(x) | 0.779075 | PASS | 1.51e-11 | yes |
+| horizontal | 10 | Enc(q) × Enc(x) | 0.779075 | PASS | 1.78e-11 | yes |
+| horizontal | 10 | plain q × Enc(x) | 0.779075 | PASS | 2.11e-11 | yes |
+| horizontal | 100 | Enc(q) × Enc(x) | 0.779075 | PASS | 2.50e-11 | yes |
+| horizontal | 100 | plain q × Enc(x) | 0.779075 | PASS | 2.29e-11 | yes |
+| vertical | 1 | plain q × Enc(x) | 0.779075 | PASS | 8.72e-12 | yes |
+| vertical | 10 | plain q × Enc(x) | 0.779075 | PASS | 1.77e-11 | yes |
+| vertical | 100 | plain q × Enc(x) | 0.779075 | PASS | 1.71e-11 | yes |
 
-질의 준비는 암호문 질의에서 인코딩+암호화, 평문 질의에서 인코딩입니다. 패킹 재구성은 등록이 바뀐 뒤 첫 질의 때 드는 암호화 비용이며 core 시간에 넣지 않습니다. 세로 패킹은 평문 질의만 지원합니다. 로컬 단일 실행의 중앙값이며 처리량 통계가 아닙니다.
+Query prep is encode + encrypt for the encrypted query and encode only for the plaintext query. Packing rebuild is the encryption cost paid at the first query after a gallery change and is not part of the core time. The vertical layout supports the plaintext query only. These are local single-run medians, not throughput statistics.
