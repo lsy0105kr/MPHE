@@ -56,9 +56,9 @@ Company membership is fixed for a server run. Employee changes and policy update
 
 In **Research observer**, matching a frame runs both reference paths on the same normalized embedding, gallery and threshold. The **Speed comparison** table shows each core time, decision, and the sum of core time plus shared face extraction.
 
-Enable **Precision debug** before Match frame, then open **Research diagnostics → CKKS precision · MSB → LSB**. The conceptual bar overlays an official estimated low-order slot-error range on a scaled unit-message reference. Runtime Q, level, RNS count, scale and NoiseScaleDeg are measured; REAL Fusion GetLogError/GetLogPrecision supply the estimator. Internal multiply/rescale checkpoints and modulus headroom are **Unavailable**, not guessed. Output FP64 discrepancy remains a separate metric.
+Precision diagnostics run on every Match frame (no option to enable). Open **Research diagnostics → CKKS precision · MSB → LSB**. The conceptual bar overlays an official estimated low-order slot-error range on a scaled unit-message reference. Runtime Q, level, RNS count, scale and NoiseScaleDeg are measured; REAL Fusion GetLogError/GetLogPrecision supply the estimator. Internal multiply/rescale checkpoints and modulus headroom are **Unavailable**, not guessed. Output FP64 discrepancy remains a separate metric.
 
-This is not c0/c1 bit storage, a maximum error bound or a decryption noise budget. Diagnostic input decryption is optional and timed separately. [Source verification, units, normalization and limitations](docs/ckks-precision.md).
+This is not c0/c1 bit storage, a maximum error bound or a decryption noise budget. Diagnostic decryptions are timed separately from the core timers. [Source verification, units, normalization and limitations](docs/ckks-precision.md).
 
 ![Observer precision diagnostics from a real synthetic run](docs/images/ckks-precision.png)
 

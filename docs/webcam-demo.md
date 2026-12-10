@@ -104,7 +104,7 @@ In **Research observer** view, the speed table compares the same frame, template
 
 ### Precision diagnostics
 
-The earlier FP64-score zoom and ring-occupancy graphics have been replaced. Enable **Precision debug** and match again. Input/final checkpoint cards show measured Q bit length, runtime effective scale and estimated REAL Fusion precision. A conceptual MSB→LSB blue scaled-message bar has a translucent red low-order slot-equivalent error overlay. Intermediate multiplication/rescale states and modulus headroom are Unavailable. The standard-deviation estimate is not a maximum, coefficient-noise norm, correctness proof or decision guarantee.
+The earlier FP64-score zoom and ring-occupancy graphics have been replaced. Diagnostics now run on every match. Input/final checkpoint cards show measured Q bit length, runtime effective scale and estimated REAL Fusion precision. A conceptual MSB→LSB blue scaled-message bar has a translucent red low-order slot-equivalent error overlay. Intermediate multiplication/rescale states and modulus headroom are Unavailable. The standard-deviation estimate is not a maximum, coefficient-noise norm, correctness proof or decision guarantee.
 
 Read the [source-verified definitions and optional cost boundaries](ckks-precision.md). FP64 discrepancy remains separate. Extra diagnostics are outside all core comparison timers, but inside total server wall time.
 

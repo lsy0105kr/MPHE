@@ -25,7 +25,7 @@
  const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
  function render(){
   const m=precisionModel(state,latest,selected,stage),box=get('ckksPrecision');
-  if(!m.valid){box.replaceChildren(el('p','Match a frame. Enable Precision debug for optional estimation.'));get('ckksScore').replaceChildren(el('option','No score'));return;}
+  if(!m.valid){box.replaceChildren(el('p','Match a frame to see the precision estimate.'));get('ckksScore').replaceChildren(el('option','No score'));return;}
   const select=get('ckksScore');select.replaceChildren(...m.scores.map(s=>{const o=el('option',s.company+' / '+(state.enrollments.find(e=>e.id===s.template)?.person||s.template));o.value=s.template;return o;}));
   selected=m.score?.template||'';select.value=selected;
   const chooser=el('select');for(const [key,label]of [['input','After input encryption'],['middle','Multiply / rescale — not observed'],['final','After EvalInnerProduct / Fusion']]){const o=el('option',label);o.value=key;chooser.append(o);}chooser.value=stage;chooser.onchange=e=>{stage=e.target.value;render();};
@@ -47,7 +47,6 @@
    const labels=el('div',undefined,'overlap-axis');labels.append(el('span','2^'+m.scale.toFixed(1)),el('span','2^0'));
    box.append(axis,bar,labels,el('small',m.precision===null?'Blue: scaled message reference. Low-order error range unavailable; no estimate fabricated.':'Blue: scaled message reference. Red overlay: estimated low-order slot-equivalent influence (~'+m.low.toFixed(1)+' bits), not a maximum error bound.'));
   }
-  if(!m.enabled)box.append(el('p','Estimation off. Enable Precision debug and match again; extra N-of-N input decryption is timed separately.'));
   if(stage==='middle')box.append(el('p','Unavailable: the internal multiplication/rescale/sum path is not instrumented. No intermediate error growth is simulated.'));
   box.append(el('small','Stage-specific scale axis: bar widths across stages are not on a fixed common bit axis. No monotonic noise-growth animation.'));
   const more=el('details');more.append(el('summary','Runtime details & observed output error'));box.append(more);

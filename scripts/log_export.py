@@ -145,7 +145,7 @@ def render(state, gallery, events, queries, last):
                         f"×{s['max_abs_error'] / first:.2f}" if first else '—', s['level'], s['scale_bits'],
                         s['compared_slots']] for s in stages])
     else:
-        out += ['(Precision debug를 켜고 질의하면 기록됩니다)', '']
+        out += ['(이 질의에는 진단 기록이 없습니다)', '']
 
     diagnostics = report.get('precision_diagnostics')
     out += ['### 5.7 공식 정밀도 추정', '']
@@ -155,5 +155,5 @@ def render(state, gallery, events, queries, last):
                       [[label, d['estimate'].get('kind'), d['estimate'].get('log_error'),
                         d['estimate'].get('precision_bits'), d['estimate'].get('slot_stddev_estimate')] for label, d in rows])
     else:
-        out += ['(Precision debug를 켜고 질의하면 기록됩니다)', '']
+        out += ['(이 질의에는 진단 기록이 없습니다)', '']
     return '\n'.join(out)

@@ -154,6 +154,11 @@ class Demo:
             except ValueError:
                 self._embedding_cache[key] = None
             self._cache_dirty = True
+            done = len(self._embedding_cache)
+            if done % 50 == 0:
+                # Long bulk enrollments: show progress in the terminal and keep finished work if interrupted.
+                print(f'[dataset] face embeddings cached: {done}', flush=True)
+                cache_file.write_text(json.dumps(self._embedding_cache))
         return self._embedding_cache[key]
 
     def dataset_status(self):
@@ -180,6 +185,7 @@ class Demo:
         if dataset == 'lfw':
             counts = counts if isinstance(counts, dict) else {}
             wanted = {c: counts.get(c, 0) for c in self.companies}
+            print(f'[dataset] LFW enrollment requested: {wanted} (about 0.2 s per new face)', flush=True)
             if any(type(n) is not int or n < 0 for n in wanted.values()) or not sum(wanted.values()):
                 raise ValueError('Give a non-negative number of people per company (at least one in total)')
             if len(self.all_gallery)+sum(wanted.values()) > MAX_PEOPLE:
@@ -431,8 +437,8 @@ class Demo:
                 raise ValueError('query_mode must be "cipher" or "plain"')
             if self.packing == 'vertical':
                 query_mode = 'plain'
-            report = worker.call('query', query=query, trace=True, query_mode=query_mode,
-                                 precision_debug=body.get('precision_debug') is True)
+            # Diagnostics always run; they are timed separately and never enter the core timers or the Gate object.
+            report = worker.call('query', query=query, trace=True, query_mode=query_mode, precision_debug=True)
         except WorkerError as exc:
             self.worker_error = str(exc)
             self.close()

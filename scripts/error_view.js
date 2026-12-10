@@ -26,7 +26,7 @@
   root.MPHEError={update(latest){
     const box=get('errorStages');if(!box)return;
     const m=errorModel(latest);
-    if(!m.valid){box.replaceChildren(el('p',m.reason?'측정 실패: '+m.reason:'Precision debug를 켜고 Match frame을 누르면 단계별 오차를 측정합니다.'));return;}
+    if(!m.valid){box.replaceChildren(el('p',m.reason?'측정 실패: '+m.reason:'Match frame을 누르면 단계별 오차를 측정합니다.'));return;}
     const nodes=[el('p','대상: '+m.description)];
     const summary=m.totalGrowth===null?'':'첫 단계 대비 마지막 단계 오차 ×'+m.totalGrowth.toFixed(1)+' · 최종 오차 '+sci(m.finalError)+
       (m.marginRatio===null?'':' · 판정 여유 |점수−τ| = '+sci(m.margin)+' 는 최종 오차의 약 '+m.marginRatio.toExponential(1)+'배');
