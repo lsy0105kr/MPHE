@@ -353,29 +353,6 @@ class Demo:
         self.event('등록 삭제', f"{row['company']}: {row['person']}")
         return dict(state=self.state())
 
-    def import_session(self, session):
-        session = session.resolve()
-        if not session.is_relative_to(self.directory.resolve()):
-            raise ValueError('Import a session under local/webcam')
-        snapshots = sorted(session.glob('query-*/input.embeddings.json'), key=lambda p: p.stat().st_mtime)
-        if not snapshots:
-            raise ValueError('No saved query snapshot; previous labels cannot be recovered')
-        data = json.loads(snapshots[-1].read_text())
-        if any(data.get(k) != self.model_info[k] for k in ('model', 'model_sha256')):
-            raise ValueError('Import model differs from current model')
-        count = 0
-        for row in data['enrollments']:
-            if row['company'] not in self.companies:
-                raise ValueError('Import company is outside current party count')
-            if any(r['company'] == row['company'] and r['person'] == row['person'] for r in self.all_gallery):
-                continue
-            image = (session/row['id']/'capture.jpg').resolve()
-            if not image.is_relative_to(session) or not image.is_file():
-                raise ValueError('Missing original session enrollment image')
-            self.commit_enrollment(row, image.read_bytes())
-            count += 1
-        return count
-
     def capture(self, body):
         request_started = time.perf_counter()
         self.ensure_worker(reject_reset=True)
@@ -561,7 +538,6 @@ def main():
     parser.add_argument('--parties', type=int, default=3)
     parser.add_argument('--threshold', type=float, default=0.5)
     parser.add_argument('--data-dir', type=Path, default=ROOT/'local/enrollments')
-    parser.add_argument('--import-session', type=Path, help='Import last saved gallery from an old webcam session')
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--query-mode', choices=('cipher', 'plain'), default='plain',
                         help='Default query path: plain = Gate plaintext q x Enc(x); cipher = Enc(q) x Enc(x)')
@@ -580,8 +556,6 @@ def main():
         parser.error('Build the C++ binary and prepare the local model first')
     os.umask(0o077)
     demo = Demo(args)
-    if args.import_session:
-        print(f'Imported {demo.import_session(args.import_session)} existing enrollments', flush=True)
     demo.ensure_worker()
     server = HTTPServer(('127.0.0.1', args.port), handler_for(demo))
     print(f'Open http://localhost:{args.port} in Windows Chrome/Edge', flush=True)

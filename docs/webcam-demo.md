@@ -91,7 +91,7 @@ Raw measurements are in ignored `local/webcam/worker-protocol-verification.resul
 
 N-of-N only; no bootstrapping, full-secret reconstruction, company membership rekeying, private one-bit comparison, distributed execution or calculation proof. CKKS depth 3, 50-bit scaling, 512 slots, and template-per-ciphertext layout remain unchanged. Enrollment deletion affects future search; previous local experiment logs are retained. Concurrent servers modifying the same registry are unsupported.
 
-Earlier detailed timing and protocol notes are retained in [previous guide](webcam-demo-before-ui-refresh.md), [initial demo](webcam-demo-before-worker.md), and [ArcFace benchmark](arcface-benchmark.md). Earlier expected-label controls and 2/3/4-only restrictions describe those earlier versions.
+Earlier detailed timing and protocol notes are retained in [ArcFace benchmark](arcface-benchmark.md).
 
 
 ## Launcher and CKKS view

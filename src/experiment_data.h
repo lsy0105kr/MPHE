@@ -11,7 +11,6 @@
 namespace mphe {
 
 constexpr std::uint32_t kSlots = 512;
-constexpr std::size_t kTemplatesPerCompany = 16;
 constexpr double kThreshold = 0.7;
 constexpr double kMaxError = 1e-4;
 
@@ -25,11 +24,6 @@ inline std::string CompanyName(std::size_t index) {
 }
 
 using Embedding = std::vector<double>;
-
-struct Template {
-    std::string name;
-    Embedding values;
-};
 
 struct Query {
     std::string name;

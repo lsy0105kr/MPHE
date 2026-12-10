@@ -61,7 +61,7 @@ const context = vm.createContext({
   await refresh();
   assert.equal(nodes.get('result').textContent,'');
   assert.match(nodes.get('status').textContent,/재초기화/);
-  assert.match(nodes.get('workerStatus').textContent,/Key init 100.00 ms/);
+  assert.match(nodes.get('workerStatus').textContent,/키 생성 100.00 ms/);
   const report={worker:{...worker},passed:true,query:{id:'q-new',registered_label:true,fp64_allow:true,ckks_allow:true,fp64_best:0.8,ckks_best:0.8,max_abs_error:1e-12},query_encrypt_ms:1,match_ms:2,partial_decrypt_ms:3,fusion_ms:4,fp64_ms:0.01,worker_query_total_ms:11};
   captureReply={gate:{query_id:'q-new',worker_id:'worker-2',allow:true,best_score:0.8,threshold:0.5},report,extraction_ms:25,worker_roundtrip_ms:12,server_total_ms:40,result_file:'local/test'};
   await vm.runInContext("capture('query')",context);
@@ -72,10 +72,10 @@ const context = vm.createContext({
   await nodes.get('applyThreshold').onclick();
   assert.equal(requests.at(-1).url,'/threshold');
   assert.equal(JSON.parse(requests.at(-1).options.body).threshold,0.9);
-  assert.match(nodes.get('status').textContent,/Threshold updated/);
+  assert.match(nodes.get('status').textContent,/임계값을 바꿨습니다/);
   assert.equal(nodes.get('result').textContent,'');
   await vm.runInContext("capture('query')",context);
-  assert.match(nodes.get('result').textContent,/Partial decrypt 3.00 ms/);
+  assert.match(nodes.get('result').textContent,/부분 복호화 3.00 ms/);
   assert.match(nodes.get('result').textContent,/Fusion 4.00 ms/);
   captureReply={...captureReply,report:{...report,worker:{...worker,worker_id:'stale-worker'}}};
   await vm.runInContext("capture('query')",context);

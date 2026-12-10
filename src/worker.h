@@ -588,7 +588,7 @@ public:
             for(std::size_t i=0;i<matches.size();++i)
                 final.push_back({{"template",unit_labels[i]},{"metadata",CipherInfo(matches[i])},{"estimate",PrecisionEstimate(fused_plaintexts[i],matches[i])}});
             precision_debug_report={{"input",{{"metadata",encrypted_query?CipherInfo(encrypted_query):Json(nullptr)},{"estimate",input_estimate}}},
-                {"final",final},{"intermediate",{{"kind","Unavailable"},{"reason","Official estimator is read only at input and output; see error_stages for measured per-stage error"}}},
+                {"final",final},
                 {"modulus_headroom",{{"kind","Unavailable"},{"reason","No coefficient-norm/correctness bound measured"}}}};
             if (!gallery.empty()) {
                 try { error_stages = ErrorStages(values, plain_query, encrypted_query, plain_query_slots, best_id); }

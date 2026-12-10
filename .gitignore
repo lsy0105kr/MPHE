@@ -27,4 +27,4 @@ keys/
 
 # Reviewed README figures only (synthetic data / empty registry).
 !docs/images/demo-overview.png
-!docs/images/ckks-diagnostics.png
+!docs/images/ckks-precision.png

@@ -1,6 +1,6 @@
 /* Protocol role explorer. Role filters illustrate ownership, not authorization. */
 (function(root) {
-  const STEPS = ['Key setup','Enrollment','Query','Inner product','Partial decrypt','Fusion'];
+  const STEPS = ['키 설정','등록','질의','내적','부분 복호화','Fusion'];
   const short = value => value ? String(value) : '아직 생성되지 않음';
   function model(state, previews, latest, role='observer', step=5, mode='protocol') {
     const companies = state?.companies || [];
@@ -18,25 +18,25 @@
       const templates = visible && consistent ? preview.enrollments.map(r=>({
         id:r.id,label:r.person,image:r.image_url,vector:plain(r.values_preview),ciphertext:r.ciphertext_fingerprint,sample:r.ciphertext_sample
       })) : [];
-      const lines = ['Local: x_'+company+' · s_'+company, 'Enrolled: '+own.length];
-      if (!visible) lines.push('Private data hidden');
+      const lines = ['보유: x_'+company+' · s_'+company, '등록: '+own.length+'명'];
+      if (!visible) lines.push('비공개 데이터 숨김');
       if (step >= 1) for (const r of own.slice(0,8)) lines.push('→ Gate: Enc(x) · '+r.person+' · 지문 '+short(worker.ciphertext_fingerprints?.[r.id]));
       if (step >= 4) {
-        lines.push('← Gate: encrypted scores ('+(trace?.score_ciphertexts.length ?? 0)+' items)');
+        lines.push('← Gate: 점수 암호문 '+(trace?.score_ciphertexts.length ?? 0)+'개');
         if (visible && trace) {
           for (const ct of trace.score_ciphertexts.slice(0,8)) lines.push('수신 C_score['+ct.template+'] = 지문 '+ct.fingerprint);
           const part = trace.partial_decryptions.find(p=>p.party === company);
           lines.push('연산: '+(part?.api || (company === 'A' ? 'MultipartyDecryptLead' : 'MultipartyDecryptMain')));
           for (const item of (part?.items || []).slice(0,8)) lines.push('송신 → Gate: D_'+company+'['+item.template+'] = 지문 '+item.fingerprint);
-        } else lines.push(trace ? '해당 회사의 관점에서 조각 지문 확인 가능' : 'Run a query to inspect shares');
+        } else lines.push(trace ? '해당 회사의 관점에서 조각 지문 확인 가능' : '질의를 실행하면 조각을 볼 수 있습니다');
 
       }
-      return {id:company,title:'Company '+company,active:step === 0 || step === 1 || step === 4,
+      return {id:company,title:'회사 '+company,active:step === 0 || step === 1 || step === 4,
         visible,templates,lines};
     });
     const gateVisible = role === 'observer' || role === 'Gate';
     const gate = {id:'Gate',title:'Gate',active:[2,3,5].includes(step),visible:gateVisible,templates:[],lines:[
-      'PK: '+short(worker.public_key_fingerprint), 'Encrypted templates: '+rows.length]};
+      '공개키: '+short(worker.public_key_fingerprint), '암호화된 템플릿: '+rows.length+'명']};
     if (step >= 2) {
 
       gate.lines.push(gateVisible ? 'q[0:8] = '+plain(data?.query_preview) : '질의 평문은 이 회사 관점에서 표시하지 않음');
@@ -85,7 +85,7 @@
       ['직원 사진·임베딩 미리보기','관찰자용 웹 인터페이스','역할 선택은 인증·접근 제어가 아님']
     ];
     return {cards:[...cards,gate],messages,matrix,valid:!!data,queryId:report?.query.id,
-      role,step,mode,caption:mode === 'protocol' ? 'Protocol roles' : 'Actual local processes (no isolation)'};
+      role,step,mode,caption:mode === 'protocol' ? '프로토콜 역할' : '실제 로컬 프로세스 (격리 없음)'};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = {model,STEPS};
   if (!root.document) return;
@@ -102,7 +102,7 @@
     root.MPHECKKS?.update(state,view.valid?latest:null);
     root.MPHEError?.update(view.valid?latest:null);
     get('protocolCaption').textContent=view.caption;
-    get('protocolEvidence').textContent=view.valid ? 'Query '+view.queryId+' · recorded trace' : 'Run a query for a recorded trace';
+    get('protocolEvidence').textContent=view.valid ? '질의 '+view.queryId+' · 기록된 trace' : '질의를 실행하면 trace가 기록됩니다';
     get('protocolStage').textContent=(step+1)+'/6 · '+STEPS[step];
     get('protocolPrev').disabled=step===0;get('protocolNext').disabled=step===5;
     get('protocolSteps').replaceChildren(...STEPS.map((label,i)=>{
@@ -110,7 +110,7 @@
       button.setAttribute('aria-pressed',String(i===step));button.onclick=()=>{step=i;render();};return button;
     }));
     get('protocolRoles').replaceChildren(...['observer','Gate',...state.companies].map(id=>{
-      const option=make('option',id==='observer'?'Research observer':id==='Gate'?'Gate':'Company '+id);
+      const option=make('option',id==='observer'?'연구 관찰자':id==='Gate'?'Gate':'회사 '+id);
       option.value=id;return option;
     }));
     get('protocolRoles').value=role;
@@ -121,23 +121,23 @@
       if(card.templates.length>12) lane.append(make('small','미리보기는 처음 12명만 표시 (전체 '+card.templates.length+'명)'));
       for(const template of card.templates.slice(0,12)) {
         const box=make('div',undefined,'template-preview'),img=make('img');img.src=template.image;img.alt=template.label;img.width=64;img.height=64;
-        const detail=make('details'),summary=make('summary','Plain / Cipher');
-        detail.append(summary,make('pre','x[0:8] = '+template.vector),make('pre','Enc(x) residues: '+(template.sample?.residues.join(', ') || 'pending')),make('small','ID '+template.ciphertext));
+        const detail=make('details'),summary=make('summary','평문 / 암호문');
+        detail.append(summary,make('pre','x[0:8] = '+template.vector),make('pre','Enc(x) 잔여값: '+(template.sample?.residues.join(', ') || '대기 중')),make('small','ID '+template.ciphertext));
         box.append(img,make('strong',template.label),detail);lane.append(box);
       }
       const summaryLines=card.lines.slice(0,2), extra=card.lines.slice(2);
       lane.append(make('pre',summaryLines.join('\n')));
       if(card.id==='Gate') {
         const decision=latest?.gate;
-        lane.append(make('strong',view.valid && decision ? (decision.allow?'PASS':'DENY')+' · score '+decision.best_score.toFixed(6)+' / τ '+decision.threshold : 'Awaiting query','gate-decision'));
+        lane.append(make('strong',view.valid && decision ? (decision.allow?'통과':'거부')+' · 점수 '+decision.best_score.toFixed(6)+' / τ '+decision.threshold : '질의 대기','gate-decision'));
       }
-      if(extra.length) {const detail=make('details');detail.append(make('summary','Data & messages'),make('pre',extra.join('\n')));lane.append(detail);}
+      if(extra.length) {const detail=make('details');detail.append(make('summary','데이터와 메시지'),make('pre',extra.join('\n')));lane.append(detail);}
       return lane;
     }
     get('protocolLanes').replaceChildren(...view.cards.filter(c=>c.id!=='Gate').map(cardNode));
     get('protocolGate').replaceChildren(cardNode(view.cards.at(-1)));
     const sample=latest?.report?.trace?.query_sample;
-    get('researchQuery').textContent=view.valid ? 'Plain q[0:8] = '+latest.query_preview.map(x=>Number(x).toFixed(6)).join(', ')+'\nEnc(q), c0/limb0: '+(latest?.report?.trace?.query_mode==='plain'?'none (plaintext query path)':(sample?.residues.join(', ')||'pending'))+'\nObserver validation: '+(latest.report.passed?'PASS':'DIFFERENCE')+' · max |error| '+latest.report.query.max_abs_error.toExponential(3)+'\nResidues are not decoded CKKS slots.' : 'Run a query.';
+    get('researchQuery').textContent=view.valid ? '평문 q[0:8] = '+latest.query_preview.map(x=>Number(x).toFixed(6)).join(', ')+'\nEnc(q), c0/limb0: '+(latest?.report?.trace?.query_mode==='plain'?'없음 (평문 질의)':(sample?.residues.join(', ')||'대기 중'))+'\n관찰자 검증: '+(latest.report.passed?'일치':'차이 있음')+' · 최대 |오차| '+latest.report.query.max_abs_error.toExponential(3)+'\n잔여값은 복호화된 CKKS 슬롯이 아닙니다.' : '질의를 실행하세요.';
     get('researchScores').replaceChildren(...(view.valid?latest.report.query.scores:[]).map(score=>{
       const tr=make('tr'), sample=latest.report.trace.score_ciphertexts.find(c=>c.template===score.template||c.template===score.unit)?.sample;
       tr.append(...[score.company+' / '+(state.enrollments.find(e=>e.id===score.template)?.person || score.template),

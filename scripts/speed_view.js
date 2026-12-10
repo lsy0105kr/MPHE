@@ -22,11 +22,11 @@
   const ms=value=>value===null?'—':value<0.1?(value*1000).toFixed(3)+' µs':value.toFixed(3)+' ms';
   root.MPHESpeed={update(state,latest){
     const m=comparisonModel(state,latest),body=get('speedRows');
-    if(!m){body.replaceChildren();get('speedSummary').textContent='Match a frame to measure both paths on the same input.';get('speedCommon').textContent='';get('speedBreakdown').textContent='';return;}
-    const row=(label,core,withFace,allow)=>{const tr=doc.createElement('tr');tr.append(...[label,ms(core),ms(withFace),allow?'PASS':'DENY'].map(v=>el('td',v)));return tr;};
-    body.replaceChildren(row('Plain FP64',m.plain,m.plainWithFace,m.plainAllow),row(m.queryMode==='plain'?'N-of-N CKKS · plain q × Enc(x)':'N-of-N CKKS · Enc(q) × Enc(x)',m.encrypted,m.ckksWithFace,m.ckksAllow));
-    get('speedSummary').textContent=m.parties+' companies · '+m.templates+(m.templates===1?' template · ':' templates · ')+(m.ratio===null?'FP64 below timer resolution':'CKKS / FP64 core time ×'+m.ratio.toLocaleString(undefined,{maximumFractionDigits:1}))+' · decisions '+(m.agree?'agree':'DIFFER');
-    get('speedCommon').textContent=m.common===null?'Face extraction was not included in this measurement.':'Shared face extraction: '+ms(m.common)+'. Face + core is a sum, not a separately measured end-to-end request.';
-    get('speedBreakdown').textContent='CKKS: '+(m.queryMode==='plain'?'query encoding ':'query encryption ')+ms(m.components.query_encrypt_ms)+' · matching '+ms(m.components.match_ms)+' · partial decrypt '+ms(m.components.partial_decrypt_ms)+' · Fusion '+ms(m.components.fusion_ms)+'. Query '+m.queryId;
+    if(!m){body.replaceChildren();get('speedSummary').textContent='매칭하면 같은 입력으로 두 경로를 측정합니다.';get('speedCommon').textContent='';get('speedBreakdown').textContent='';return;}
+    const row=(label,core,withFace,allow)=>{const tr=doc.createElement('tr');tr.append(...[label,ms(core),ms(withFace),allow?'통과':'거부'].map(v=>el('td',v)));return tr;};
+    body.replaceChildren(row('평문 FP64',m.plain,m.plainWithFace,m.plainAllow),row(m.queryMode==='plain'?'N-of-N CKKS · 평문 q × Enc(x)':'N-of-N CKKS · Enc(q) × Enc(x)',m.encrypted,m.ckksWithFace,m.ckksAllow));
+    get('speedSummary').textContent='회사 '+m.parties+'곳 · '+m.templates+'명 · '+(m.ratio===null?'FP64가 타이머 해상도보다 빠름':'CKKS / FP64 core 시간 ×'+m.ratio.toLocaleString(undefined,{maximumFractionDigits:1}))+' · 판정 '+(m.agree?'일치':'불일치');
+    get('speedCommon').textContent=m.common===null?'이 측정에는 얼굴 추출이 포함되지 않았습니다.':'공통 얼굴 추출: '+ms(m.common)+'. "얼굴 추출 + core"는 합산값이며 따로 잰 전체 요청 시간이 아닙니다.';
+    get('speedBreakdown').textContent='CKKS: '+(m.queryMode==='plain'?'질의 인코딩 ':'질의 암호화 ')+ms(m.components.query_encrypt_ms)+' · 매칭 '+ms(m.components.match_ms)+' · 부분 복호화 '+ms(m.components.partial_decrypt_ms)+' · Fusion '+ms(m.components.fusion_ms)+'. 질의 '+m.queryId;
   }};
 })(typeof window!=='undefined'?window:globalThis);

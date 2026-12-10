@@ -25,35 +25,34 @@
  const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
  function render(){
   const m=precisionModel(state,latest,selected,stage),box=get('ckksPrecision');
-  if(!m.valid){box.replaceChildren(el('p','Match a frame to see the precision estimate.'));get('ckksScore').replaceChildren(el('option','No score'));return;}
+  if(!m.valid){box.replaceChildren(el('p','매칭하면 정밀도 추정이 표시됩니다.'));get('ckksScore').replaceChildren(el('option','점수 없음'));return;}
   const select=get('ckksScore');select.replaceChildren(...m.scores.map(s=>{const o=el('option',s.company+' / '+(state.enrollments.find(e=>e.id===s.template)?.person||s.template));o.value=s.template;return o;}));
   selected=m.score?.template||'';select.value=selected;
-  const chooser=el('select');for(const [key,label]of [['input','After input encryption'],['middle','Multiply / rescale — not observed'],['final','After EvalInnerProduct / Fusion']]){const o=el('option',label);o.value=key;chooser.append(o);}chooser.value=stage;chooser.onchange=e=>{stage=e.target.value;render();};
-  const header=el('label','Stage ');header.append(chooser);
+  const chooser=el('select');for(const [key,label]of [['input','질의 암호화 직후'],['final','연산·Fusion 이후']]){const o=el('option',label);o.value=key;chooser.append(o);}chooser.value=stage;chooser.onchange=e=>{stage=e.target.value;render();};
+  const header=el('label','지점 ');header.append(chooser);
   const values=el('div',undefined,'precision-metrics');
   for(const [name,value,kind]of [
-   ['Remaining Q bits',m.metadata?.remaining_modulus_bits,'Measured'],
-   ['Effective scale',m.scale===null?null:'2^'+m.scale.toFixed(2),'Measured'],
-   ['Precision (absolute)',m.precision===null?null:m.precision.toFixed(1)+' bits','Estimated'],
-   ['Modulus headroom',null,'Unavailable']]){
-    const card=el('div',undefined,'ckks-block');card.append(el('small',name),el('strong',value??'미측정'),el('small',value==null?'Unavailable':kind));values.append(card);
+   ['남은 Q 비트',m.metadata?.remaining_modulus_bits,'실측'],
+   ['유효 스케일',m.scale===null?null:'2^'+m.scale.toFixed(2),'실측'],
+   ['정밀도 (절대)',m.precision===null?null:m.precision.toFixed(1)+' 비트','추정'],
+   ['모듈러스 여유',null,'미측정']]){
+    const card=el('div',undefined,'ckks-block');card.append(el('small',name),el('strong',value??'미측정'),el('small',value==null?'미측정':kind));values.append(card);
   }
   box.replaceChildren(header,values);
   if(m.scale!==null){
-   const axis=el('div','MSB · scaled-slot unit reference Δ×1 → LSB','precision-axis');
-   const bar=el('div',undefined,'precision-bar');bar.setAttribute('role','img');bar.setAttribute('aria-label','Conceptual scaled-slot precision; scale '+m.scale+' bits; '+(m.precision===null?'error influence unavailable':'estimated precision '+m.precision+' bits'));
+   const axis=el('div','MSB · 스케일된 슬롯 단위 기준 Δ×1 → LSB','precision-axis');
+   const bar=el('div',undefined,'precision-bar');bar.setAttribute('role','img');bar.setAttribute('aria-label','스케일 '+m.scale+' 비트, '+(m.precision===null?'오차 영향 추정 없음':'추정 정밀도 '+m.precision+' 비트'));
    const signal=el('div',undefined,'precision-message');bar.append(signal);
    if(m.redFraction!==null){const noise=el('div',undefined,'precision-error');noise.style.width=100*m.redFraction+'%';bar.append(noise);}
    const labels=el('div',undefined,'overlap-axis');labels.append(el('span','2^'+m.scale.toFixed(1)),el('span','2^0'));
-   box.append(axis,bar,labels,el('small',m.precision===null?'Blue: scaled message reference. Low-order error range unavailable; no estimate fabricated.':'Blue: scaled message reference. Red overlay: estimated low-order slot-equivalent influence (~'+m.low.toFixed(1)+' bits), not a maximum error bound.'));
+   box.append(axis,bar,labels,el('small',m.precision===null?'파란색: 스케일된 메시지 기준. 하위 오차 범위는 추정치가 없어 표시하지 않습니다.':'파란색: 스케일된 메시지 기준. 빨간색: 추정된 하위 비트 영향 (약 '+m.low.toFixed(1)+' 비트). 최대 오차 한계가 아닙니다.'));
   }
-  if(stage==='middle')box.append(el('p','Unavailable: the internal multiplication/rescale/sum path is not instrumented. No intermediate error growth is simulated.'));
-  box.append(el('small','Stage-specific scale axis: bar widths across stages are not on a fixed common bit axis. No monotonic noise-growth animation.'));
-  const more=el('details');more.append(el('summary','Runtime details & observed output error'));box.append(more);
-  if(m.metadata)more.append(el('p','Level '+m.metadata.level+' · RNS limbs '+m.metadata.rns_towers+' · NoiseScaleDeg '+m.metadata.noise_scale_deg+' · '+m.metadata.scaling_technique));
-  if(m.estimate)more.append(el('p','Official log₂ error estimate '+m.estimate.log_error+' (decoder 2^p-normalized frame); derived slot σ ≈ '+m.estimate.slot_stddev_estimate.toExponential(3)+' · Estimated'));
-  if(m.score)more.append(el('p','Observed output error |CKKS−FP64| = '+m.observedError.toExponential(3)+' (separate measurement). Best-score margin to threshold: '+m.margin?.toExponential(3)+'; not a decision guarantee.'));
-  if(m.enabled)box.append(el('small','Extra precision diagnostics: '+m.diagnosticMs.toFixed(2)+' ms, excluded from existing core timers. Modulus headroom and coefficient-noise norm: Unavailable.'));
+  box.append(el('small','지점마다 스케일 축이 다르므로 막대 너비를 지점끼리 직접 비교할 수 없습니다.'));
+  const more=el('details');more.append(el('summary','실행 정보와 관측된 출력 오차'));box.append(more);
+  if(m.metadata)more.append(el('p','레벨 '+m.metadata.level+' · RNS limb '+m.metadata.rns_towers+' · NoiseScaleDeg '+m.metadata.noise_scale_deg+' · '+m.metadata.scaling_technique));
+  if(m.estimate)more.append(el('p','공식 log₂ 오차 추정 '+m.estimate.log_error+' (디코더의 2^p 정규화 기준) · 슬롯 σ ≈ '+m.estimate.slot_stddev_estimate.toExponential(3)+' · 추정'));
+  if(m.score)more.append(el('p','관측된 출력 오차 |CKKS−FP64| = '+m.observedError.toExponential(3)+' (별도 측정). 최고 점수와 임계값의 차: '+m.margin?.toExponential(3)+' · 판정 보장은 아닙니다.'));
+  if(m.enabled)box.append(el('small','진단 시간 '+m.diagnosticMs.toFixed(2)+' ms (core 시간에서 제외). 모듈러스 여유와 계수 잡음 노름은 측정하지 않습니다.'));
  }
  root.MPHECKKS={update(s,result){state=s;latest=result;render();}};
  get('ckksScore').onchange=e=>{selected=e.target.value;render();};
