@@ -2,6 +2,7 @@
 (function(root) {
   const STEPS = ['키 설정','등록','질의','내적','부분 복호화','Fusion'];
   const short = value => value ? String(value) : '아직 생성되지 않음';
+  const topScores = scores => [...scores].sort((a,b)=>b.ckks-a.ckks).slice(0,10);
   function model(state, previews, latest, role='observer', step=5, mode='protocol') {
     const companies = state?.companies || [];
     const worker = state?.worker || {};
@@ -51,7 +52,9 @@
     }
     if (step >= 5) {
       gate.lines.push('공식 MultipartyDecryptFusion: 점수마다 '+companies.length+'개 조각 사용');
-      if (gateVisible && report) for (const score of report.query.scores) gate.lines.push('복원 점수 · 회사 '+score.company+' · '+score.template+' = '+score.ckks.toFixed(6));
+      const top = gateVisible && report ? topScores(report.query.scores) : [];
+      for (const score of top) gate.lines.push('복원 점수 · 회사 '+score.company+' · '+score.template+' = '+score.ckks.toFixed(6));
+      if (gateVisible && report && report.query.scores.length > top.length) gate.lines.push('… 점수 상위 '+top.length+'개만 표시 (전체 '+report.query.scores.length+'개)');
       gate.lines.push(gateVisible && report ? '최종 판정: '+(report.query.ckks_allow ? '허용' : '거부') : 'Gate가 수치 점수와 허용·거부를 확인');
 
     }
@@ -138,7 +141,7 @@
     get('protocolGate').replaceChildren(cardNode(view.cards.at(-1)));
     const sample=latest?.report?.trace?.query_sample;
     get('researchQuery').textContent=view.valid ? '평문 q[0:8] = '+latest.query_preview.map(x=>Number(x).toFixed(6)).join(', ')+'\nEnc(q), c0/limb0: '+(latest?.report?.trace?.query_mode==='plain'?'없음 (평문 질의)':(sample?.residues.join(', ')||'대기 중'))+'\n관찰자 검증: '+(latest.report.passed?'일치':'차이 있음')+' · 최대 |오차| '+latest.report.query.max_abs_error.toExponential(3)+'\n잔여값은 복호화된 CKKS 슬롯이 아닙니다.' : '질의를 실행하세요.';
-    get('researchScores').replaceChildren(...(view.valid?latest.report.query.scores:[]).map(score=>{
+    get('researchScores').replaceChildren(...(view.valid?topScores(latest.report.query.scores):[]).map(score=>{
       const tr=make('tr'), sample=latest.report.trace.score_ciphertexts.find(c=>c.template===score.template||c.template===score.unit)?.sample;
       tr.append(...[score.company+' / '+(state.enrollments.find(e=>e.id===score.template)?.person || score.template),
         sample?.residues.join(', ')||'—',score.fp64.toFixed(9),score.ckks.toFixed(9),Math.abs(score.fp64-score.ckks).toExponential(3)].map(v=>make('td',v)));return tr;

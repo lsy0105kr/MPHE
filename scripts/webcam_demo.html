@@ -5,17 +5,31 @@
 <link rel="stylesheet" href="/protocol_view.css">
 <style>
 body{font:16px system-ui;max-width:1240px;margin:28px auto;padding:0 20px;background:#f4f6fa;color:#17243b}section{background:white;padding:22px;border-radius:12px;margin:18px 0}video{width:100%;max-height:320px;background:#142238;border-radius:8px}button,input,select{font:inherit;padding:9px;margin:5px 4px 5px 0}button{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}#status{font-weight:650;font-size:21px}small{display:block;line-height:1.6}summary{cursor:pointer}h1{margin-bottom:4px}h2{font-size:20px;margin-top:0}.settings{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.muted{color:#526077}table{font-variant-numeric:tabular-nums}details{margin:10px 0}input[type=number]{width:95px}
+.layout{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:18px;align-items:start}
+aside{background:white;padding:22px;border-radius:12px;margin:18px 0;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.summary-line{font-weight:600;margin:0 0 8px;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tabs button{border:1px solid #d1d9e8;border-radius:8px 8px 0 0;background:#fff;margin:0}.tabs button.selected{background:#17243b;color:#fff;border-color:#17243b}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static;max-height:none}}
 </style>
 <header><h1>MPHE · 12/14 데모</h1><span class="muted">2026-12-14 연구 데모 · 512차원 ArcFace / N-of-N CKKS</span></header>
-<div class="settings"><strong id="companyCount"></strong><label>임계값 <input id="thresholdInput" type="number" min="-1" max="1" step="0.01" value="0.5"></label><button id="applyThreshold">적용</button><span class="muted">최고 점수 ≥ τ 이면 통과</span></div>
-<nav class="demo-jumps"><a href="#protocolExplorer">프로토콜</a><a href="#testMenu">테스트 메뉴</a><a href="#cameraConsole">카메라</a><a href="#observerPanel">연구 진단</a></nav>
-<section id="testMenu" aria-label="Test menu"><h2>테스트 메뉴</h2>
+<div class="layout">
+<aside id="testMenu" aria-label="설정"><h2>설정</h2>
+<p id="settingsSummary" class="summary-line"></p>
+<div class="menu-row"><strong>판정</strong><span id="companyCount"></span><label>임계값 <input id="thresholdInput" type="number" min="-1" max="1" step="0.01" value="0.5"></label><button id="applyThreshold">적용</button><small>최고 점수 ≥ τ 이면 통과</small></div>
 <div class="menu-row"><strong>패킹 · 질의 경로</strong><label>패킹 <select id="packingMode"><option value="none">없음 · 1명/암호문</option><option value="horizontal">가로 · 16명/암호문</option><option value="vertical">세로 · 좌표별 암호문 512개</option></select></label><label>질의 경로 <select id="queryMode"><option value="plain">평문 q × Enc(x)</option><option value="cipher">Enc(q) × Enc(x)</option></select></label><button id="applySettings">적용</button><small id="packingInfo"></small></div>
 <div class="menu-row"><strong>LFW 얼굴 데이터</strong><span id="lfwCounts"></span><button id="lfwAdd">넣기</button><button id="lfwRemove">LFW 전부 빼기</button><small id="lfwInfo"></small></div>
 <div class="menu-row"><strong>SOR 연구실 데이터</strong><button id="sorAdd">팀별로 넣기</button><button id="sorRemove">SOR 전부 빼기</button><small id="sorInfo"></small></div>
 <div class="menu-row"><strong>로그</strong><button id="exportLog">로그 저장 (.md)</button><small id="exportInfo">화면에 표시되는 평문·암호문·통신 내역·성능을 Markdown으로 저장합니다.</small></div>
+</aside>
+<main>
+<section id="cameraConsole"><h2>실행</h2><label>장치 <select id="cameraDevice"><option value="">기본 카메라</option></select></label><button id="refreshCameras">장치 새로고침</button><button id="camera">카메라 시작</button><video id="video" autoplay muted playsinline></video>
+<div><label>회사 <select id="company"></select></label><label>직원 <input id="person" maxlength="80" placeholder="직원 이름"></label><button id="enroll" disabled>등록</button><button id="query" disabled>매칭</button> <small id="matchEstimate"></small></div>
 </section>
-<section id="protocolExplorer" aria-label="Protocol roles">
+<section id="resultConsole" aria-live="polite"><p id="status">연결 중…</p><p id="keyNumbers" class="summary-line"></p><details><summary>질의 시간</summary><pre id="result"></pre><small>단일 프로세스에서 순차 측정한 값입니다. 서버 합계에는 브라우저 촬영·전송과 결과 파일 저장이 빠져 있고, C++ 합계에는 관찰자 trace 생성이 빠져 있습니다.</small></details></section>
+</main>
+</div>
+<nav class="tabs" aria-label="자세히"><button id="tab-protocol">프로토콜</button><button id="tab-speed">성능</button><button id="tab-diag">오차·진단</button><button id="tab-gallery">등록 관리</button><button id="tab-setup">설정 메모</button></nav>
+<section id="protocolExplorer" aria-label="프로토콜">
 <div class="protocol-toolbar"><h2>프로토콜</h2><label>보기 <select id="protocolRoles"></select></label></div>
 <small class="boundary-note">연구용 시뮬레이터입니다. 역할 필터는 보안 격리가 아니며, 모든 비밀키 조각이 하나의 C++ 워커에 있습니다.</small>
 <div class="protocol-toolbar"><span id="protocolStage"></span><div><button id="protocolPrev">←</button><button id="protocolNext">→</button></div></div>
@@ -24,19 +38,18 @@ body{font:16px system-ui;max-width:1240px;margin:28px auto;padding:0 20px;backgr
 <div id="protocolGate" aria-label="Gate"></div>
 <details><summary>메시지 흐름과 공개 범위</summary><div id="protocolMessages"></div><label>범위 <select id="protocolMode"><option value="protocol">프로토콜 역할</option><option value="local">실제 로컬 프로세스</option></select></label><p id="protocolCaption"></p><div class="table-scroll"><table><thead><tr><th>데이터</th><th>볼 수 있는 쪽</th><th>범위</th></tr></thead><tbody id="disclosureBody"></tbody></table></div></details>
 </section>
-<section id="cameraConsole"><h2>카메라</h2><label>장치 <select id="cameraDevice"><option value="">기본 카메라</option></select></label><button id="refreshCameras">장치 새로고침</button><button id="camera">카메라 시작</button><video id="video" autoplay muted playsinline></video>
-<div><label>회사 <select id="company"></select></label><label>직원 <input id="person" maxlength="80" placeholder="직원 이름"></label><button id="enroll" disabled>등록</button><button id="query" disabled>매칭</button> <small id="matchEstimate"></small></div>
-<details><summary>등록 관리</summary><pre id="gallery"></pre><div id="photos" style="display:flex;flex-wrap:wrap;gap:16px"></div></details>
-</section>
-<section id="resultConsole" aria-live="polite"><p id="status">연결 중…</p><a href="#protocolExplorer">기록된 프로토콜 보기 ↑</a><details><summary>질의 시간</summary><pre id="result"></pre><small>단일 프로세스에서 순차 측정한 값입니다. 서버 합계에는 브라우저 촬영·전송과 결과 파일 저장이 빠져 있고, C++ 합계에는 관찰자 trace 생성이 빠져 있습니다.</small></details></section>
-<section id="observerPanel"><h2>속도 비교 · 같은 프레임</h2>
+<div id="observerPanel">
+<section id="speedPanel"><h2>속도 비교 · 같은 프레임</h2>
 <p id="speedSummary">매칭하면 비교합니다.</p><div class="table-scroll"><table><thead><tr><th>경로</th><th>Core: 비교 → 판정</th><th>얼굴 추출 + core (합)</th><th>판정</th></tr></thead><tbody id="speedRows"></tbody></table></div>
 <small id="speedCommon"></small><details><summary>측정 범위</summary><p id="speedBreakdown"></p><small>두 경로는 같은 정규화 임베딩, 같은 템플릿, 같은 임계값을 C++에서 순차로 처리합니다. FP64는 먼저 실행하는 비공개가 아닌 관찰자 기준선입니다. CKKS core는 질의 인코딩/암호화, 암호 매칭, 전 회사 부분 복호화, Fusion, 임계값 판정을 포함합니다. 키와 등록 암호문은 재사용합니다. 얼굴 추출, 진단, JSON/IPC, 초기 설정은 두 core 시간에서 모두 빠집니다. 단일 질의 측정이며 분산·네트워크 성능은 포함하지 않습니다.</small></details>
-<details><summary>연구 진단 · 평문 / 암호문 / 오차</summary><small>관찰자 전용 표시이며 Gate 결과 객체에는 들어가지 않습니다. 이 프로토타입은 메모리를 공유하므로 역할 필터는 접근 제어가 아닙니다. 암호문 잔여값은 CKKS 평문 슬롯이 아닙니다.</small><pre id="researchQuery">질의를 실행하세요.</pre><details id="errorView" open><summary>CKKS 오차 누적 · 단계별 실측</summary><div id="errorStages"></div></details><details id="ckksView"><summary>CKKS 정밀도 추정 (공식 추정치) · MSB → LSB</summary>
+</section>
+<section id="diagPanel"><h2>오차·진단</h2><small>관찰자 전용 표시이며 Gate 결과 객체에는 들어가지 않습니다. 이 프로토타입은 메모리를 공유하므로 역할 필터는 접근 제어가 아닙니다. 암호문 잔여값은 CKKS 평문 슬롯이 아닙니다.</small><pre id="researchQuery">질의를 실행하세요.</pre><details id="errorView" open><summary>CKKS 오차 누적 · 단계별 실측</summary><div id="errorStages"></div></details><details id="ckksView"><summary>CKKS 정밀도 추정 (공식 추정치) · MSB → LSB</summary>
 <label>점수 <select id="ckksScore"><option value="">첫 점수</option></select></label>
 <div id="ckksPrecision"></div><details><summary>의미와 한계</summary><small>단위 기준 메시지 Δ·m의 복호 슬롯 정밀도를 개념적으로 그린 것이며, c0/c1 비트 저장 구조가 아닙니다. 파란색과 빨간색은 겹쳐 있고 별도 메모리 영역이 아닙니다. 빨간색은 추정된 하위 비트 영향이며 최대 잡음 한계가 아닙니다. GetLogPrecision은 절대 소수 비트를 추정할 뿐 판정의 정확성을 보장하지 않습니다. Q 비트 길이는 실측이고 모듈러스 여유는 측정하지 않습니다. 실측 오차는 위의 "오차 누적"을 보세요.</small></details>
-</details><div class="table-scroll"><table><thead><tr><th>직원</th><th>점수 암호문 표본 (c0 / limb 0)</th><th>FP64 기준</th><th>CKKS 복원</th><th>|오차|</th></tr></thead><tbody id="researchScores"></tbody></table></div></details></section>
-<section><details><summary>설정과 구현 메모</summary><pre id="workerStatus"></pre><button id="restartWorker">워커 재시작</button><small>키 생성과 초기 등록 암호화는 설정 비용입니다. τ를 바꿔도 키와 암호문은 재사용합니다. 회사 구성은 서버 실행 동안 고정이며 N ≥ 2가 필요합니다. 키 작업은 N에 비례하고, 부분 복호화와 진단은 N × 결과 암호문 수에 비례합니다. N-of-N이라 모든 회사가 필요합니다. 분산·네트워크 성능은 측정하지 않았습니다.</small><small>Python이 로컬 사진과 임베딩을 갖고, C++가 FP64 검증용 평문 벡터와 모든 비밀키 조각을 갖습니다. 비밀키 값은 내보내지 않습니다. 회사 쪽 프라이버시에는 프로세스 분리와 다른 신뢰 경계가 필요합니다.</small></details></section>
+</details><small>점수가 높은 순으로 10명까지 표시합니다. 전체 점수는 로그 저장에 들어갑니다.</small><div class="table-scroll"><table><thead><tr><th>직원</th><th>점수 암호문 표본 (c0 / limb 0)</th><th>FP64 기준</th><th>CKKS 복원</th><th>|오차|</th></tr></thead><tbody id="researchScores"></tbody></table></div></section>
+</div>
+<section id="galleryPanel"><h2>등록 관리</h2><pre id="gallery"></pre><div id="photos" style="display:flex;flex-wrap:wrap;gap:16px"></div></section>
+<section id="setupPanel"><h2>설정 메모</h2><pre id="workerStatus"></pre><button id="restartWorker">워커 재시작</button><small>키 생성과 초기 등록 암호화는 설정 비용입니다. τ를 바꿔도 키와 암호문은 재사용합니다. 회사 구성은 서버 실행 동안 고정이며 N ≥ 2가 필요합니다. 키 작업은 N에 비례하고, 부분 복호화와 진단은 N × 결과 암호문 수에 비례합니다. N-of-N이라 모든 회사가 필요합니다. 분산·네트워크 성능은 측정하지 않았습니다.</small><small>Python이 로컬 사진과 임베딩을 갖고, C++가 FP64 검증용 평문 벡터와 모든 비밀키 조각을 갖습니다. 비밀키 값은 내보내지 않습니다. 회사 쪽 프라이버시에는 프로세스 분리와 다른 신뢰 경계가 필요합니다.</small></section>
 <script src="/speed_view.js"></script>
 <script src="/ckks_view.js"></script>
 <script src="/error_view.js"></script>
@@ -51,10 +64,11 @@ const menuButtons=['applySettings','lfwAdd','lfwRemove','sorAdd','sorRemove','ex
 let shownPacking=null, shownQueryMode=null, lfwCompanies='';
 function showMenu(s) {
   const d=s.datasets; if(!d) return;
+  $('settingsSummary').textContent=`패킹 ${({none:'없음',horizontal:'가로',vertical:'세로'})[s.packing]} · ${s.query_mode==='plain'?'평문 질의':'암호문 질의'} · `+s.companies.map(c=>`${c} ${s.enrollments.filter(r=>r.company===c).length}명`).join(' / ');
   if(s.packing!==shownPacking){$('packingMode').value=s.packing;shownPacking=s.packing;}
   if(s.query_mode!==shownQueryMode){$('queryMode').value=s.query_mode;shownQueryMode=s.query_mode;}
   const p=s.worker?.packing;
-  $('packingInfo').textContent=p?`현재 ${p.mode} · 암호문당 ${p.people_per_ciphertext}명 · 보관 암호문 ${p.pending_rebuild?'재구성 대기 (다음 질의 때 암호화)':p.stored_ciphertexts+'개'}${p.last_build_ms?` · 최근 재구성 ${p.last_build_ms.toFixed(0)} ms`:''}. 패킹을 바꾸면 키를 새로 만들고 등록을 다시 암호화합니다. 세로는 평문 질의만 지원합니다.`:'';
+  $('packingInfo').textContent=p?`현재 ${({none:'없음',horizontal:'가로',vertical:'세로'})[p.mode]} · 암호문당 ${p.people_per_ciphertext}명 · 보관 암호문 ${p.pending_rebuild?'재구성 대기 (다음 질의 때 암호화)':p.stored_ciphertexts+'개'}${p.last_build_ms?` · 최근 재구성 ${p.last_build_ms.toFixed(0)} ms`:''}. 패킹을 바꾸면 키를 새로 만들고 등록을 다시 암호화합니다. 세로는 평문 질의만 지원합니다.`:'';
   if(lfwCompanies!==s.companies.join(',')){
     lfwCompanies=s.companies.join(',');
     $('lfwCounts').replaceChildren(...s.companies.map(c=>{const label=document.createElement('label'),input=document.createElement('input');input.type='number';input.min=0;input.max=d.max_people;input.value=10;input.id='lfwCount-'+c;label.append(c+' ',input);return label;}));
@@ -64,7 +78,7 @@ function showMenu(s) {
   $('sorInfo').textContent=(d.sor.downloaded?d.sor.teams.map(t=>`${t.team} ${t.members}명 → 회사 ${t.company}`).join(' · '):'처음 넣을 때 sor.snu.ac.kr Students 페이지에서 사진을 받습니다')+` · 현재 등록 ${counts(d.sor.enrolled)}`;
 }
 async function menuPost(path, body, working, done) {
-  busy=true; uiRevision++; controls(); $('result').textContent=''; window.MPHEProtocol?.clear(); $('status').textContent=working;
+  busy=true; uiRevision++; controls(); $('result').textContent='';$('keyNumbers').textContent=''; window.MPHEProtocol?.clear(); $('status').textContent=working;
   try {
     const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await response.json(); if(!response.ok) throw Error(data.error);
@@ -73,6 +87,10 @@ async function menuPost(path, body, working, done) {
   } catch(e) { $('status').textContent='실패: '+e.message; }
   finally { busy=false; controls(); }
 }
+const tabs={protocol:'protocolExplorer',speed:'speedPanel',diag:'diagPanel',gallery:'galleryPanel',setup:'setupPanel'};
+function showTab(name) { for (const [tab,panel] of Object.entries(tabs)) { $(panel).hidden=tab!==name; $('tab-'+tab).className=tab===name?'selected':''; $('tab-'+tab).setAttribute?.('aria-pressed',String(tab===name)); } }
+for (const tab of Object.keys(tabs)) $('tab-'+tab).onclick=()=>showTab(tab);
+showTab('protocol');
 function controls() { menuButtons.forEach(id=>{$(id).disabled=busy;}); if($('packingMode').value==='vertical'){$('queryMode').value='plain';$('queryMode').disabled=true;} $('applyThreshold').disabled=busy; $('thresholdInput').disabled=busy; $('restartWorker').disabled = busy;  deleteButtons.forEach(button=>{button.disabled=busy;}); $('cameraDevice').disabled = busy || cameraBusy; $('refreshCameras').disabled = busy || cameraBusy; $('camera').disabled = busy || cameraBusy; $('enroll').disabled = !ready || busy || !state?.worker?.ready; $('query').disabled = !ready || busy || !state?.worker?.ready || !state?.enrollments.length; }
 function showState(s) {
   window.MPHEProtocol?.update(s);
@@ -131,7 +149,7 @@ if (navigator.mediaDevices) {
 }
 window.addEventListener('beforeunload',()=>{if(stream) stream.getTracks().forEach(t=>t.stop());});
 async function capture(action) {
-  busy = true; uiRevision++; controls(); $('result').textContent = ''; window.MPHEProtocol?.clear();
+  busy = true; uiRevision++; controls(); $('result').textContent = ''; $('keyNumbers').textContent = ''; window.MPHEProtocol?.clear();
   $('status').textContent = action === 'query' ? '매칭 중…' : '등록 중…';
   const expectedWorker = state?.worker?.worker_id;
   try {
@@ -148,6 +166,8 @@ async function capture(action) {
       if(!decision || decision.worker_id !== expectedWorker || decision.query_id !== multi.id) throw Error('Gate 응답이 이 질의와 맞지 않습니다');
       window.MPHEProtocol?.query(data);
       $('status').textContent = `${decision.allow ? '통과' : '거부'} · 점수 ${decision.best_score.toFixed(6)} · 임계값 ${decision.threshold}`;
+      const stages=r.error_stages?.stages;
+      $('keyNumbers').textContent=`질의 시간 ${(r.ckks_core_ms/1000).toFixed(2)}초 (CKKS core) · 최종 오차 ${stages?.length?stages.at(-1).max_abs_error.toExponential(1):'—'} · ${r.templates??'—'}명 · 결과 암호문 ${r.comparison?.result_ciphertexts??'—'}개`;
       $('result').textContent = `질의 ${multi.id}\n얼굴 추출 ${data.extraction_ms.toFixed(2)} ms\n패킹 ${r.packing||'none'} · 결과 암호문 ${r.comparison?.result_ciphertexts??'—'}개${r.packing_build_ms?` · 패킹 재구성 ${r.packing_build_ms.toFixed(0)} ms (등록 비용, core 제외)`:''}\n질의 경로 ${r.query_mode==='plain'?'평문 q × Enc(x)':'Enc(q) × Enc(x)'}\n${r.query_mode==='plain'?'질의 인코딩':'질의 암호화'} ${r.query_encrypt_ms.toFixed(2)} ms\n매칭 ${r.match_ms.toFixed(2)} ms\n부분 복호화 ${r.partial_decrypt_ms.toFixed(2)} ms\nFusion ${r.fusion_ms.toFixed(2)} ms\nCKKS core ${r.ckks_core_ms?.toFixed(2) ?? '—'} ms · FP64 core ${r.fp64_ms?.toFixed(6) ?? '—'} ms\nC++ 합계 ${r.worker_query_total_ms.toFixed(2)} ms · 서버 합계 ${data.server_total_ms.toFixed(2)} ms\n관찰자 trace ${r.trace_ms?.toFixed(2) || '0.00'} ms · 로컬 IPC 왕복 ${data.worker_roundtrip_ms.toFixed(2)} ms`;
 
 
@@ -157,7 +177,7 @@ async function capture(action) {
 }
 async function deleteEnrollment(id) {
   if (busy) return;
-  busy = true; uiRevision++; controls(); $('result').textContent = ''; window.MPHEProtocol?.clear();
+  busy = true; uiRevision++; controls(); $('result').textContent = ''; $('keyNumbers').textContent = ''; window.MPHEProtocol?.clear();
   try {
     const response = await fetch('/delete-enrollment', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
     const data = await response.json(); if (!response.ok) throw Error(data.error);
@@ -175,15 +195,15 @@ async function refreshState() {
       const initial = !state;
       const reset = state?.worker?.worker_id !== updated.worker?.worker_id;
       showState(updated);
-      if (!updated.worker?.ready) { $('result').textContent = ''; window.MPHEProtocol?.clear(); $('status').textContent = '워커 오류·초기화 필요: ' + updated.worker?.error; }
+      if (!updated.worker?.ready) { $('result').textContent = ''; $('keyNumbers').textContent = ''; window.MPHEProtocol?.clear(); $('status').textContent = '워커 오류·초기화 필요: ' + updated.worker?.error; }
       else if (initial) $('status').textContent = '카메라를 시작한 뒤 등록하거나 매칭하세요';
-      else { $('result').textContent = ''; window.MPHEProtocol?.clear(); $('status').textContent = reset ? '워커 재초기화·등록 복원 완료. 새 질의를 촬영하세요' : '상태가 갱신되었습니다'; }
+      else { $('result').textContent = ''; $('keyNumbers').textContent = ''; window.MPHEProtocol?.clear(); $('status').textContent = reset ? '워커 재초기화·등록 복원 완료. 새 질의를 촬영하세요' : '상태가 갱신되었습니다'; }
     }
-  } catch(e) { if (!busy) { $('result').textContent = ''; window.MPHEProtocol?.clear(); $('status').textContent = '목록 동기화 실패: ' + e.message; } }
+  } catch(e) { if (!busy) { $('result').textContent = ''; $('keyNumbers').textContent = ''; window.MPHEProtocol?.clear(); $('status').textContent = '목록 동기화 실패: ' + e.message; } }
 }
 function docActive(){return document.activeElement;}
 $('applyThreshold').onclick=async()=>{
-  busy=true;uiRevision++;controls();$('result').textContent='';window.MPHEProtocol?.clear();
+  busy=true;uiRevision++;controls();$('result').textContent='';$('keyNumbers').textContent='';window.MPHEProtocol?.clear();
   try{
     const raw=$('thresholdInput').value, threshold=Number(raw);
     if(!String(raw).trim() || !Number.isFinite(threshold) || threshold < -1 || threshold > 1) throw Error('임계값은 -1 ~ 1 사이여야 합니다');
@@ -194,7 +214,7 @@ $('applyThreshold').onclick=async()=>{
   finally{busy=false;controls();}
 };
 $('restartWorker').onclick = async () => {
-  busy = true; uiRevision++; controls(); $('result').textContent = ''; window.MPHEProtocol?.clear();
+  busy = true; uiRevision++; controls(); $('result').textContent = ''; $('keyNumbers').textContent = ''; window.MPHEProtocol?.clear();
   $('workerStatus').textContent = '워커 재초기화·현재 등록 복원 중…';
   $('status').textContent = '이전 결과를 지웠습니다. 초기화가 끝나면 새 질의를 촬영하세요';
   try {
