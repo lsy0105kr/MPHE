@@ -32,7 +32,7 @@
         } else lines.push(trace ? '해당 회사의 관점에서 조각 지문 확인 가능' : '질의를 실행하면 조각을 볼 수 있습니다');
 
       }
-      return {id:company,title:'회사 '+company,active:step === 0 || step === 1 || step === 4,
+      return {id:company,title:'회사 '+company+' ('+own.length+'명)',active:step === 0 || step === 1 || step === 4,
         visible,templates,lines};
     });
     const gateVisible = role === 'observer' || role === 'Gate';
