@@ -37,13 +37,13 @@ The layout is chosen at launch, e.g. `./demo.sh --packing vertical` (default `ho
 
 - Horizontal blocks contain one company's employees only. The slot mask removes the partial sums left outside slots 0, 512, 1024, ... before decryption.
 - Vertical columns are built per company (each fills only its own people's slots) and added by the Gate. After a gallery change they are rebuilt at the next query: 512 encryptions per non-empty company, about 20 s for three companies. This is reported as 패킹 재구성 and excluded from the core time.
-- The demo always sends a plaintext query. Start with `--query-mode cipher` to use an encrypted query instead (not available in the vertical layout). The two paths are compared in the [testbench](../testbench/README.md).
+- The demo encrypts the query by default. Start with `--query-mode plain` to send it in the clear; the vertical layout always does. The two paths are compared in the [testbench](../testbench/README.md).
 
 ## Datasets
 
-**LFW.** Enter a count per company and press **넣기**. Identities are assigned in name order without overlap between companies, one photo each. Photos without exactly one detected face are skipped. A new face takes about 0.2 s; progress is printed in the terminal every 50 faces and embeddings are cached in `local/dataset-cache-<model>.json`. The total gallery is capped at 3000. **LFW 전부 빼기** removes only LFW enrollments.
+**LFW.** Enter a count per company and press **추가**. Identities are assigned in name order without overlap between companies, one photo each. Photos without exactly one detected face are skipped. A new face takes about 0.2 s; progress is printed in the terminal every 50 faces and embeddings are cached in `local/dataset-cache-<model>.json`. The total gallery is capped at 3000. **전체 삭제** in the LFW row removes only LFW enrollments.
 
-**SOR lab.** **팀별로 넣기** maps the teams on the sor.snu.ac.kr Students page to companies in order (Hardware Security → A, Software Security → B, AI Security → C with three companies). Photos and the member list are fetched once into `local/sor/`. These are real people; tell them before showing the demo.
+**SOR lab.** **추가** in the SOR row maps the teams on the sor.snu.ac.kr Students page to companies in order (Hardware Security → A, Software Security → B, AI Security → C with three companies). Photos and the member list are fetched once into `local/sor/`. These are real people; tell them before showing the demo.
 
 ## Log export
 

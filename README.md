@@ -56,7 +56,7 @@ Chosen at launch with `--packing` (default `horizontal`). The joint keys and the
 
 After the block sums in the horizontal layout, slots other than 0, 512, 1024, ... still hold partial sums. A plaintext mask zeroes them before decryption. The vertical layout uses no rotation or key switching, supports the plaintext query path only, and holds up to 8192 people. A gallery change triggers 512 encryptions per non-empty company at the next query.
 
-The demo uses a plaintext query: the Gate multiplies its own camera embedding into the encrypted database (`plain q × Enc(x)`). The encrypted-query path (`Enc(q) × Enc(x)`) remains in the worker and is compared in the [testbench](testbench/README.md); `--query-mode cipher` selects it for a demo run.
+The demo encrypts the query as well: the Gate encrypts its camera embedding under the joint public key before matching (`Enc(q) × Enc(x)`). `--query-mode plain` sends the query in the clear instead (`q × Enc(x)`), which the vertical layout always does. The two paths are compared in the [testbench](testbench/README.md).
 
 ## Datasets and log export
 

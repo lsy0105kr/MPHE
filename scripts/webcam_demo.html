@@ -15,10 +15,10 @@ aside{background:white;padding:22px;border-radius:12px;margin:18px 0;position:st
 <div class="layout">
 <aside id="testMenu" aria-label="설정"><h2>설정</h2>
 <p id="settingsSummary" class="summary-line"></p>
-<div class="menu-row"><strong>판정</strong><span id="companyCount"></span><label>임계값 <input id="thresholdInput" type="number" min="-1" max="1" step="0.01" value="0.5"></label><button id="applyThreshold">적용</button><small>최고 점수 ≥ τ 이면 통과</small></div>
-<div class="menu-row"><strong>LFW 얼굴 데이터</strong><span id="lfwCounts"></span><button id="lfwAdd">넣기</button><button id="lfwRemove">LFW 전부 빼기</button><small id="lfwInfo"></small></div>
-<div class="menu-row"><strong>SOR 연구실 데이터</strong><button id="sorAdd">팀별로 넣기</button><button id="sorRemove">SOR 전부 빼기</button><small id="sorInfo"></small></div>
-<div class="menu-row"><strong>로그</strong><button id="exportLog">로그 저장 (.md)</button><small id="exportInfo">화면에 표시되는 평문·암호문·통신 내역·성능을 Markdown으로 저장합니다.</small></div>
+<div class="menu-row"><strong>판정</strong><span id="companyCount"></span><label>임계값 <input id="thresholdInput" type="number" min="-1" max="1" step="0.01" value="0.5"></label><button id="applyThreshold">적용</button></div>
+<div class="menu-row"><strong>LFW 얼굴 데이터</strong><span id="lfwCounts"></span><button id="lfwAdd">추가</button><button id="lfwRemove">전체 삭제</button></div>
+<div class="menu-row"><strong>SOR 연구실 데이터</strong><button id="sorAdd">추가</button><button id="sorRemove">전체 삭제</button></div>
+<div class="menu-row"><strong>로그</strong><button id="exportLog">로그 저장 (.md)</button></div>
 </aside>
 <main>
 <section id="cameraConsole"><h2>실행</h2><label>장치 <select id="cameraDevice"><option value="">기본 카메라</option></select></label><button id="refreshCameras">장치 새로고침</button><button id="camera">카메라 시작</button><video id="video" autoplay muted playsinline></video>
@@ -68,9 +68,6 @@ function showMenu(s) {
     lfwCompanies=s.companies.join(',');
     $('lfwCounts').replaceChildren(...s.companies.map(c=>{const label=document.createElement('label'),input=document.createElement('input');input.type='number';input.min=0;input.max=d.max_people;input.value=10;input.id='lfwCount-'+c;label.append(c+' ',input);return label;}));
   }
-  const counts=o=>s.companies.map(c=>c+' '+(o[c]||0)).join(' · ');
-  $('lfwInfo').textContent=d.lfw.available?`보유 ${d.lfw.identities}명 (1인 1장) · 현재 등록 ${counts(d.lfw.enrolled)} · 전체 최대 ${d.max_people}명. 패킹 없음에서는 1인당 약 0.1초씩 질의가 느려집니다.`:'LFW가 local/lfw/ 에 없습니다. 넣기를 누르면 받는 방법을 안내합니다.';
-  $('sorInfo').textContent=(d.sor.downloaded?d.sor.teams.map(t=>`${t.team} ${t.members}명 → 회사 ${t.company}`).join(' · '):'처음 넣을 때 sor.snu.ac.kr Students 페이지에서 사진을 받습니다')+` · 현재 등록 ${counts(d.sor.enrolled)}`;
 }
 async function menuPost(path, body, working, done) {
   busy=true; uiRevision++; controls(); $('result').textContent='';$('keyNumbers').textContent=''; window.MPHEProtocol?.clear(); $('status').textContent=working;
@@ -229,8 +226,8 @@ $('exportLog').onclick=async()=>{
     const response=await fetch('/export-log',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     const data=await response.json(); if(!response.ok) throw Error(data.error);
     const link=document.createElement('a'); link.href=URL.createObjectURL(new Blob([data.markdown],{type:'text/markdown'})); link.download=data.filename; link.click(); URL.revokeObjectURL(link.href);
-    $('exportInfo').textContent='저장: '+data.file+' (브라우저 다운로드 폴더에도 같은 파일)';
-  } catch(e) { $('exportInfo').textContent='로그 저장 실패: '+e.message; }
+    $('status').textContent='로그 저장: '+data.file;
+  } catch(e) { $('status').textContent='로그 저장 실패: '+e.message; }
   finally { $('exportLog').disabled=busy; }
 };
 $('enroll').onclick = () => capture('enroll'); $('query').onclick = () => capture('query');

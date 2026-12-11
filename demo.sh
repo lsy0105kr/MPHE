@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 
 DEMO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-parties="" threshold="" port="" query_mode="plain" packing="horizontal"
+parties="" threshold="" port="" query_mode="cipher" packing="horizontal"
 data_dir="$DEMO_ROOT/local/enrollments"
 interactive=1 build=1 check_only=0
 python_bin="${MPHE_PYTHON:-$DEMO_ROOT/.venv/bin/python}"
@@ -13,7 +13,7 @@ usage() {
 Usage: ./demo.sh [options]
   --parties N         Company count, N >= 2 (default: 3)
   --threshold X       Matching threshold in [-1, 1] (default: 0.5)
-  --query-mode M      Default query path: plain or cipher (default: plain)
+  --query-mode M      Query path: cipher (encrypted query) or plain (default: cipher)
   --packing P         Database layout: none, horizontal or vertical (default: horizontal)
   --port P            Local HTTP port (default: 8765)
   --data-dir PATH     Persistent employee registry directory

@@ -521,7 +521,7 @@ def main():
     parser.add_argument('--threshold', type=float, default=0.5)
     parser.add_argument('--data-dir', type=Path, default=ROOT/'local/enrollments')
     parser.add_argument('--port', type=int, default=8765)
-    parser.add_argument('--query-mode', choices=('cipher', 'plain'), default='plain',
+    parser.add_argument('--query-mode', choices=('cipher', 'plain'), default='cipher',
                         help='Default query path: plain = Gate plaintext q x Enc(x); cipher = Enc(q) x Enc(x)')
     parser.add_argument('--packing', choices=PACKINGS, default='horizontal',
                         help='Database layout: none (1 person/ciphertext), horizontal (16), vertical (coordinate-wise)')
