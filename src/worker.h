@@ -1,9 +1,27 @@
-// Included after benchmark.h in main.cpp; stdout is a JSON-lines protocol only.
+// Included in main.cpp's anonymous namespace; stdout is a JSON-lines protocol only.
 //
 // Packing layouts (chosen when the worker starts; changing it means new keys and a re-encrypted gallery):
 //   none        one ciphertext per person, 512 slots (the original baseline)
 //   horizontal  16 people per ciphertext, each in 512 consecutive slots; per-block sum by 9 rotations, then a slot mask
 //   vertical    ciphertext k holds coordinate k of every person; a plaintext query needs only 512 scalar multiplications
+//   diagonal    HyDia (PoPETs 2025) layout: ciphertext i holds the i-th generalized diagonal of each 512x512 block of
+//               templates, so sum_i D[i] * Rot_i(q||...||q) puts person s's score in slot s (no per-person sum, no mask)
+using Json = nlohmann::json;
+
+Embedding ReadVector(const Json& row) {
+    const auto name = row.at("id").get<std::string>();
+    auto values = row.at("values").get<Embedding>();
+    if (values.size() != kSlots) throw std::runtime_error(name + ": expected 512 dimensions");
+    double norm2 = 0;
+    for (double v : values) {
+        if (!std::isfinite(v)) throw std::runtime_error(name + ": nonfinite embedding");
+        norm2 += v * v;
+    }
+    if (!std::isfinite(norm2) || std::abs(std::sqrt(norm2) - 1.0) > 1e-5)
+        throw std::runtime_error(name + ": embedding must have unit L2 norm (tolerance 1e-5)");
+    return values;
+}
+
 constexpr std::uint32_t kPackedSlots = 8192;
 constexpr std::size_t kPeoplePerBlock = kPackedSlots / kSlots;
 
@@ -159,14 +177,18 @@ class MembershipWorker {
                 }
             }
         } else if (!gallery.empty()) {
-            if (gallery.size() > kPackedSlots) throw std::runtime_error("Vertical packing holds at most 8192 people");
+            if (gallery.size() > kPackedSlots) throw std::runtime_error("Vertical and diagonal packing hold at most 8192 people");
             std::size_t slot = 0;
             for (const auto& [id, entry] : gallery) position[id] = {0, slot++};
             columns.assign(kSlots, nullptr);
             for (const auto& [company, ids] : by_company) {
                 for (std::size_t k = 0; k < kSlots; ++k) {
                     std::vector<double> slots(kPackedSlots, 0.0);
-                    for (const auto& id : ids) slots[position.at(id).second] = gallery.at(id).values[k];
+                    // vertical: coordinate k. diagonal: D[k][s] = v_s[(k + s mod 512) mod 512].
+                    for (const auto& id : ids) {
+                        const std::size_t s = position.at(id).second;
+                        slots[s] = gallery.at(id).values[packing == "diagonal" ? (k + s % kSlots) % kSlots : k];
+                    }
                     auto ct = EncryptSlots(slots);
                     ++encrypted_count;
                     columns[k] = columns[k] ? context->EvalAdd(columns[k], ct) : ct;
@@ -249,6 +271,7 @@ class MembershipWorker {
     Json ErrorStages(const Embedding& query, bool plain_query, const Encrypted& encrypted_query,
                      const Plaintext& plain_query_slots, const std::string& target) const {
         Json stages = Json::array();
+        if (packing == "diagonal") throw std::runtime_error("Error stages are not instrumented for the diagonal layout");
         const auto& entry = gallery.at(target);
         std::string description;
         if (packing == "none") {
@@ -310,8 +333,8 @@ class MembershipWorker {
 
 public:
     MembershipWorker(std::size_t n, std::string layout) : count(n), packing(std::move(layout)) {
-        if (packing != "none" && packing != "horizontal" && packing != "vertical")
-            throw std::runtime_error("Unknown packing (none, horizontal, vertical)");
+        if (packing != "none" && packing != "horizontal" && packing != "vertical" && packing != "diagonal")
+            throw std::runtime_error("Unknown packing (none, horizontal, vertical, diagonal)");
         for (std::size_t i = 0; i < count; ++i) company_ids.insert(CompanyName(i));
         const auto start = Clock::now();
         context = MakeContext(Slots());
@@ -320,6 +343,9 @@ public:
         std::vector<std::int32_t> rotations;
         if (packing == "horizontal")
             for (std::int32_t step = 1; step < static_cast<std::int32_t>(kSlots); step <<= 1) rotations.push_back(step);
+        // shortcut: one rotate-by-1 key applied 511 times in sequence instead of HyDia's 511 keys (several GB here);
+        // same rotation count but no hoisting. Switch to the BSGS-diagonal key set if query time matters.
+        if (packing == "diagonal") rotations.push_back(1);
         keys = GenerateJointKeys(context, count, std::cerr, !Packed(), rotations);
         key_ms = Milliseconds(Clock::now() - start);
         public_fingerprint = CipherFingerprint(keys.public_key);
@@ -472,6 +498,30 @@ public:
                 unit_labels.push_back(block.company + "-block-" + std::to_string(per_company[block.company]++) + " (" + std::to_string(block.ids.size()) + "명)");
                 unit_companies.push_back(block.company);
             }
+        } else if (packing == "diagonal" && !gallery.empty()) {
+            operation = std::string("Σ_i Enc(diag_i) ⊙ Rot_i(") + (plain_query ? "q‖…‖q" : "Enc(q‖…‖q)")
+                + "): 대각선 암호문 512개, 질의 회전 511회, 재선형화 1회 (칸마다 한 명의 점수)";
+            Encrypted sum;
+            if (plain_query) {
+                auto rotated = Replicated(values);
+                for (std::size_t i = 0; i < kSlots; ++i) {
+                    if (i) std::rotate(rotated.begin(), rotated.begin() + 1, rotated.end());  // left by one slot
+                    auto term = context->EvalMult(columns[i],
+                        context->MakeCKKSPackedPlaintext(rotated, 1, 0, nullptr, kPackedSlots));
+                    sum = sum ? context->EvalAdd(sum, term) : term;
+                }
+            } else {
+                auto rotated = encrypted_query;
+                for (std::size_t i = 0; i < kSlots; ++i) {
+                    if (i) rotated = context->EvalRotate(rotated, 1);
+                    auto term = context->EvalMultNoRelin(columns[i], rotated);
+                    sum = sum ? context->EvalAdd(sum, term) : term;
+                }
+                sum = context->Relinearize(sum);
+            }
+            matches.push_back(sum);
+            unit_labels.push_back("diagonal (" + std::to_string(gallery.size()) + "명)");
+            unit_companies.push_back("ALL");
         } else if (!gallery.empty()) {
             operation = "Σ_k q_k · Enc(col_k): 스칼라 곱 512회와 덧셈만 사용 (회전·키 스위칭 없음, 암호문 하나에 전원)";
             Encrypted sum;
@@ -510,7 +560,7 @@ public:
             for (const auto& [id, entry] : gallery) {
                 std::size_t unit = index, slot = 0;
                 if (packing == "horizontal") { unit = position.at(id).first; slot = position.at(id).second * kSlots; }
-                else if (packing == "vertical") { unit = 0; slot = position.at(id).second; }
+                else if (Packed()) { unit = 0; slot = position.at(id).second; }
                 const auto score = fused_plaintexts.at(unit)->GetCKKSPackedValue().at(slot).real();
                 if (!std::isfinite(score)) throw std::runtime_error("Nonfinite worker score");
                 if (score > best) { best = score; best_id = id; }
@@ -608,7 +658,7 @@ public:
 };
 
 int RunWorker(int argc, char** argv) {
-    const std::string usage = "Usage: mpckks_membership --worker --parties N [--packing none|horizontal|vertical] (N >= 2)";
+    const std::string usage = "Usage: mpckks_membership --worker --parties N [--packing none|horizontal|vertical|diagonal] (N >= 2)";
     if ((argc != 4 && argc != 6) || std::string(argv[1]) != "--worker" || std::string(argv[2]) != "--parties" ||
         (argc == 6 && std::string(argv[4]) != "--packing"))
         throw std::runtime_error(usage);

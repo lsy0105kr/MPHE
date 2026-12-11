@@ -22,7 +22,7 @@ from cpp_worker import CppWorker  # noqa: E402
 import datasets  # noqa: E402
 from evaluate import load_embeddings  # noqa: E402
 
-PACKINGS = ('none', 'horizontal', 'vertical')
+PACKINGS = ('none', 'horizontal', 'vertical', 'diagonal')
 MODES = (('cipher', 'encrypted'), ('plain', 'in the clear'))
 
 
@@ -122,7 +122,9 @@ def render(report):
                    f"{'—' if plain else r['decisions_changed']} |")
     out += ['', 'FNMR: same person scores below θ. FMR: different person scores at or above θ. Every rate in an encrypted '
             'row is computed from scores produced by that configuration. "Decisions changed" counts pairs whose score '
-            'falls on the other side of θ than the unencrypted score. The vertical layout has no encrypted-query circuit.', '']
+            'falls on the other side of θ than the unencrypted score. The vertical layout has no encrypted-query circuit. '
+            'The diagonal layout is the HyDia packing (PoPETs 2025): 512 diagonal ciphertexts, the query rotated 511 times, '
+            'one score per slot; this implementation rotates by one slot repeatedly with a single joint rotation key.', '']
     return '\n'.join(out)
 
 

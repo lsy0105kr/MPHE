@@ -34,7 +34,7 @@ class PackingTests(unittest.TestCase):
                     for score in report['query']['scores']:
                         self.assertLess(abs(score['ckks']-score['fp64']), 1e-4)
                     stages = report['error_stages']['stages']
-                    self.assertGreaterEqual(len(stages), 3)
+                    self.assertGreaterEqual(len(stages), 0 if packing == 'diagonal' else 3)  # diagonal is not instrumented
                     for stage in stages:
                         self.assertLess(stage['max_abs_error'], 1e-6)
                         self.assertGreater(stage['compared_slots'], 0)
@@ -62,6 +62,10 @@ class PackingTests(unittest.TestCase):
 
     def test_vertical_single_result_ciphertext(self):
         self.assertEqual(self.run_layout('vertical', ('plain',), 'A'), 1)
+
+    def test_diagonal_one_score_per_slot(self):
+        # HyDia layout: both query paths, one result ciphertext, scores land in each person's own slot.
+        self.assertEqual(self.run_layout('diagonal', ('plain', 'cipher'), 'A'), 1)
 
     def test_vertical_rejects_encrypted_query(self):
         with tempfile.TemporaryDirectory() as folder:
