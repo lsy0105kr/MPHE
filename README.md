@@ -123,17 +123,17 @@ At 64 people per company (192 in total):
 - Encrypting the query costs 7 to 10% with the none and horizontal layouts, 2.8x with diagonal and 6.8x with vertical, which then needs 512 query ciphertexts.
 - The largest CKKS error over all 48 configurations was 4.4e-11, and no decision differed from the unencrypted computation.
 
-**Table 2.** Threshold rules. θ is chosen on one half of the people and applied to the other half (542 people; 542 genuine and 293,222 impostor pairs; gate with 192 enrolled and 192 outside people). All scores come from the encrypted pipeline. Counts in parentheses.
+**Table 2.** Threshold rules. θ is chosen on one half of the people and applied to the other half (542 people; 542 genuine and 293,222 impostor pairs; gate with 192 enrolled and 192 outside people). All scores come from the encrypted pipeline. Parentheses give the count over the number of trials.
 
 | Rule | θ | FMR | FNMR | FNIR | FPIR |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Demo default | 0.500 | 0% (0) | 11.44% (62) | 10.42% (20) | 0% (0) |
-| Equal error rate on dev | 0.172 | 0.9061% (2657) | 0.18% (1) | 0% (0) | 80.21% (154) |
-| FMR = 1% on dev | 0.170 | 0.9713% (2848) | 0.18% (1) | 0% (0) | 81.77% (157) |
-| FMR = 0.1% on dev | 0.231 | 0.1095% (321) | 0.18% (1) | 0% (0) | 13.02% (25) |
-| FMR = 0.01% on dev | 0.293 | 0.0061% (18) | 0.74% (4) | 1.04% (2) | 0% (0) |
-| Above every dev impostor score | 0.359 | 0% (0) | 1.48% (8) | 1.04% (2) | 0% (0) |
-| Same, plus 0.05 | 0.409 | 0% (0) | 4.06% (22) | 3.65% (7) | 0% (0) |
+| Demo default | 0.500 | 0% (0 / 293222) | 11.44% (62 / 542) | 10.42% (20 / 192) | 0% (0 / 192) |
+| Equal error rate on dev | 0.172 | 0.9061% (2657 / 293222) | 0.18% (1 / 542) | 0% (0 / 192) | 80.21% (154 / 192) |
+| FMR = 1% on dev | 0.170 | 0.9713% (2848 / 293222) | 0.18% (1 / 542) | 0% (0 / 192) | 81.77% (157 / 192) |
+| FMR = 0.1% on dev | 0.231 | 0.1095% (321 / 293222) | 0.18% (1 / 542) | 0% (0 / 192) | 13.02% (25 / 192) |
+| FMR = 0.01% on dev | 0.293 | 0.0061% (18 / 293222) | 0.74% (4 / 542) | 1.04% (2 / 192) | 0% (0 / 192) |
+| Above every dev impostor score | 0.359 | 0% (0 / 293222) | 1.48% (8 / 542) | 1.04% (2 / 192) | 0% (0 / 192) |
+| Same, plus 0.05 | 0.409 | 0% (0 / 293222) | 4.06% (22 / 542) | 3.65% (7 / 192) | 0% (0 / 192) |
 
 FMR and FNMR are 1:1 rates over all pairs; FNIR is an enrolled person denied by the gate and FPIR a person outside the gallery passing it. A threshold that looks safe in 1:1 terms is not safe at the gate: FMR 0.1% lets 13% of outsiders through a gallery of 192. The demo default of 0.5 passes no outsider but denies about one enrolled person in ten on this dataset; 0.36 to 0.41 keeps FPIR at zero here with far fewer denials.
 

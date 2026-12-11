@@ -83,15 +83,15 @@ All scores are computed by the encrypted pipeline. People are split in two halve
 
 | Rule | θ | FMR | FNMR | FNIR | FPIR |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Demo default | 0.500 | 0.0000% (0) | 11.44% (62) | 10.42% (20) | 0.00% (0) |
-| Equal error rate on dev (FNMR = FMR) | 0.172 | 0.9061% (2657) | 0.18% (1) | 0.00% (0) | 80.21% (154) |
-| FMR = 1% on dev | 0.170 | 0.9713% (2848) | 0.18% (1) | 0.00% (0) | 81.77% (157) |
-| FMR = 0.1% on dev | 0.231 | 0.1095% (321) | 0.18% (1) | 0.00% (0) | 13.02% (25) |
-| FMR = 0.01% on dev | 0.293 | 0.0061% (18) | 0.74% (4) | 1.04% (2) | 0.00% (0) |
-| Above every dev impostor score | 0.359 | 0.0000% (0) | 1.48% (8) | 1.04% (2) | 0.00% (0) |
-| Above every dev impostor score + 0.05 | 0.409 | 0.0000% (0) | 4.06% (22) | 3.65% (7) | 0.00% (0) |
+| Demo default | 0.500 | 0.0000% (0 / 293222) | 11.44% (62 / 542) | 10.42% (20 / 192) | 0.00% (0 / 192) |
+| Equal error rate on dev (FNMR = FMR) | 0.172 | 0.9061% (2657 / 293222) | 0.18% (1 / 542) | 0.00% (0 / 192) | 80.21% (154 / 192) |
+| FMR = 1% on dev | 0.170 | 0.9713% (2848 / 293222) | 0.18% (1 / 542) | 0.00% (0 / 192) | 81.77% (157 / 192) |
+| FMR = 0.1% on dev | 0.231 | 0.1095% (321 / 293222) | 0.18% (1 / 542) | 0.00% (0 / 192) | 13.02% (25 / 192) |
+| FMR = 0.01% on dev | 0.293 | 0.0061% (18 / 293222) | 0.74% (4 / 542) | 1.04% (2 / 192) | 0.00% (0 / 192) |
+| Above every dev impostor score | 0.359 | 0.0000% (0 / 293222) | 1.48% (8 / 542) | 1.04% (2 / 192) | 0.00% (0 / 192) |
+| Above every dev impostor score + 0.05 | 0.409 | 0.0000% (0 / 293222) | 4.06% (22 / 542) | 3.65% (7 / 192) | 0.00% (0 / 192) |
 
-Counts are in parentheses. FMR: a different person scores at or above θ. FNMR: the same person scores below θ. FNIR: an enrolled person is denied by the gate. FPIR: a person outside the gallery passes the gate. FPIR grows with the gallery; these values are for 192 enrolled people. Rules that need more dev impostor pairs than are available are left out.
+Parentheses give the count over the number of trials. FMR: a different person scores at or above θ. FNMR: the same person scores below θ. FNIR: an enrolled person is denied by the gate. FPIR: a person outside the gallery passes the gate. FPIR grows with the gallery; these values are for 192 enrolled people. Rules that need more dev impostor pairs than are available are left out.
 
 ## Notes
 

@@ -40,7 +40,7 @@ class TableTwoTests(unittest.TestCase):
         text = render(report)
         self.assertIn('| horizontal | encrypted | 1600 | 1700 |', text)
         self.assertIn('| horizontal | plaintext | 17 | 51 | 1700 (1.0–3.0) | 1 | 20.0 | 1.00e-11 |', text)
-        self.assertIn('| Demo default | 0.500 | 0.0000% (0) | 0.00% (0) | 0.00% (0) | 0.00% (0) |', text)
+        self.assertIn('| Demo default | 0.500 | 0.0000% (0 / 12) | 0.00% (0 / 4) | 0.00% (0 / 2) | 0.00% (0 / 2) |', text)
 
 
 if __name__ == '__main__':

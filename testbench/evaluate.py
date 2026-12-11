@@ -274,10 +274,12 @@ def render(report):
             '| Rule | θ | FMR | FNMR | FNIR | FPIR |',
             '| --- | ---: | ---: | ---: | ---: | ---: |']
     for r in two['rows']:
-        out.append(f"| {r['rule']} | {r['threshold']:.3f} | {100 * r['fmr']:.4f}% ({r['false_matches']}) | "
-                   f"{100 * r['fnmr']:.2f}% ({r['false_non_matches']}) | {100 * r['fnir']:.2f}% ({r['enrolled_denied']}) | "
-                   f"{100 * r['fpir']:.2f}% ({r['outsiders_passed']}) |")
-    out += ['', 'Counts are in parentheses. FMR: a different person scores at or above θ. FNMR: the same person scores '
+        out.append(f"| {r['rule']} | {r['threshold']:.3f} | "
+                   f"{100 * r['fmr']:.4f}% ({r['false_matches']} / {two['test_impostor_pairs']}) | "
+                   f"{100 * r['fnmr']:.2f}% ({r['false_non_matches']} / {two['test_genuine_pairs']}) | "
+                   f"{100 * r['fnir']:.2f}% ({r['enrolled_denied']} / {two['gate_people']}) | "
+                   f"{100 * r['fpir']:.2f}% ({r['outsiders_passed']} / {two['gate_people']}) |")
+    out += ['', 'Parentheses give the count over the number of trials. FMR: a different person scores at or above θ. FNMR: the same person scores '
             'below θ. FNIR: an enrolled person is denied by the gate. FPIR: a person outside the gallery passes the gate. '
             f"FPIR grows with the gallery; these values are for {two['gate_people']} enrolled people. Rules that need more "
             'dev impostor pairs than are available are left out.', '',
