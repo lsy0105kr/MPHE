@@ -1,4 +1,4 @@
-"""Testbench gate-rate arithmetic on a tiny hand-made gallery; no model or worker needed."""
+"""Testbench table arithmetic on small hand-made score matrices; no model or worker needed."""
 from pathlib import Path
 import sys
 import unittest
@@ -6,41 +6,41 @@ import unittest
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'testbench'))
-from evaluate import rates, render
+from evaluate import pairs, render, table_two
 
 
-def axis(index, value=1.0):
-    vector = np.zeros(4)
-    vector[index] = value
-    return vector
+class TableTwoTests(unittest.TestCase):
+    def test_gate_and_pair_rates(self):
+        # 8 people: dev = even indices, test = odd (1, 3, 5, 7). Gate: gallery {1, 3}, outsiders {5, 7}.
+        scores = np.full((8, 8), 0.05)
+        np.fill_diagonal(scores, 0.9)
+        scores[3, 3] = 0.4   # enrolled test person 3 scores low against their own template -> denied at 0.5
+        scores[1, 5] = 0.7   # outsider 5 looks like enrolled person 1 -> passes at 0.5
+        study = table_two(scores, 0.5, gate_people=2)
+        self.assertEqual((study['dev_people'], study['test_people'], study['gate_people']), (4, 4, 2))
+        row = study['rows'][0]
+        self.assertEqual(row['rule'], 'Demo default')
+        self.assertEqual((row['false_non_matches'], study['test_genuine_pairs']), (1, 4))
+        self.assertEqual((row['false_matches'], study['test_impostor_pairs']), (1, 12))
+        self.assertEqual((row['enrolled_denied'], row['outsiders_passed']), (1, 1))
+        self.assertAlmostEqual(row['fnir'], 0.5)
+        self.assertAlmostEqual(row['fpir'], 0.5)
+        genuine, impostor = pairs(scores, np.array([1, 3]))
+        self.assertEqual((genuine.size, impostor.size), (2, 2))
 
-
-class RateTests(unittest.TestCase):
-    def test_gate_rates(self):
-        enrolled = np.array([axis(0), axis(1), axis(2), axis(3)])
-        # Queries: person 0 matches (0.9), person 1 is a weak match (0.3), outsiders 2 and 3 score 0.6 and 0.1
-        # against the two-person gallery.
-        query = np.array([axis(0, 0.9), axis(1, 0.3), axis(0, 0.6), axis(1, 0.1)])
-        result = rates(enrolled, query, 2, 0.5)
-        self.assertEqual((result['enrolled_queries'], result['outsider_queries']), (2, 2))
-        self.assertAlmostEqual(result['fnir'], 0.5)   # person 1 denied
-        self.assertAlmostEqual(result['fpir'], 0.5)   # outsider 2 passes
-        self.assertAlmostEqual(result['min_margin'], 0.1)
-        self.assertIsNone(rates(enrolled, query, 4, 0.5)['fpir'])   # no outsiders left
-
-    def test_render_without_cipher_rows(self):
-        row = dict(packing='vertical', people=2, query_mode='plain', queries=2, result_ciphertexts=1, core_ms=1.0,
-                   core_min_ms=1.0, core_max_ms=1.0, match_ms=1.0, partial_decrypt_ms=1.0, fusion_ms=1.0, fp64_ms=0.001,
-                   rebuild_ms=5.0, max_abs_error=1e-11, decision_mismatches=0, enrolled_denied=0, outsider_passed=0,
-                   enrolled_queries=2, outsider_queries=2, fnir=0.5, fpir=None, min_margin=0.1)
-        report = dict(date='d', dataset='toy', model='m', threshold=0.5, parties=3, queries_per_configuration=2,
-                      environment=dict(cpus=1), rows=[row], accuracy=dict(
-                          people=4, genuine_pairs=4, impostor_pairs=12, genuine_mean=0.5, impostor_mean=0.0,
-                          impostor_max=0.6, sweep=[dict(threshold=0.5, fnmr=0.25, fmr=0.0, false_matches=0)]))
+    def test_render(self):
+        base = dict(queries=3, latency_min_ms=1.0, latency_max_ms=3.0, result_ciphertexts=1, update_ms=20.0,
+                    max_abs_error=1e-11, decisions_changed=0)
+        rows = [dict(base, packing='horizontal', query=q, per_company=n, people=3*n, latency_ms=100.0*n)
+                for q in ('encrypted', 'in the clear') for n in (16, 17)]
+        scores = np.full((8, 8), 0.05)
+        np.fill_diagonal(scores, 0.9)
+        report = dict(date='d', dataset='toy', model='m', people=8, threshold=0.5, parties=3,
+                      queries_per_configuration=20, table1=rows, table2=table_two(scores, 0.5, gate_people=2))
         text = render(report)
-        self.assertIn('0.50 ← gate', text)
-        self.assertIn('| 2 | vertical | 1 |', text)
-        self.assertIn('| 2 | 25.00% | 50.00% (2) | < 43.750% | — (2) |', text)   # 1-(1-3/12)^2 with no false match
+        self.assertIn('| horizontal | encrypted | 1600 | 1700 |', text)
+        self.assertIn('| horizontal | in the clear | 17 | 51 | 1700 (1.0–3.0) | 1 | 20.0 | 1.00e-11 |', text)
+        self.assertIn('| Demo default | 0.500 | 0.0000% (0) | 0.00% (0) | 0.00% (0) | 0.00% (0) |', text)
 
 
 if __name__ == '__main__':

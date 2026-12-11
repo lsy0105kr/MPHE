@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 
 DEMO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-parties="" threshold="" port="" query_mode="cipher" packing="horizontal"
+port=""
 data_dir="$DEMO_ROOT/local/enrollments"
 interactive=1 build=1 check_only=0
 python_bin="${MPHE_PYTHON:-$DEMO_ROOT/.venv/bin/python}"
@@ -11,10 +11,6 @@ python_bin="${MPHE_PYTHON:-$DEMO_ROOT/.venv/bin/python}"
 usage() {
     cat <<'HELP'
 Usage: ./demo.sh [options]
-  --parties N         Company count, N >= 2 (default: 3)
-  --threshold X       Matching threshold in [-1, 1] (default: 0.5)
-  --query-mode M      Query path: cipher (encrypted query) or plain (default: cipher)
-  --packing P         Database layout: none, horizontal or vertical (default: horizontal)
   --port P            Local HTTP port (default: 8765)
   --data-dir PATH     Persistent employee registry directory
   --non-interactive   Use defaults for omitted values; do not prompt
@@ -23,18 +19,16 @@ Usage: ./demo.sh [options]
   --check             Validate configuration/prerequisites; do not build or start
   -h, --help          Show help
 
+Company count, threshold, packing layout and query encryption are set in the web UI.
 No packages or models are downloaded. Ctrl+C stops server and C++ worker.
 HELP
 }
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 while (($#)); do
     case "$1" in
-        --parties|--threshold|--port|--data-dir|--query-mode|--packing)
+        --port|--data-dir)
             (($# >= 2)) || fail "Missing value for $1"
             case "$1" in
-                --parties) parties="$2";; --threshold) threshold="$2";;
-                --packing) [[ "$2" == none || "$2" == horizontal || "$2" == vertical ]] || fail "--packing must be none, horizontal or vertical"; packing="$2";;
-                --query-mode) [[ "$2" == plain || "$2" == cipher ]] || fail "--query-mode must be plain or cipher"; query_mode="$2";;
                 --port) port="$2";; --data-dir) [[ -n "$2" ]] || fail "--data-dir cannot be empty"; data_dir="$2";;
             esac
             shift 2;;
@@ -58,18 +52,12 @@ ask() {
     fi
     printf '%s' "${answer:-$fallback}"
 }
-[[ -n "$parties" ]] || parties="$(ask 'Companies (N >= 2)' 3)"
-[[ -n "$threshold" ]] || threshold="$(ask 'Threshold (-1 .. 1)' 0.5)"
 [[ -n "$port" ]] || port="$(ask 'HTTP port' 8765)"
 
-"$python_bin" - "$parties" "$threshold" "$port" <<'PY'
-import math, sys
+"$python_bin" - "$port" <<'PY'
+import sys
 try:
-    n, threshold, port = int(sys.argv[1]), float(sys.argv[2]), int(sys.argv[3])
-    if not sys.argv[1].isascii() or not sys.argv[1].isdigit() or n < 2:
-        raise ValueError('company count must be an integer >= 2')
-    if not math.isfinite(threshold) or not -1 <= threshold <= 1:
-        raise ValueError('threshold must be finite and within [-1, 1]')
+    port = int(sys.argv[1])
     if not 1 <= port <= 65535:
         raise ValueError('port must be an integer in [1, 65535]')
 except (ValueError, OverflowError) as exc:
@@ -92,7 +80,7 @@ if ((build)); then
 else
     [[ -x "$DEMO_ROOT/build/mpckks_membership" ]] || fail 'C++ binary missing. Run without --no-build.'
 fi
-printf '\nCompanies: %s  |  threshold: %s  |  port: %s\nRegistry: %s\n' "$parties" "$threshold" "$port" "$data_dir"
+printf '\nPort: %s\nRegistry: %s\n' "$port" "$data_dir"
 if ((check_only)); then
     printf 'Check OK. No server started; port availability is checked on launch.\n'
     exit 0
@@ -130,5 +118,4 @@ if ((build)); then
 fi
 printf '\nOpen http://localhost:%s\nPress Ctrl+C to stop.\n\n' "$port"
 exec "$python_bin" "$DEMO_ROOT/scripts/webcam_demo.py" \
-    --parties "$parties" --threshold "$threshold" --port "$port" --data-dir "$data_dir" \
-    --query-mode "$query_mode" --packing "$packing"
+    --port "$port" --data-dir "$data_dir"

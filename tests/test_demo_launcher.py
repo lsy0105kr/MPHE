@@ -16,19 +16,19 @@ SCRIPT=ROOT/'demo.sh'
 
 class LauncherTests(unittest.TestCase):
     def test_configuration_and_prompts(self):
-        result=subprocess.run([str(SCRIPT),'--interactive','--check'],input='8\n0.65\n8877\n',
+        result=subprocess.run([str(SCRIPT),'--interactive','--check'],input='8877\n',
             text=True,capture_output=True,cwd='/tmp',timeout=15)
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertIn('== MPHE DEMO ==',result.stdout)
-        self.assertIn('Companies: 8',result.stdout)
-        self.assertIn('threshold: 0.65',result.stdout)
+        self.assertIn('Port: 8877',result.stdout)
         self.assertIn('No server started',result.stdout)
-        self.assertIn('Companies (N >= 2)',result.stderr)
+        self.assertIn('HTTP port',result.stderr)
         self.assertTrue(os.access(SCRIPT,os.X_OK))
 
     def test_invalid_inputs(self):
-        for args in (['--parties','1'],['--threshold','nan'],['--threshold','1.1'],
-                     ['--port','65536'],['--data-dir',''],['--unknown'],['--parties']):
+        # Company count, threshold, packing and query mode moved to the UI and are no longer launcher options.
+        for args in (['--parties','3'],['--threshold','0.5'],['--packing','vertical'],['--query-mode','plain'],
+                     ['--port','65536'],['--port','0'],['--data-dir',''],['--unknown'],['--port']):
             result=subprocess.run([str(SCRIPT),'--non-interactive','--check',*args],
                 text=True,capture_output=True,timeout=15)
             self.assertNotEqual(result.returncode,0,args)
@@ -37,16 +37,16 @@ class LauncherTests(unittest.TestCase):
         with socket.socket() as busy:
             busy.bind(('127.0.0.1',0));busy.listen()
             port=busy.getsockname()[1]
-            result=subprocess.run([str(SCRIPT),'--non-interactive','--no-build','--parties','2',
-                '--threshold','0.5','--port',str(port)],text=True,capture_output=True,timeout=15)
+            result=subprocess.run([str(SCRIPT),'--non-interactive','--no-build',
+                '--port',str(port)],text=True,capture_output=True,timeout=15)
             self.assertNotEqual(result.returncode,0)
             self.assertIn('unavailable',result.stderr)
             # A replacement value is actually read; a free port then launches normally.
             with socket.socket() as free:
                 free.bind(('127.0.0.1',0));replacement=free.getsockname()[1]
             with tempfile.TemporaryDirectory() as directory:
-                process=subprocess.Popen([str(SCRIPT),'--interactive','--no-build','--parties','2',
-                    '--threshold','0.5','--port',str(port),'--data-dir',directory],
+                process=subprocess.Popen([str(SCRIPT),'--interactive','--no-build',
+                    '--port',str(port),'--data-dir',directory],
                     stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
                 try:
                     process.stdin.write(str(replacement)+'\n');process.stdin.flush()
@@ -71,7 +71,7 @@ class LauncherTests(unittest.TestCase):
             reserve.bind(('127.0.0.1',0));port=reserve.getsockname()[1]
         with tempfile.TemporaryDirectory() as directory:
             process=subprocess.Popen([str(SCRIPT),'--non-interactive','--no-build',
-                '--parties','2','--threshold','0.6','--port',str(port),'--data-dir',directory],
+                '--port',str(port),'--data-dir',directory],
                 stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,cwd='/tmp')
             try:
                 deadline=time.monotonic()+20
@@ -85,9 +85,10 @@ class LauncherTests(unittest.TestCase):
                     except (URLError,TimeoutError):
                         if time.monotonic()>deadline:raise
                         time.sleep(0.1)
-                self.assertEqual(state['worker']['parties'],2)
+                self.assertEqual(state['worker']['parties'],3)
                 self.assertTrue(state['worker']['ready'])
-                self.assertEqual(state['threshold'],0.6)
+                self.assertEqual(state['threshold'],0.5)
+                self.assertEqual(state['query_mode'],'cipher')
                 # The launcher defaults to the horizontal layout (16 people per 8192-slot ciphertext).
                 self.assertEqual(state['packing'],'horizontal')
                 self.assertEqual(state['worker']['ckks']['logical_slots'],8192)

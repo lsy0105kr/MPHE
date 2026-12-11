@@ -34,7 +34,7 @@ class PackingTests(unittest.TestCase):
                     for score in report['query']['scores']:
                         self.assertLess(abs(score['ckks']-score['fp64']), 1e-4)
                     stages = report['error_stages']['stages']
-                    self.assertGreaterEqual(len(stages), 0 if packing == 'diagonal' else 3)  # diagonal is not instrumented
+                    self.assertGreaterEqual(len(stages), 3)
                     for stage in stages:
                         self.assertLess(stage['max_abs_error'], 1e-6)
                         self.assertGreater(stage['compared_slots'], 0)
@@ -61,19 +61,28 @@ class PackingTests(unittest.TestCase):
         self.assertEqual(self.run_layout('horizontal', ('plain', 'cipher'), 'AB'), 2)
 
     def test_vertical_single_result_ciphertext(self):
-        self.assertEqual(self.run_layout('vertical', ('plain',), 'A'), 1)
+        self.assertEqual(self.run_layout('vertical', ('plain', 'cipher'), 'A'), 1)
 
     def test_diagonal_one_score_per_slot(self):
         # HyDia layout: both query paths, one result ciphertext, scores land in each person's own slot.
         self.assertEqual(self.run_layout('diagonal', ('plain', 'cipher'), 'A'), 1)
 
-    def test_vertical_rejects_encrypted_query(self):
+    def test_horizontal_reencrypts_only_changed_block(self):
         with tempfile.TemporaryDirectory() as folder:
-            worker = CppWorker(ROOT/'build/mpckks_membership', 2, Path(folder)/'worker.log', packing='vertical')
+            worker = CppWorker(ROOT/'build/mpckks_membership', 2, Path(folder)/'worker.log', packing='horizontal')
             try:
-                worker.call('init', threshold=0.7, enrollments=[])
-                with self.assertRaises(WorkerError):
-                    worker.call('query', query=dict(id='q', values=walsh(1)), query_mode='cipher')
+                rows = [dict(id=f'p{i:02d}', company='A', values=walsh(i)) for i in range(34)]  # blocks of 16, 16, 2
+                worker.call('init', threshold=0.7, enrollments=rows[:33])
+                query = dict(id='q', values=walsh(3))
+                worker.call('query', query=query, query_mode='plain')
+                before = worker.status
+                self.assertEqual(before['packing']['stored_ciphertexts'], 3)
+                worker.call('add', enrollment=rows[33])
+                self.assertTrue(worker.call('query', query=query, query_mode='plain')['passed'])
+                after = worker.status
+                self.assertEqual(after['template_encrypt_count'] - before['template_encrypt_count'], 1)
+                self.assertEqual(after['ciphertext_fingerprints']['p00'], before['ciphertext_fingerprints']['p00'])
+                self.assertNotEqual(after['ciphertext_fingerprints']['p32'], before['ciphertext_fingerprints']['p32'])
             finally:
                 worker.close()
 

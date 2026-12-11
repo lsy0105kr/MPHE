@@ -19,7 +19,8 @@ For the best-scoring template the worker re-runs the pipeline one stage at a tim
 | --- | --- |
 | none | enrollment ciphertext, (query ciphertext), slot-wise product, 512-slot sum |
 | horizontal | block ciphertext, (query ciphertext), slot-wise product, block sums, slot mask |
-| vertical | column ciphertext, running sum of scalar products at 1, 8, 64 and 512 terms |
+| vertical | column ciphertext, (query coordinate ciphertext), running sum of products at 1, 8, 64 and 512 terms |
+| diagonal | diagonal ciphertext, (query ciphertext), running sum of products at 1, 8, 64 and 512 terms |
 
 Reading it:
 

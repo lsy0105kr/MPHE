@@ -16,23 +16,15 @@ Finish [Setup](#setup) first, then in WSL/Linux:
 ./demo.sh
 ```
 
-```text
-== MPHE DEMO ==
-12/14 Research demo
-Companies (N >= 2) [3]:
-Threshold (-1 .. 1) [0.5]:
-HTTP port [8765]:
-```
-
-Open http://localhost:8765 in Windows Chrome or Edge. Ctrl+C stops the server and the C++ worker.
+It asks for the HTTP port (default 8765), builds incrementally and starts the server. Open http://localhost:8765 in Windows Chrome or Edge. Ctrl+C stops the server and the C++ worker.
 
 ```bash
-./demo.sh --non-interactive --parties 8 --threshold 0.5
-./demo.sh --packing vertical
+./demo.sh --port 8766
+./demo.sh --non-interactive --no-build
 ./demo.sh --non-interactive --check    # validate prerequisites only
 ```
 
-The UI text is Korean. Labels below are given as they appear on screen.
+Everything else (company count, threshold, packing layout, query encryption) is set in the web UI. The UI text is Korean; labels below are given as they appear on screen.
 
 ## Demo workflow
 
@@ -42,21 +34,32 @@ The UI text is Korean. Labels below are given as they appear on screen.
 4. Change the threshold and press **적용**. Keys and stored ciphertexts are reused.
 5. Delete an employee in the **등록 관리** tab, or remove the JPG under `local/enrollments/`.
 
-The left panel (**설정**) holds the threshold, dataset controls and log export. The tabs at the bottom are 프로토콜 (protocol), 성능 (speed), 오차·진단 (error and diagnostics), 등록 관리 (enrollments) and 설정 메모 (setup notes). See the [demo guide](docs/demo-guide.md) for details.
+The left panel (**설정**) holds the threshold, the run settings, dataset controls and log export. The tabs at the bottom are 프로토콜 (protocol), 성능 (speed), 오차·진단 (error and diagnostics), 등록 관리 (enrollments) and 설정 메모 (setup notes). See the [demo guide](docs/demo-guide.md) for details.
 
-## Packing layouts
+## Run settings
 
-Chosen at launch with `--packing` (default `horizontal`). The joint keys and the encrypted gallery are specific to a layout.
+**실행 설정** in the settings panel is collapsed by default. Expanded, it has a switch for query encryption and, behind an **적용** button, the packing layout and the company count.
+
+<img src="docs/images/run-settings.png" alt="Run settings expanded" width="320">
+
+| Setting | Default | When changed |
+| --- | --- | --- |
+| 질의 암호화 (encrypt the query) | on | applies from the next match |
+| 패킹 (packing layout) | horizontal | worker restart, new joint keys, gallery re-encrypted |
+| 회사 수 (company count) | 3 | worker restart, new joint keys |
+
+With query encryption on, the Gate encrypts the camera embedding under the joint public key before matching, so it could come from a camera the Gate does not control. With it off, the Gate multiplies the plaintext embedding into the encrypted database.
+
+Packing layouts (one ciphertext has 8192 slots, enough for 16 embeddings):
 
 | Layout | Database | Query circuit | Result ciphertexts |
 | --- | --- | --- | --- |
-| none | one person per ciphertext, 512 slots | 1 multiplication, 9 rotations | one per person |
-| horizontal | 16 people per ciphertext, 8192 slots | per block: 1 multiplication, 9 rotations, slot mask | people / 16 |
-| vertical | ciphertext k holds coordinate k of everyone, 512 ciphertexts | 512 scalar multiplications and additions | 1 |
+| none | one person per ciphertext | 1 multiplication, 9 rotations per person | one per person |
+| horizontal | 16 people per ciphertext, per company | per block: 1 multiplication, 9 rotations, slot mask | people / 16 |
+| vertical | ciphertext k holds coordinate k of everyone (512 ciphertexts) | 512 scalar multiplications; an encrypted query needs 512 query ciphertexts | 1 |
+| diagonal | HyDia: ciphertext i holds the i-th diagonal of each 512×512 block (512 ciphertexts) | query rotated 511 times, 512 multiplications, 1 relinearization | 1 |
 
-After the block sums in the horizontal layout, slots other than 0, 512, 1024, ... still hold partial sums. A plaintext mask zeroes them before decryption. The vertical layout uses no rotation or key switching, supports the plaintext query path only, and holds up to 8192 people. A gallery change triggers 512 encryptions per non-empty company at the next query.
-
-The demo encrypts the query as well: the Gate encrypts its camera embedding under the joint public key before matching (`Enc(q) × Enc(x)`). `--query-mode plain` sends the query in the clear instead (`q × Enc(x)`), which the vertical layout always does. The two paths are compared in the [testbench](testbench/README.md).
+After the block sums of the horizontal layout, slots other than 0, 512, 1024, ... still hold partial sums; a plaintext mask zeroes them before decryption. When an employee is added, the horizontal layout re-encrypts only the block that changed, while the vertical and diagonal layouts re-encrypt their 512 ciphertexts. The diagonal layout follows [HyDia](https://petsymposium.org/popets/2025/popets-2025-0146.pdf) (PoPETs 2025) but rotates by one slot repeatedly with a single joint rotation key instead of using 511 keys.
 
 ## Datasets and log export
 
@@ -66,7 +69,7 @@ The settings panel can enroll LFW identities (a count per company) and the SOR l
 
 ## Error diagnostics
 
-Every match re-runs the pipeline for the best-scoring template one stage at a time, jointly decrypts each intermediate ciphertext and compares it with the FP64 value of the same stage. Each row is the error accumulated up to that stage.
+Every match re-runs the pipeline for the best-scoring template one stage at a time, jointly decrypts each intermediate ciphertext and compares it with the FP64 value of the same stage. Each row is the error accumulated up to that stage. All four layouts and both query paths are instrumented.
 
 ![Measured error per stage](docs/images/error-stages.png)
 
@@ -76,56 +79,63 @@ With one multiplication the final error stays near 1e-11, far below the margin b
 
 ## Cryptographic path
 
-A alone calls `KeyGen()`. Every other party calls `MultipartyKeyGen(pk_A, false, true)` with the same `pk_A`. Public-key, key-switch, EvalMult, EvalSum (layout none) and rotation-key (horizontal) contributions are combined by balanced binary trees. No joint secret key is constructed.
+A alone calls `KeyGen()`. Every other party calls `MultipartyKeyGen(pk_A, false, true)` with the same `pk_A`. Public-key, key-switch, EvalMult, EvalSum (layout none) and rotation-key (horizontal, diagonal) contributions are combined by balanced binary trees. No joint secret key is constructed.
 
 Scores are decrypted with A's `MultipartyDecryptLead`, the other parties' `MultipartyDecryptMain`, and `MultipartyDecryptFusion` with N shares per result ciphertext. All N parties are required. No bootstrapping is used.
 
 | Setting | Value |
 | --- | --- |
 | Library | OpenFHE 1.6.1 |
-| Embedding | 512D unit vectors, InsightFace `buffalo_sc` by default |
+| Embedding | 512D unit vectors, InsightFace `buffalo_sc` |
 | Multiplicative depth / scaling | 3 / 50 bits |
 | Security / ring dimension | `HEStd_128_classic` / 16384 |
-| Slots | 512 (none), 8192 (horizontal, vertical) |
+| Slots | 512 (none), 8192 (horizontal, vertical, diagonal) |
 | Default threshold / numerical tolerance | 0.5 / `1e-4` |
 
-The 0.5 threshold is an arbitrary demo policy, not a calibrated operating point.
+## Testbench results
 
-## Evaluation
+`./testbench/run.sh` runs the pipeline on real face embeddings and writes two tables. Results below are from 2026-12-11 on LFW (1084 people with two usable photos, first enrolled, second queried, 3 companies). Method and full tables: [testbench/README.md](testbench/README.md), [testbench/RESULTS.md](testbench/RESULTS.md).
 
-`./testbench/run.sh` runs the pipeline on real face embeddings. Results below are from 2026-12-10 on LFW: 1084 people with two usable photos each, first photo enrolled, second queried, `buffalo_sc`, 3 companies. Full tables are in [testbench/RESULTS.md](testbench/RESULTS.md).
+**Table 1.** Median query latency in ms (CKKS core) by people per company:
 
-**No encryption vs CKKS.** All 1,175,056 pairs (1,084 genuine, 1,173,972 impostor) were scored both ways. The largest score difference was 4.1e-11 and no pair changed sides at any threshold, so the error rates are identical:
+| Layout | Query | 1 | 8 | 16 | 17 | 32 | 64 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| none | encrypted | 345 | 2628 | 5070 | 5409 | 10192 | 20359 |
+| none | in the clear | 305 | 2381 | 4636 | 4917 | 9256 | 18613 |
+| horizontal | encrypted | 429 | 430 | 418 | 814 | 829 | 1641 |
+| horizontal | in the clear | 392 | 386 | 384 | 740 | 765 | 1540 |
+| vertical | encrypted | 8871 | 8784 | 8679 | 8688 | 8510 | 8620 |
+| vertical | in the clear | 1299 | 1282 | 1273 | 1262 | 1261 | 1277 |
+| diagonal | encrypted | 7377 | 7408 | 7301 | 7352 | 7374 | 7391 |
+| diagonal | in the clear | 2621 | 2616 | 2610 | 2610 | 2620 | 2612 |
 
-| θ | FNMR unencrypted | FNMR CKKS | FMR unencrypted | FMR CKKS | Decisions changed |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.30 | 1.20% | 1.20% | 0.0052% | 0.0052% | 0 |
-| 0.40 | 4.34% | 4.34% | 0% | 0% | 0 |
-| 0.50 (demo default) | 13.65% | 13.65% | 0% | 0% | 0 |
+At 64 people per company (192 in total):
 
-FNMR is the share of same-person pairs scoring below θ, FMR the share of different-person pairs at or above θ.
-
-**Gallery size and layout.** CKKS core latency in ms, query sent in the clear:
-
-| People | none | horizontal | vertical | Max CKKS error | Outsider passes gate (predicted) |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 10 | 1176 | 375 | 1289 | 2.2e-11 | < 0.003% |
-| 100 | 10063 | 1187 | 1352 | 2.5e-11 | < 0.026% |
-| 1000 | — | 8178 | 1247 | 4.0e-11 | < 0.26% |
-
-The gate's false-pass rate follows from the 1:1 rate as FPIR = 1 − (1 − FMR)^N. No impostor pair reached 0.5, so the last column is a rule-of-3 upper bound. The horizontal layout costs about 0.13 s per 16 people; the vertical layout stays near 1.3 s and overtakes it at around 100 people, but pays about 19 s of re-encryption whenever the gallery changes. Encrypting the query as well is 7 to 9% slower with the same error.
-
-**Choosing θ.** Thresholds picked on one half of the people and applied to the other half (542 people, 293,222 impostor pairs):
-
-| Rule | θ | Same person passed | Different person passed |
+| Layout | Result ciphertexts | Enrollment change ms | Max CKKS error |
 | --- | ---: | ---: | ---: |
-| Demo default | 0.500 | 480 / 542 | 0 |
-| FMR = 0.1% on dev | 0.231 | 541 / 542 | 321 |
-| FMR = 0.01% on dev | 0.293 | 538 / 542 | 18 |
-| Above every dev impostor score | 0.359 | 534 / 542 | 0 |
-| Same, plus 0.05 margin | 0.409 | 520 / 542 | 0 |
+| none | 192 | 12 | 1.1e-11 |
+| horizontal | 12 | 72 | 2.7e-11 |
+| vertical | 1 | 18313 | 3.6e-11 |
+| diagonal | 1 | 17883 | 4.1e-11 |
 
-The counts are the same under CKKS. At 0.5 the face model rejects about one enrolled person in eight on this dataset; a threshold near 0.36 to 0.41 rejects far fewer and still passed no impostor pair.
+- One ciphertext per person grows linearly, about 0.1 s per person. The horizontal layout is flat up to 16 people per company and doubles at the 17th.
+- The vertical and diagonal layouts do not depend on the gallery size and return one result ciphertext, but an enrollment change costs about 18 s against tens of milliseconds for horizontal.
+- Encrypting the query costs 7 to 10% with the none and horizontal layouts, 2.8x with diagonal and 6.8x with vertical, which then needs 512 query ciphertexts.
+- The largest CKKS error over all 48 configurations was 4.4e-11, and no decision differed from the unencrypted computation.
+
+**Table 2.** Threshold rules. θ is chosen on one half of the people and applied to the other half (542 people; 542 genuine and 293,222 impostor pairs; gate with 192 enrolled and 192 outside people). All scores come from the encrypted pipeline. Counts in parentheses.
+
+| Rule | θ | FMR | FNMR | FNIR | FPIR |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Demo default | 0.500 | 0% (0) | 11.44% (62) | 10.42% (20) | 0% (0) |
+| Equal error rate on dev | 0.172 | 0.9061% (2657) | 0.18% (1) | 0% (0) | 80.21% (154) |
+| FMR = 1% on dev | 0.170 | 0.9713% (2848) | 0.18% (1) | 0% (0) | 81.77% (157) |
+| FMR = 0.1% on dev | 0.231 | 0.1095% (321) | 0.18% (1) | 0% (0) | 13.02% (25) |
+| FMR = 0.01% on dev | 0.293 | 0.0061% (18) | 0.74% (4) | 1.04% (2) | 0% (0) |
+| Above every dev impostor score | 0.359 | 0% (0) | 1.48% (8) | 1.04% (2) | 0% (0) |
+| Same, plus 0.05 | 0.409 | 0% (0) | 4.06% (22) | 3.65% (7) | 0% (0) |
+
+FMR and FNMR are 1:1 rates over all pairs; FNIR is an enrolled person denied by the gate and FPIR a person outside the gallery passing it. A threshold that looks safe in 1:1 terms is not safe at the gate: FMR 0.1% lets 13% of outsiders through a gallery of 192. The demo default of 0.5 passes no outsider but denies about one enrolled person in ten on this dataset; 0.36 to 0.41 keeps FPIR at zero here with far fewer denials.
 
 Latency is sequential and single-process with no network cost, and varies with machine state. People whose photos lack exactly one detected face are excluded, which favours cleaner images.
 
@@ -171,7 +181,7 @@ MPLCONFIGDIR=/tmp/mphe-matplotlib NO_ALBUMENTATIONS_UPDATE=1 \
 for t in tests/*.cjs; do node "$t"; done    # Node 16 or newer
 ```
 
-25 Python tests and 5 Node tests cover worker reuse, enrollment add/remove, restart recovery, threshold changes, real ArcFace input, the three packing layouts with their error stages, and log export.
+25 Python tests and 5 Node tests cover worker reuse, enrollment add/remove, restart recovery, threshold changes, real ArcFace input, the four packing layouts with both query paths and their error stages, block-level re-encryption, the launcher, log export and the testbench arithmetic.
 
 ## Research scope
 
@@ -179,6 +189,7 @@ This is a single-process research simulator, not a deployed private Gate.
 
 - Numeric scores are revealed after Fusion and compared with the threshold in plaintext. Encrypted comparison and a one-bit output are not implemented.
 - One C++ worker holds every secret-key share and the plaintext vectors used for FP64 validation. The Python server holds enrollment photos and embeddings. Role views in the UI are explanatory, not access control.
+- With query encryption on, the worker itself encrypts the query; a separate camera party is not modelled.
 - Decryption is N-of-N. OpenFHE 1.6.1 CKKS has no t-of-N mode.
 - Company join/leave rekeying, computation integrity proofs and distributed execution are out of scope.
 - Photos, models, embeddings, keys and logs stay under `local/` and out of Git.
@@ -186,7 +197,7 @@ This is a single-process research simulator, not a deployed private Gate.
 ## Documents
 
 - [Demo guide](docs/demo-guide.md)
+- [Testbench](testbench/README.md) and [results](testbench/RESULTS.md)
 - [CKKS precision and error diagnostics](docs/ckks-precision.md)
-- [Evaluation testbench](testbench/README.md)
-- [Presentation slides](docs/slides/MPHE-v5.pptx)
 - [Threshold output and DB validation design notes](docs/threshold-output-and-db-validation.md)
+- [Presentation slides](docs/slides/MPHE-v5.pptx)

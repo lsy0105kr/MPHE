@@ -20,7 +20,8 @@ import datasets
 import log_export
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKINGS = ('none', 'horizontal', 'vertical')
+PACKINGS = ('none', 'horizontal', 'vertical', 'diagonal')
+MAX_PARTIES = 26
 MAX_PEOPLE = 3000  # menu guard; vertical packing itself holds 8192
 
 
@@ -124,6 +125,26 @@ class Demo:
 
     def event(self, kind, detail):
         self.events.append(dict(time=time.strftime('%H:%M:%S'), kind=kind, detail=detail))
+
+    def settings(self, parties=None, packing=None, query_mode=None):
+        """Run settings changed from the UI. Query encryption applies to the next match; a new company count or
+        layout needs new joint keys and a re-encrypted gallery, so the worker is restarted."""
+        parties = self.args.parties if parties is None else parties
+        packing = self.packing if packing is None else packing
+        query_mode = self.query_mode if query_mode is None else query_mode
+        if type(parties) is not int or not 2 <= parties <= MAX_PARTIES:
+            raise ValueError(f'Company count must be an integer from 2 to {MAX_PARTIES}')
+        if packing not in PACKINGS or query_mode not in ('cipher', 'plain'):
+            raise ValueError('Unknown packing or query path')
+        self.query_mode = query_mode
+        if parties != self.args.parties or packing != self.packing:
+            self.args.parties, self.packing = parties, packing
+            self.companies = [company_name(i) for i in range(parties)]
+            self.gallery = [r for r in self.all_gallery if r['company'] in self.companies]
+            self.close()
+        self.ensure_worker()
+        self.event('설정', f'회사 {parties}곳 · 패킹 {self.packing} · 질의 {"암호화" if query_mode == "cipher" else "평문"}')
+        return dict(state=self.state())
 
     def embedding(self, key, raw):
         """Cached (values, jpeg) for a dataset image, or None when the image has no single usable face."""
@@ -396,8 +417,6 @@ class Demo:
             query_mode = body.get('query_mode', self.query_mode)
             if query_mode not in ('cipher', 'plain'):
                 raise ValueError('query_mode must be "cipher" or "plain"')
-            if self.packing == 'vertical':
-                query_mode = 'plain'  # the vertical layout only has a plaintext-query circuit
             # Diagnostics always run; they are timed separately and never enter the core timers or the Gate object.
             report = worker.call('query', query=query, trace=True, query_mode=query_mode, precision_debug=True)
         except WorkerError as exc:
@@ -483,7 +502,7 @@ def handler_for(demo):
                 self.reply(403, dict(error='Open the demo from its local URL'))
                 return
             if self.path not in ('/capture', '/delete-enrollment', '/restart-worker', '/threshold',
-                                 '/dataset', '/export-log'):
+                                 '/settings', '/dataset', '/export-log'):
                 self.reply(404, dict(error='Not found'))
                 return
             try:
@@ -493,7 +512,9 @@ def handler_for(demo):
                 body = json.loads(self.rfile.read(length))
                 if not isinstance(body, dict):
                     raise ValueError('Expected a JSON object')
-                if self.path == '/export-log':
+                if self.path == '/settings':
+                    self.reply(200, demo.settings(body.get('parties'), body.get('packing'), body.get('query_mode')))
+                elif self.path == '/export-log':
                     self.reply(200, demo.export_log())
                 elif self.path == '/dataset':
                     if body.get('op') == 'add':
@@ -524,7 +545,7 @@ def main():
     parser.add_argument('--query-mode', choices=('cipher', 'plain'), default='cipher',
                         help='Default query path: plain = Gate plaintext q x Enc(x); cipher = Enc(q) x Enc(x)')
     parser.add_argument('--packing', choices=PACKINGS, default='horizontal',
-                        help='Database layout: none (1 person/ciphertext), horizontal (16), vertical (coordinate-wise)')
+                        help='Initial database layout; the UI can change it')
     parser.add_argument('--model-root', type=Path, default=ROOT/'local')
     parser.add_argument('--model', choices=('buffalo_sc', 'buffalo_l'), default='buffalo_sc')
     parser.add_argument('--binary', type=Path, default=ROOT/'build/mpckks_membership')

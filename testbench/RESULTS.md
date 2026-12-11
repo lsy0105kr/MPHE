@@ -1,90 +1,100 @@
-# Demo evaluation · lfw
+# Testbench results · lfw
 
-- Date: 2026-12-10 22:02
-- Dataset: lfw, 1084 people with two usable photos (first enrolled, second queried)
-- Face model: buffalo_sc. Gate threshold θ = 0.5
-- 3 companies, people assigned round-robin. 10 CKKS queries per configuration, half enrolled and half not
-- Machine: 22 logical CPUs, worker limited to OMP_NUM_THREADS=2, single process, sequential, no network
+- Date: 2026-12-11 20:57
+- Dataset: lfw, 1084 people with two usable photos (first enrolled, second queried). Face model buffalo_sc
+- 3 companies holding key shares. Single process, sequential, OMP_NUM_THREADS=2, no network, no face extraction time
+- Largest CKKS error in table 1: 4.41e-11. Decisions that differ from the unencrypted computation: 0
 
-## 1. Dataset accuracy and CKKS error
+## Table 1. Packing layout × query × gallery size
 
-1:1 comparison with no encryption (FP64 dot products): 1084 genuine pairs (mean 0.620), 1173972 impostor pairs (mean 0.007, max 0.361).
+Each cell is measured on up to 20 queries: enrolled people's second photos and people outside the gallery, half each. The encrypted and in-the-clear query run back to back for every query. One ciphertext holds 16 people, so the horizontal layout steps up at 17 people per company.
 
-Every one of these 1175056 pairs was also scored by the encrypted pipeline: encrypted database, joint decryption, vertical layout. Largest difference from the unencrypted score: 4.12e-11.
+### Query latency (median ms)
 
-| θ | FNMR unencrypted | FNMR CKKS | FMR unencrypted | FMR CKKS | False matches unencrypted / CKKS | Decisions changed |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.25 | 0.83% | 0.83% | 0.0460% | 0.0460% | 540 / 540 | 0 |
-| 0.30 | 1.20% | 1.20% | 0.0052% | 0.0052% | 61 / 61 | 0 |
-| 0.35 | 1.75% | 1.75% | 0.0003% | 0.0003% | 3 / 3 | 0 |
-| 0.40 | 4.34% | 4.34% | 0.0000% | 0.0000% | 0 / 0 | 0 |
-| 0.45 | 7.47% | 7.47% | 0.0000% | 0.0000% | 0 / 0 | 0 |
-| 0.50 ← gate | 13.65% | 13.65% | 0.0000% | 0.0000% | 0 / 0 | 0 |
-| 0.55 | 28.04% | 28.04% | 0.0000% | 0.0000% | 0 / 0 | 0 |
-| 0.60 | 42.16% | 42.16% | 0.0000% | 0.0000% | 0 / 0 | 0 |
+| Layout | Query | 1/company | 8/company | 16/company | 17/company | 32/company | 64/company |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| none | encrypted | 345 | 2628 | 5070 | 5409 | 10192 | 20359 |
+| none | in the clear | 305 | 2381 | 4636 | 4917 | 9256 | 18613 |
+| horizontal | encrypted | 429 | 430 | 418 | 814 | 829 | 1641 |
+| horizontal | in the clear | 392 | 386 | 384 | 740 | 765 | 1540 |
+| vertical | encrypted | 8871 | 8784 | 8679 | 8688 | 8510 | 8620 |
+| vertical | in the clear | 1299 | 1282 | 1273 | 1262 | 1261 | 1277 |
+| diagonal | encrypted | 7377 | 7408 | 7301 | 7352 | 7374 | 7391 |
+| diagonal | in the clear | 2621 | 2616 | 2610 | 2610 | 2620 | 2612 |
 
-FNMR: the same person scores below θ. FMR: a different person scores at or above θ. "Decisions changed" counts pairs whose unencrypted and CKKS scores fall on different sides of θ.
+### All measurements
 
-Sections 2 to 4 sample 130 encrypted queries across layouts and query paths. Their largest CKKS error was 3.98e-11 (horizontal, 1000 people, plain query). The closest plaintext best score to θ was 3.57e-04 away, 9.0e+06 times the largest error. Decisions changed by CKKS: 0.
+| Layout | Query | People per company | People | Latency ms (min–max) | Result ciphertexts | Enrollment change ms | Max CKKS error |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| none | encrypted | 1 | 3 | 345 (312–370) | 3 | 10.3 | 5.97e-12 |
+| none | encrypted | 8 | 24 | 2628 (2542–2859) | 24 | 12.2 | 9.55e-12 |
+| none | encrypted | 16 | 48 | 5070 (4967–5216) | 48 | 10.5 | 1.01e-11 |
+| none | encrypted | 17 | 51 | 5409 (5312–5490) | 51 | 11.5 | 9.71e-12 |
+| none | encrypted | 32 | 96 | 10192 (9950–10775) | 96 | 10.7 | 1.07e-11 |
+| none | encrypted | 64 | 192 | 20359 (20081–21176) | 192 | 12.2 | 1.10e-11 |
+| none | in the clear | 1 | 3 | 305 (287–341) | 3 | 10.3 | 2.87e-12 |
+| none | in the clear | 8 | 24 | 2381 (2319–2638) | 24 | 12.2 | 6.22e-12 |
+| none | in the clear | 16 | 48 | 4636 (4535–4718) | 48 | 10.5 | 5.31e-12 |
+| none | in the clear | 17 | 51 | 4917 (4791–4999) | 51 | 11.5 | 7.79e-12 |
+| none | in the clear | 32 | 96 | 9256 (9108–9696) | 96 | 10.7 | 8.81e-12 |
+| none | in the clear | 64 | 192 | 18613 (18241–19398) | 192 | 12.2 | 8.39e-12 |
+| horizontal | encrypted | 1 | 3 | 429 (407–461) | 3 | 14.7 | 2.18e-11 |
+| horizontal | encrypted | 8 | 24 | 430 (409–456) | 3 | 14.0 | 1.99e-11 |
+| horizontal | encrypted | 16 | 48 | 418 (399–465) | 3 | 31.0 | 2.24e-11 |
+| horizontal | encrypted | 17 | 51 | 814 (767–856) | 6 | 32.5 | 3.09e-11 |
+| horizontal | encrypted | 32 | 96 | 829 (781–898) | 6 | 45.0 | 3.00e-11 |
+| horizontal | encrypted | 64 | 192 | 1641 (1577–1742) | 12 | 72.1 | 2.74e-11 |
+| horizontal | in the clear | 1 | 3 | 392 (371–436) | 3 | 14.7 | 1.54e-11 |
+| horizontal | in the clear | 8 | 24 | 386 (360–412) | 3 | 14.0 | 1.83e-11 |
+| horizontal | in the clear | 16 | 48 | 384 (365–433) | 3 | 31.0 | 2.62e-11 |
+| horizontal | in the clear | 17 | 51 | 740 (715–869) | 6 | 32.5 | 2.77e-11 |
+| horizontal | in the clear | 32 | 96 | 765 (716–800) | 6 | 45.0 | 2.70e-11 |
+| horizontal | in the clear | 64 | 192 | 1540 (1465–1647) | 12 | 72.1 | 2.55e-11 |
+| vertical | encrypted | 1 | 3 | 8871 (8581–10473) | 1 | 18534 | 1.34e-11 |
+| vertical | encrypted | 8 | 24 | 8784 (8441–9052) | 1 | 17598 | 3.34e-11 |
+| vertical | encrypted | 16 | 48 | 8679 (8407–8909) | 1 | 18054 | 3.45e-11 |
+| vertical | encrypted | 17 | 51 | 8688 (8278–8941) | 1 | 18012 | 3.31e-11 |
+| vertical | encrypted | 32 | 96 | 8510 (8336–8762) | 1 | 18300 | 3.14e-11 |
+| vertical | encrypted | 64 | 192 | 8620 (8420–8928) | 1 | 18313 | 3.62e-11 |
+| vertical | in the clear | 1 | 3 | 1299 (1230–1366) | 1 | 18534 | 2.14e-11 |
+| vertical | in the clear | 8 | 24 | 1282 (1221–1417) | 1 | 17598 | 2.47e-11 |
+| vertical | in the clear | 16 | 48 | 1273 (1214–1318) | 1 | 18054 | 2.64e-11 |
+| vertical | in the clear | 17 | 51 | 1262 (1187–1335) | 1 | 18012 | 3.14e-11 |
+| vertical | in the clear | 32 | 96 | 1261 (1216–1325) | 1 | 18300 | 2.62e-11 |
+| vertical | in the clear | 64 | 192 | 1277 (1211–1332) | 1 | 18313 | 2.86e-11 |
+| diagonal | encrypted | 1 | 3 | 7377 (7192–7591) | 1 | 17765 | 1.89e-11 |
+| diagonal | encrypted | 8 | 24 | 7408 (7245–7574) | 1 | 18292 | 3.71e-11 |
+| diagonal | encrypted | 16 | 48 | 7301 (7217–7499) | 1 | 17786 | 4.41e-11 |
+| diagonal | encrypted | 17 | 51 | 7352 (7197–7780) | 1 | 17712 | 3.10e-11 |
+| diagonal | encrypted | 32 | 96 | 7374 (7232–7616) | 1 | 17665 | 3.38e-11 |
+| diagonal | encrypted | 64 | 192 | 7391 (7186–7501) | 1 | 17883 | 4.09e-11 |
+| diagonal | in the clear | 1 | 3 | 2621 (2530–2680) | 1 | 17765 | 1.47e-11 |
+| diagonal | in the clear | 8 | 24 | 2616 (2521–2719) | 1 | 18292 | 2.93e-11 |
+| diagonal | in the clear | 16 | 48 | 2610 (2493–2746) | 1 | 17786 | 2.23e-11 |
+| diagonal | in the clear | 17 | 51 | 2610 (2494–2693) | 1 | 17712 | 2.45e-11 |
+| diagonal | in the clear | 32 | 96 | 2620 (2541–2702) | 1 | 17665 | 2.63e-11 |
+| diagonal | in the clear | 64 | 192 | 2612 (2512–2720) | 1 | 17883 | 2.76e-11 |
 
-## 2. Gallery size
+Latency is the CKKS core time of one query against the whole gallery: query encode/encrypt, encrypted matching, partial decryption by every company, Fusion and the decision. Enrollment change is the encryption time caused by adding one employee to company A. The horizontal layout re-encrypts only the block that changed; the vertical and diagonal layouts re-encrypt all 512 ciphertexts of every company. The vertical layout with an encrypted query needs 512 query ciphertexts, one per coordinate.
 
-With N enrolled people the gate compares the best of N scores with θ, so its error rates follow from section 1: an outsider passes with probability FPIR = 1 − (1 − FMR)^N, and an enrolled person is denied with probability FNIR ≈ FNMR, independent of N. The table shows that prediction next to the rate counted on unencrypted best scores over every available query.
+## Table 2. Threshold rules
 
-| People | FNIR predicted | FNIR counted (queries) | FPIR predicted | FPIR counted (queries) | Min margin to θ | Max CKKS error | CKKS mismatches | none ms | horizontal ms | vertical ms |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 10 | 13.65% | 10.00% (10) | < 0.003% | 0.00% (1074) | 1.80e-02 | 2.21e-11 | 0 | 1176 | 375 | 1289 |
-| 100 | 13.65% | 8.00% (100) | < 0.026% | 0.00% (984) | 3.13e-03 | 2.53e-11 | 0 | 10063 | 1187 | 1352 |
-| 1000 | 13.65% | 13.30% (1000) | < 0.255% | 0.00% (84) | 3.57e-04 | 3.98e-11 | 0 | — | 8178 | 1247 |
+All scores are computed by the encrypted pipeline. People are split in two halves: θ is chosen on the dev half (542 people, 293222 impostor pairs) and applied to the test half (542 people). FMR and FNMR use every test pair (542 genuine, 293222 impostor). FNIR and FPIR use a gate with 192 enrolled test people, queried by those 192 people and by 192 other test people.
 
-No impostor pair reached θ in section 1, so the predicted FPIR is an upper bound from the rule of 3 (FMR < 3 / 1173972). Counted rates rest on the number of queries in parentheses; small counts are less reliable than the prediction. CKKS error, mismatches and latency are measured on the sampled encrypted queries; latency is the median CKKS core time with the query sent in the clear.
+| Rule | θ | FMR | FNMR | FNIR | FPIR |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Demo default | 0.500 | 0.0000% (0) | 11.44% (62) | 10.42% (20) | 0.00% (0) |
+| Equal error rate on dev (FNMR = FMR) | 0.172 | 0.9061% (2657) | 0.18% (1) | 0.00% (0) | 80.21% (154) |
+| FMR = 1% on dev | 0.170 | 0.9713% (2848) | 0.18% (1) | 0.00% (0) | 81.77% (157) |
+| FMR = 0.1% on dev | 0.231 | 0.1095% (321) | 0.18% (1) | 0.00% (0) | 13.02% (25) |
+| FMR = 0.01% on dev | 0.293 | 0.0061% (18) | 0.74% (4) | 1.04% (2) | 0.00% (0) |
+| Above every dev impostor score | 0.359 | 0.0000% (0) | 1.48% (8) | 1.04% (2) | 0.00% (0) |
+| Above every dev impostor score + 0.05 | 0.409 | 0.0000% (0) | 4.06% (22) | 3.65% (7) | 0.00% (0) |
 
-## 3. Query in the clear vs encrypted query
-
-Both columns use the encrypted database and joint decryption. They differ only in whether the Gate also encrypts its own camera embedding before matching. Section 1 is a different comparison: no encryption at all against the CKKS pipeline.
-
-| Layout | People | q in the clear ms | Enc(q) ms | clear / encrypted | Max error clear | Max error encrypted | Mismatches |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| none | 10 | 1176 | 1285 | 0.91 | 4.10e-12 | 4.82e-12 | 0 |
-| none | 100 | 10063 | 10858 | 0.93 | 8.47e-12 | 7.97e-12 | 0 |
-| horizontal | 10 | 375 | 421 | 0.89 | 1.95e-11 | 2.21e-11 | 0 |
-| horizontal | 100 | 1187 | 1287 | 0.92 | 2.47e-11 | 2.53e-11 | 0 |
-| horizontal | 1000 | 8178 | 8753 | 0.93 | 3.98e-11 | 3.27e-11 | 0 |
-
-The two paths are run back to back for each query.
-
-## 4. Horizontal vs vertical packing
-
-| People | Layout | Result ciphertexts | Core ms (min–max) | Matching ms | Partial decrypt ms | Fusion ms | Rebuild ms | Max error |
-| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 10 | horizontal | 3 | 375 (351–398) | 248 | 97 | 26 | 40 | 1.95e-11 |
-| 10 | vertical | 1 | 1289 (1256–1386) | 1239 | 36 | 11 | 19106 | 1.45e-11 |
-| 100 | horizontal | 9 | 1187 (1114–1263) | 782 | 316 | 81 | 130 | 2.47e-11 |
-| 100 | vertical | 1 | 1352 (1268–1432) | 1304 | 36 | 12 | 19434 | 2.43e-11 |
-| 1000 | horizontal | 63 | 8178 (7635–8375) | 5369 | 2249 | 551 | 1067 | 3.98e-11 |
-| 1000 | vertical | 1 | 1247 (900–1361) | 1203 | 34 | 10 | 19482 | 2.99e-11 |
-
-Query sent in the clear. Rebuild is the encryption cost at the first query after the gallery changed; it is not part of the core time.
-
-## 5. Choosing the threshold
-
-People are split in two halves. θ is chosen on the dev half (542 people, 293222 impostor pairs) by each rule and then applied to the test half (542 people: 542 genuine pairs, 293222 impostor pairs).
-
-| Rule | θ | Same person passed | Different person passed | FNMR | FMR | Passed under CKKS (same / different) | Outsider passes gate of 1000 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Demo default | 0.500 | 480 / 542 | 0 / 293222 | 11.44% | 0.0000% | 480 / 0 | < 1.0% |
-| Equal error rate on dev (FNMR = FMR) | 0.172 | 541 / 542 | 2657 / 293222 | 0.18% | 0.9061% | 541 / 2657 | 100.0% |
-| FMR = 1% on dev | 0.170 | 541 / 542 | 2848 / 293222 | 0.18% | 0.9713% | 541 / 2848 | 100.0% |
-| FMR = 0.1% on dev | 0.231 | 541 / 542 | 321 / 293222 | 0.18% | 0.1095% | 541 / 321 | 66.6% |
-| FMR = 0.01% on dev | 0.293 | 538 / 542 | 18 / 293222 | 0.74% | 0.0061% | 538 / 18 | 6.0% |
-| Above every dev impostor score | 0.359 | 534 / 542 | 0 / 293222 | 1.48% | 0.0000% | 534 / 0 | < 1.0% |
-| Above every dev impostor score + 0.05 margin | 0.409 | 520 / 542 | 0 / 293222 | 4.06% | 0.0000% | 520 / 0 | < 1.0% |
-
-The last column applies FPIR = 1 − (1 − FMR)^1000 to the test FMR, with the rule-of-3 bound when no different person passed. Rules that need more dev impostor pairs than are available are left out.
+Counts are in parentheses. FMR: a different person scores at or above θ. FNMR: the same person scores below θ. FNIR: an enrolled person is denied by the gate. FPIR: a person outside the gallery passes the gate. FPIR grows with the gallery; these values are for 192 enrolled people. Rules that need more dev impostor pairs than are available are left out.
 
 ## Notes
 
-- Core time covers query encode/encrypt, encrypted matching, all-party partial decryption, Fusion and the decision. Face detection and embedding are not included.
-- Sections 1 to 4 use every person and the gate threshold given on the command line. Section 5 is the only place where θ is chosen on one set of people and checked on another.
+- Latency depends on machine state. Compare configurations within one run.
 - People whose photos do not contain exactly one detected face are left out, which favours cleaner images.
-- Latency depends on machine state. Compare layouts within one run rather than across runs.
+- Table 2 scores are computed with the vertical layout and the query in the clear, where one query returns the whole gallery. The other configurations differ from it by at most the CKKS error shown above.

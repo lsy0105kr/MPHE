@@ -10,12 +10,21 @@ aside{background:white;padding:22px;border-radius:12px;margin:18px 0;position:st
 .summary-line{font-weight:600;margin:0 0 8px;font-variant-numeric:tabular-nums}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tabs button{border:1px solid #d1d9e8;border-radius:8px 8px 0 0;background:#fff;margin:0}.tabs button.selected{background:#17243b;color:#fff;border-color:#17243b}
 @media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static;max-height:none}}
+.run-settings{display:block}.run-settings>summary{font-weight:600;padding:2px 0}.run-settings>div,.run-settings>label{display:block;margin-top:8px}
+.switch input{appearance:none;width:38px;height:22px;border-radius:11px;background:#c5cddb;position:relative;margin:0 8px 0 0;padding:0;cursor:pointer;vertical-align:middle;transition:background .15s}
+.switch input::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.switch input:checked{background:#17243b}.switch input:checked::after{left:19px}.switch input:focus-visible{outline:3px solid #9d75d4;outline-offset:2px}.switch input:disabled{opacity:.5}
 </style>
 <header><h1>MPHE · 12/14 데모</h1><span class="muted">2026-12-14 연구 데모 · 512차원 ArcFace / N-of-N CKKS</span></header>
 <div class="layout">
 <aside id="testMenu" aria-label="설정"><h2>설정</h2>
 <p id="settingsSummary" class="summary-line"></p>
 <div class="menu-row"><strong>판정</strong><span id="companyCount"></span><label>임계값 <input id="thresholdInput" type="number" min="-1" max="1" step="0.01" value="0.5"></label><button id="applyThreshold">적용</button></div>
+<details class="menu-row run-settings"><summary>실행 설정</summary>
+<label class="switch"><input type="checkbox" id="queryEncrypted" role="switch"> 질의 암호화</label>
+<div><label>패킹 <select id="packingMode"><option value="none">없음 · 1명/암호문</option><option value="horizontal">가로 · 16명/암호문</option><option value="vertical">세로 · 좌표별 512개</option><option value="diagonal">대각선 · HyDia</option></select></label></div>
+<div><label>회사 수 <input id="partiesInput" type="number" min="2" max="26" step="1" value="3"></label><button id="applySettings">적용</button></div>
+</details>
 <div class="menu-row"><strong>LFW 얼굴 데이터</strong><span id="lfwCounts"></span><button id="lfwAdd">추가</button><button id="lfwRemove">전체 삭제</button></div>
 <div class="menu-row"><strong>SOR 연구실 데이터</strong><button id="sorAdd">추가</button><button id="sorRemove">전체 삭제</button></div>
 <div class="menu-row"><strong>로그</strong><button id="exportLog">로그 저장 (.md)</button></div>
@@ -59,11 +68,13 @@ const $ = id => document.getElementById(id);
 let ready = false, busy = false, cameraBusy = false, state, stream = null;
 let deleteButtons = [], uiRevision = 0;
 let savedCamera = localStorage.getItem("mphe-camera") || "";
-const menuButtons=['lfwAdd','lfwRemove','sorAdd','sorRemove','exportLog'];
-let lfwCompanies='';
+const menuButtons=['lfwAdd','lfwRemove','sorAdd','sorRemove','exportLog','queryEncrypted','packingMode','partiesInput','applySettings'];
+let lfwCompanies='', shownSettings='';
 function showMenu(s) {
   const d=s.datasets; if(!d) return;
-  $('settingsSummary').textContent=`패킹 ${({none:'없음',horizontal:'가로',vertical:'세로'})[s.packing]} · ${s.query_mode==='plain'?'평문 질의':'암호문 질의'} · `+s.companies.map(c=>`${c} ${s.enrollments.filter(r=>r.company===c).length}명`).join(' / ');
+  const settings=s.packing+'/'+s.query_mode+'/'+s.companies.length;
+  if(settings!==shownSettings){shownSettings=settings;$('packingMode').value=s.packing;$('partiesInput').value=s.companies.length;$('queryEncrypted').checked=s.query_mode==='cipher';}
+  $('settingsSummary').textContent=`패킹 ${({none:'없음',horizontal:'가로',vertical:'세로',diagonal:'대각선'})[s.packing]} · ${s.query_mode==='plain'?'평문 질의':'암호문 질의'} · `+s.companies.map(c=>`${c} ${s.enrollments.filter(r=>r.company===c).length}명`).join(' / ');
   if(lfwCompanies!==s.companies.join(',')){
     lfwCompanies=s.companies.join(',');
     $('lfwCounts').replaceChildren(...s.companies.map(c=>{const label=document.createElement('label'),input=document.createElement('input');input.type='number';input.min=0;input.max=d.max_people;input.value=10;input.id='lfwCount-'+c;label.append(c+' ',input);return label;}));
@@ -89,8 +100,10 @@ function showState(s) {
   state = s; showMenu(s);
   const w = s.worker;
   $('companyCount').textContent='회사 '+s.companies.length+'곳';
-  // shortcut: fixed costs measured 2026-12-10 on one machine (0.11 s per result ciphertext, 1.3 s vertical); use the last measured core time if this must track hardware
-  const estimate=s.packing==='vertical'?1.3:(s.packing==='horizontal'?Math.ceil(s.enrollments.length/16):s.enrollments.length)*0.11;
+  // shortcut: fixed per-ciphertext costs measured on one machine in 2026-12; use the last measured core time if this must track hardware
+  const cipher=s.query_mode!=='plain', perCompany=s.companies.map(c=>s.enrollments.filter(r=>r.company===c).length);
+  const estimate=s.packing==='vertical'?(cipher?10:1.3):s.packing==='diagonal'?(cipher?7.9:2.8)
+    :(s.packing==='none'?s.enrollments.length*0.1:perCompany.reduce((sum,n)=>sum+Math.ceil(n/16),0)*0.13)*(cipher?1.08:1);
   $('matchEstimate').textContent=estimate>=3?`현재 설정에서 예상 질의 시간 약 ${estimate>=90?(estimate/60).toFixed(1)+'분':Math.round(estimate)+'초'}`:'';
   if(docActive() !== $('thresholdInput')) $('thresholdInput').value=s.threshold;
   $('workerStatus').textContent = w?.ready ? `워커 ${w.worker_id} · 세대 ${w.generation}\n키 생성 ${w.key_setup_ms.toFixed(2)} ms · 초기 암호화 ${w.initial_enrollment_encrypt_ms.toFixed(2)} ms · 설정 합계 ${w.initial_setup_total_ms.toFixed(2)} ms\n키 생성 횟수 ${w.key_generation_count} · 암호화 횟수 ${w.template_encrypt_count} · 등록 인원 ${w.templates}` : `워커 사용 불가: ${w?.error || '연결 중'}`;
@@ -216,6 +229,8 @@ $('restartWorker').onclick = async () => {
   } catch(e) { $('workerStatus').textContent = '워커 재초기화 실패: ' + e.message; }
   finally {busy = false; controls();}
 };
+$('queryEncrypted').onchange=()=>menuPost('/settings',{query_mode:$('queryEncrypted').checked?'cipher':'plain'},'질의 방식 변경 중…',()=>'질의 방식을 바꿨습니다. 다음 매칭부터 적용됩니다');
+$('applySettings').onclick=()=>menuPost('/settings',{packing:$('packingMode').value,parties:Math.trunc(Number($('partiesInput').value))},'설정 적용 중… 공동 키를 새로 만들고 등록을 다시 암호화합니다',()=>'설정을 적용했습니다. 새 질의를 촬영하세요');
 $('lfwAdd').onclick=()=>menuPost('/dataset',{dataset:'lfw',op:'add',counts:Object.fromEntries(state.companies.map(c=>[c,Math.trunc(Number($('lfwCount-'+c).value)||0)]))},'LFW 얼굴 추출·등록 중… 인원이 많으면 시간이 걸립니다',d=>`LFW ${d.added}명 등록 (얼굴 검출 실패로 건너뜀 ${d.skipped}장)`);
 $('lfwRemove').onclick=()=>menuPost('/dataset',{dataset:'lfw',op:'remove'},'LFW 삭제 중…',d=>`LFW ${d.removed}명 삭제`);
 $('sorAdd').onclick=()=>menuPost('/dataset',{dataset:'sor',op:'add'},'SOR 얼굴 추출·등록 중…',d=>`SOR ${d.added}명 등록 (건너뜀 ${d.skipped}장)`);

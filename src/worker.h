@@ -151,6 +151,7 @@ class MembershipWorker {
     // Each company encrypts only its own people; Gate concatenates (horizontal) or adds (vertical) the ciphertexts.
     void BuildPacked() {
         const auto start = Clock::now();
+        std::vector<PackedBlock> previous = std::move(blocks);
         blocks.clear(); columns.clear(); position.clear();
         columns_fingerprint.clear(); columns_sample = nullptr; columns_metadata = nullptr;
         std::map<std::string, std::vector<std::string>> by_company;
@@ -168,11 +169,19 @@ class MembershipWorker {
                         position[id] = {blocks.size(), p};
                         block.ids.push_back(id);
                     }
-                    block.ciphertext = EncryptSlots(slots);
-                    ++encrypted_count;
-                    block.fingerprint = CipherFingerprint(block.ciphertext);
-                    block.sample = CipherSample(block.ciphertext);
-                    block.metadata = CipherInfo(block.ciphertext);
+                    // A block whose members are unchanged keeps its ciphertext: only touched blocks are re-encrypted.
+                    const auto same = std::find_if(previous.begin(), previous.end(), [&](const PackedBlock& old) {
+                        return old.company == block.company && old.ids == block.ids;
+                    });
+                    if (same != previous.end()) {
+                        block = *same;
+                    } else {
+                        block.ciphertext = EncryptSlots(slots);
+                        ++encrypted_count;
+                        block.fingerprint = CipherFingerprint(block.ciphertext);
+                        block.sample = CipherSample(block.ciphertext);
+                        block.metadata = CipherInfo(block.ciphertext);
+                    }
                     blocks.push_back(std::move(block));
                 }
             }
@@ -269,9 +278,12 @@ class MembershipWorker {
 
     // Re-runs the pipeline for one target step by step and measures the error after every operation.
     Json ErrorStages(const Embedding& query, bool plain_query, const Encrypted& encrypted_query,
-                     const Plaintext& plain_query_slots, const std::string& target) const {
+                     const Plaintext& plain_query_slots, const std::vector<Encrypted>& encrypted_coordinates,
+                     const std::string& target) const {
         Json stages = Json::array();
-        if (packing == "diagonal") throw std::runtime_error("Error stages are not instrumented for the diagonal layout");
+        // Sums built with EvalMultNoRelin have three components; relinearize a copy before the diagnostic decryption.
+        const auto checkpoint = [&](const Encrypted& sum) { return plain_query ? sum : context->Relinearize(sum); };
+        const auto is_checkpoint = [](std::size_t terms) { return terms == 1 || terms == 8 || terms == 64 || terms == kSlots; };
         const auto& entry = gallery.at(target);
         std::string description;
         if (packing == "none") {
@@ -310,20 +322,45 @@ class MembershipWorker {
             stages.push_back(StageReport("블록별 합산 (회전 9회)", sums, score_slots, scores));
             stages.push_back(StageReport("슬롯 마스크 (점수 칸만 남김)", context->EvalMult(sums, BlockMask()), {}, masked));
         } else {
-            description = "전체 인원의 좌표별 암호문 512개 (" + std::to_string(gallery.size()) + "명)";
-            std::vector<double> column(gallery.size()), partial(gallery.size(), 0.0);
-            std::size_t j = 0;
-            for (const auto& [id, row] : gallery) column[j++] = row.values[0];
-            stages.push_back(StageReport("좌표 암호문 Enc(col_0)", columns.at(0), {}, column));
+            const bool diagonal = packing == "diagonal";
+            description = std::string(diagonal ? "전체 인원의 대각선 암호문 512개 (" : "전체 인원의 좌표별 암호문 512개 (")
+                + std::to_string(gallery.size()) + "명)";
+            std::vector<const Embedding*> people;
+            for (const auto& [id, row] : gallery) people.push_back(&row.values);
+            // Stored ciphertext k, slot s: vertical holds coordinate k; diagonal holds coordinate (k + s mod 512) mod 512.
+            const auto coordinate = [&](std::size_t k, std::size_t s) { return diagonal ? (k + s % kSlots) % kSlots : k; };
+            std::vector<double> first(people.size()), partial(people.size(), 0.0);
+            for (std::size_t s = 0; s < people.size(); ++s) first[s] = (*people[s])[coordinate(0, s)];
+            stages.push_back(StageReport(diagonal ? "대각선 암호문 Enc(diag_0)" : "좌표 암호문 Enc(col_0)", columns.at(0), {}, first));
+            if (!plain_query)
+                stages.push_back(diagonal
+                    ? StageReport("질의 암호문 Enc(q‖…‖q)", encrypted_query, {}, Replicated(query))
+                    : StageReport("질의 좌표 암호문 Enc(q_0)", encrypted_coordinates.at(0), {},
+                                  std::vector<double>(people.size(), query[0])));
+            auto rotated_plain = diagonal ? Replicated(query) : std::vector<double>();
+            auto rotated_cipher = encrypted_query;
             Encrypted sum;
             for (std::size_t k = 0; k < kSlots; ++k) {
-                auto term = context->EvalMult(columns[k], query[k]);
+                Encrypted term;
+                if (!diagonal) {
+                    term = plain_query ? context->EvalMult(columns[k], query[k])
+                                       : context->EvalMultNoRelin(columns[k], encrypted_coordinates[k]);
+                } else if (plain_query) {
+                    if (k) std::rotate(rotated_plain.begin(), rotated_plain.begin() + 1, rotated_plain.end());
+                    term = context->EvalMult(columns[k],
+                        context->MakeCKKSPackedPlaintext(rotated_plain, 1, 0, nullptr, kPackedSlots));
+                } else {
+                    if (k) rotated_cipher = context->EvalRotate(rotated_cipher, 1);
+                    term = context->EvalMultNoRelin(columns[k], rotated_cipher);
+                }
                 sum = sum ? context->EvalAdd(sum, term) : term;
-                j = 0;
-                for (const auto& [id, row] : gallery) partial[j++] += query[k] * row.values[k];
-                const std::size_t terms = k + 1;
-                if (terms == 1 || terms == 8 || terms == 64 || terms == kSlots)
-                    stages.push_back(StageReport("스칼라 곱 누적 합 (" + std::to_string(terms) + "항)", sum, {}, partial));
+                for (std::size_t s = 0; s < people.size(); ++s) {
+                    const std::size_t c = coordinate(k, s);
+                    partial[s] += query[c] * (*people[s])[c];
+                }
+                if (is_checkpoint(k + 1))
+                    stages.push_back(StageReport(std::string(diagonal ? "대각선 곱 누적 합 (" : plain_query ? "스칼라 곱 누적 합 (" : "암호문 곱 누적 합 (")
+                        + std::to_string(k + 1) + "항)", checkpoint(sum), {}, partial));
             }
         }
         return {{"target", target}, {"description", description}, {"packing", packing}, {"stages", stages},
@@ -441,8 +478,6 @@ public:
         const auto query_mode = request.value("query_mode", std::string("cipher"));
         if (query_mode != "cipher" && query_mode != "plain") throw std::runtime_error("Unknown query_mode");
         const bool plain_query = query_mode == "plain";
-        if (packing == "vertical" && !plain_query)
-            throw std::runtime_error("Vertical packing supports the plaintext query path only");
 
         // Packed layouts are (re)built here after gallery changes; this is enrollment cost, not query cost.
         double build_ms = 0;
@@ -466,10 +501,16 @@ public:
         // query_ms is encode+encrypt in cipher mode and encode only in plain mode.
         Encrypted encrypted_query;
         Plaintext plain_query_slots;
+        std::vector<Encrypted> encrypted_coordinates;  // vertical + encrypted query: Enc(q_k, q_k, ..., q_k) for each k
         if (packing != "vertical") {
             const auto query_slots = Packed() ? Replicated(values) : values;
             if (plain_query) plain_query_slots = context->MakeCKKSPackedPlaintext(query_slots, 1, 0, nullptr, Slots());
             else encrypted_query = EncryptSlots(query_slots);
+        } else if (!plain_query) {
+            encrypted_coordinates.reserve(kSlots);
+            for (std::size_t k = 0; k < kSlots; ++k)
+                encrypted_coordinates.push_back(EncryptSlots(std::vector<double>(kPackedSlots, values[k])));
+            encrypted_query = encrypted_coordinates.front();  // representative for the observer trace
         }
         const double query_ms = Milliseconds(Clock::now() - start);
         start = Clock::now();
@@ -523,12 +564,16 @@ public:
             unit_labels.push_back("diagonal (" + std::to_string(gallery.size()) + "명)");
             unit_companies.push_back("ALL");
         } else if (!gallery.empty()) {
-            operation = "Σ_k q_k · Enc(col_k): 스칼라 곱 512회와 덧셈만 사용 (회전·키 스위칭 없음, 암호문 하나에 전원)";
+            operation = plain_query
+                ? "Σ_k q_k · Enc(col_k): 스칼라 곱 512회와 덧셈만 사용 (회전·키 스위칭 없음, 암호문 하나에 전원)"
+                : "Σ_k Enc(q_k) ⊙ Enc(col_k): 질의 암호문 512개, 암호문 곱 512회, 재선형화 1회";
             Encrypted sum;
             for (std::size_t k = 0; k < kSlots; ++k) {
-                auto term = context->EvalMult(columns[k], values[k]);
+                auto term = plain_query ? context->EvalMult(columns[k], values[k])
+                                        : context->EvalMultNoRelin(columns[k], encrypted_coordinates[k]);
                 sum = sum ? context->EvalAdd(sum, term) : term;
             }
+            if (!plain_query) sum = context->Relinearize(sum);
             matches.push_back(sum);
             unit_labels.push_back("all-columns (" + std::to_string(gallery.size()) + "명)");
             unit_companies.push_back("ALL");
@@ -641,7 +686,7 @@ public:
                 {"final",final},
                 {"modulus_headroom",{{"kind","Unavailable"},{"reason","No coefficient-norm/correctness bound measured"}}}};
             if (!gallery.empty()) {
-                try { error_stages = ErrorStages(values, plain_query, encrypted_query, plain_query_slots, best_id); }
+                try { error_stages = ErrorStages(values, plain_query, encrypted_query, plain_query_slots, encrypted_coordinates, best_id); }
                 catch (const std::exception& e) { error_stages = {{"error", e.what()}, {"stages", Json::array()}}; }
             }
         }
