@@ -94,34 +94,34 @@ Scores are decrypted with A's `MultipartyDecryptLead`, the other parties' `Multi
 
 ## Testbench results
 
-`./testbench/run.sh` runs the pipeline on real face embeddings and writes two tables. Results below are from 2026-12-11 on LFW (1084 people with two usable photos, first enrolled, second queried, 3 companies). Method and full tables: [testbench/README.md](testbench/README.md), [testbench/RESULTS.md](testbench/RESULTS.md).
+`./testbench/run.sh` runs the pipeline on real face embeddings and writes two tables. Results below are from 2026-12-12 on LFW (1084 people with two usable photos, first enrolled, second queried, 3 companies). Method and full tables: [testbench/README.md](testbench/README.md), [testbench/RESULTS.md](testbench/RESULTS.md).
 
 **Table 1.** Median query latency in ms (CKKS core) by people per company:
 
 | Layout | Query | 1 | 8 | 16 | 17 | 32 | 64 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| none | encrypted | 345 | 2628 | 5070 | 5409 | 10192 | 20359 |
-| none | plaintext | 305 | 2381 | 4636 | 4917 | 9256 | 18613 |
-| horizontal | encrypted | 429 | 430 | 418 | 814 | 829 | 1641 |
-| horizontal | plaintext | 392 | 386 | 384 | 740 | 765 | 1540 |
-| vertical | encrypted | 8871 | 8784 | 8679 | 8688 | 8510 | 8620 |
-| vertical | plaintext | 1299 | 1282 | 1273 | 1262 | 1261 | 1277 |
-| diagonal | encrypted | 7377 | 7408 | 7301 | 7352 | 7374 | 7391 |
-| diagonal | plaintext | 2621 | 2616 | 2610 | 2610 | 2620 | 2612 |
+| none | encrypted | 226 | 1777 | 3525 | 4120 | 8270 | 21108 |
+| none | plaintext | 198 | 1591 | 3180 | 3738 | 7884 | 18794 |
+| horizontal | encrypted | 448 | 449 | 444 | 882 | 927 | 1413 |
+| horizontal | plaintext | 417 | 411 | 402 | 806 | 847 | 1251 |
+| vertical | encrypted | 6988 | 7594 | 7696 | 6766 | 8571 | 7594 |
+| vertical | plaintext | 1139 | 1203 | 1113 | 1023 | 1323 | 1214 |
+| diagonal | encrypted | 7146 | 6449 | 6955 | 5609 | 5760 | 6203 |
+| diagonal | plaintext | 2443 | 2249 | 2275 | 1952 | 1905 | 2096 |
 
 At 64 people per company (192 in total):
 
 | Layout | Result ciphertexts | Enrollment change ms | Max CKKS error |
 | --- | ---: | ---: | ---: |
-| none | 192 | 12 | 1.1e-11 |
-| horizontal | 12 | 72 | 2.7e-11 |
-| vertical | 1 | 18313 | 3.6e-11 |
-| diagonal | 1 | 17883 | 4.1e-11 |
+| none | 192 | 12 | 1.9e-11 |
+| horizontal | 12 | 42 | 2.6e-11 |
+| vertical | 1 | 16726 | 4.5e-11 |
+| diagonal | 1 | 12779 | 3.2e-11 |
 
 - One ciphertext per person grows linearly, about 0.1 s per person. The horizontal layout is flat up to 16 people per company and doubles at the 17th.
-- The vertical and diagonal layouts do not depend on the gallery size and return one result ciphertext, but an enrollment change costs about 18 s against tens of milliseconds for horizontal.
-- Encrypting the query costs 7 to 10% with the none and horizontal layouts, 2.8x with diagonal and 6.8x with vertical, which then needs 512 query ciphertexts.
-- The largest CKKS error over all 48 configurations was 4.4e-11, and no decision differed from the unencrypted computation.
+- The vertical and diagonal layouts do not depend on the gallery size and return one result ciphertext, but an enrollment change costs 13 to 17 s against tens of milliseconds for horizontal.
+- Encrypting the query costs 5 to 15% with the none and horizontal layouts, about 3x with diagonal and 6 to 7x with vertical, which then needs 512 query ciphertexts.
+- The largest CKKS error over all 48 configurations was 4.5e-11, and no decision differed from the unencrypted computation.
 
 **Table 2.** Threshold rules. θ is chosen on one half of the people and applied to the other half (542 people; 542 genuine and 293,222 impostor pairs; gate with 192 enrolled and 192 outside people). All scores come from the encrypted pipeline. Parentheses give the count over the number of trials.
 
@@ -137,7 +137,7 @@ At 64 people per company (192 in total):
 
 FMR and FNMR are 1:1 rates over all pairs; FNIR is an enrolled person denied by the gate and FPIR a person outside the gallery passing it. A threshold that looks safe in 1:1 terms is not safe at the gate: FMR 0.1% lets 13% of outsiders through a gallery of 192. The demo default of 0.5 passes no outsider but denies about one enrolled person in ten on this dataset; 0.36 to 0.41 keeps FPIR at zero here with far fewer denials.
 
-Latency is sequential and single-process with no network cost, and varies with machine state. People whose photos lack exactly one detected face are excluded, which favours cleaner images.
+Latency is sequential and single-process with no network cost, and varies with machine state: within this run the vertical and diagonal layouts, whose cost does not depend on the gallery, moved by 20 to 25% between columns. People whose photos lack exactly one detected face are excluded, which favours cleaner images.
 
 ## Setup
 
