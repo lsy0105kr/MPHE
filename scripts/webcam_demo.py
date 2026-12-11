@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Loopback webcam capture adapter for the existing ArcFace/CKKS benchmark."""
+"""Loopback webcam demo server: face capture, enrollment registry and the persistent CKKS worker."""
 import argparse
 import base64
 import hashlib

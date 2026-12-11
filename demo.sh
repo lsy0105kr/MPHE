@@ -48,7 +48,7 @@ while (($#)); do
 done
 cd -- "$DEMO_ROOT"
 printf '\n== MPHE DEMO ==\n12/14 Research demo\n'
-[[ -x "$python_bin" ]] || fail "Python environment missing: $python_bin. Prepare .venv using docs/arcface-benchmark.md."
+[[ -x "$python_bin" ]] || fail "Python environment missing: $python_bin. Prepare .venv as described in README.md (Setup)."
 
 ask() {
     local label="$1" fallback="$2" answer=""
@@ -85,7 +85,7 @@ if missing:
     sys.exit('Missing Python dependencies: '+', '.join(missing)+'. See requirements-arcface.txt.')
 PY
 for model_file in det_500m.onnx w600k_mbf.onnx; do
-    [[ -f "$DEMO_ROOT/local/models/buffalo_sc/$model_file" ]] || fail "Missing local buffalo_sc/$model_file. See docs/arcface-benchmark.md."
+    [[ -f "$DEMO_ROOT/local/models/buffalo_sc/$model_file" ]] || fail "Missing local buffalo_sc/$model_file. See README.md (Setup)."
 done
 if ((build)); then
     command -v cmake >/dev/null || fail 'cmake is required (or use --no-build with an existing binary).'

@@ -161,7 +161,7 @@ mkdir -p local/lfw && curl -L -o local/lfw/lfw.tgz https://ndownloader.figshare.
 tar xzf local/lfw/lfw.tgz -C local/lfw
 ```
 
-The InsightFace pretrained models are for non-commercial research only. See [ArcFace setup and benchmark record](docs/arcface-benchmark.md).
+The InsightFace pretrained models are for non-commercial research only.
 
 ## Validation
 
@@ -169,12 +169,9 @@ The InsightFace pretrained models are for non-commercial research only. See [Arc
 MPLCONFIGDIR=/tmp/mphe-matplotlib NO_ALBUMENTATIONS_UPDATE=1 \
   .venv/bin/python -m unittest discover -s tests -v
 for t in tests/*.cjs; do node "$t"; done    # Node 16 or newer
-
-OMP_NUM_THREADS=2 ./build/mpckks_membership --parties 3
-OMP_NUM_THREADS=2 ./build/mpckks_membership --benchmark --parties 8 --threshold 0.7
 ```
 
-24 Python tests and 5 Node tests cover worker reuse, enrollment add/remove, restart recovery, threshold changes, real ArcFace input, the three packing layouts with their error stages, and log export. The `--benchmark` CLI compares FP64, single-key CKKS and N-of-N CKKS on the unpacked circuit.
+25 Python tests and 5 Node tests cover worker reuse, enrollment add/remove, restart recovery, threshold changes, real ArcFace input, the three packing layouts with their error stages, and log export.
 
 ## Research scope
 
@@ -191,5 +188,5 @@ This is a single-process research simulator, not a deployed private Gate.
 - [Demo guide](docs/demo-guide.md)
 - [CKKS precision and error diagnostics](docs/ckks-precision.md)
 - [Evaluation testbench](testbench/README.md)
-- [ArcFace setup and benchmark record](docs/arcface-benchmark.md)
+- [Presentation slides](docs/slides/MPHE-v5.pptx)
 - [Threshold output and DB validation design notes](docs/threshold-output-and-db-validation.md)
