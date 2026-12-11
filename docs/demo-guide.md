@@ -46,7 +46,7 @@ Click **실행 설정** in the settings panel to expand it. `./demo.sh` itself o
 
 - Horizontal blocks contain one company's employees only. The slot mask removes the partial sums left outside slots 0, 512, 1024, ... before decryption.
 - Vertical and diagonal ciphertexts are built per company (each fills only its own people's slots) and added by the Gate. After a gallery change they are rebuilt at the next query; this is reported as 패킹 재구성 and excluded from the core time. Both hold at most 8192 people.
-- Rough query times at demo scale: horizontal under a second; vertical 1.3 s in the clear and about 9 s encrypted; diagonal about 3 s in the clear and 8 s encrypted. See the [testbench](../testbench/README.md) for measurements.
+- Rough query times at demo scale: horizontal under a second; vertical 1.3 s with a plaintext query and about 9 s encrypted; diagonal about 3 s plaintext and 8 s encrypted. See the [testbench](../testbench/README.md) for measurements.
 - The diagonal layout uses one joint rotate-by-one key applied 511 times instead of HyDia's 511 rotation keys.
 
 ## Datasets

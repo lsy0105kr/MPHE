@@ -7,20 +7,20 @@
 
 ## Table 1. Packing layout × query × gallery size
 
-Each cell is measured on up to 20 queries: enrolled people's second photos and people outside the gallery, half each. The encrypted and in-the-clear query run back to back for every query. One ciphertext holds 16 people, so the horizontal layout steps up at 17 people per company.
+Each cell is measured on up to 20 queries: enrolled people's second photos and people outside the gallery, half each. The encrypted and the plaintext query run back to back for every query. One ciphertext holds 16 people, so the horizontal layout steps up at 17 people per company.
 
 ### Query latency (median ms)
 
 | Layout | Query | 1/company | 8/company | 16/company | 17/company | 32/company | 64/company |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | none | encrypted | 345 | 2628 | 5070 | 5409 | 10192 | 20359 |
-| none | in the clear | 305 | 2381 | 4636 | 4917 | 9256 | 18613 |
+| none | plaintext | 305 | 2381 | 4636 | 4917 | 9256 | 18613 |
 | horizontal | encrypted | 429 | 430 | 418 | 814 | 829 | 1641 |
-| horizontal | in the clear | 392 | 386 | 384 | 740 | 765 | 1540 |
+| horizontal | plaintext | 392 | 386 | 384 | 740 | 765 | 1540 |
 | vertical | encrypted | 8871 | 8784 | 8679 | 8688 | 8510 | 8620 |
-| vertical | in the clear | 1299 | 1282 | 1273 | 1262 | 1261 | 1277 |
+| vertical | plaintext | 1299 | 1282 | 1273 | 1262 | 1261 | 1277 |
 | diagonal | encrypted | 7377 | 7408 | 7301 | 7352 | 7374 | 7391 |
-| diagonal | in the clear | 2621 | 2616 | 2610 | 2610 | 2620 | 2612 |
+| diagonal | plaintext | 2621 | 2616 | 2610 | 2610 | 2620 | 2612 |
 
 ### All measurements
 
@@ -32,48 +32,48 @@ Each cell is measured on up to 20 queries: enrolled people's second photos and p
 | none | encrypted | 17 | 51 | 5409 (5312–5490) | 51 | 11.5 | 9.71e-12 |
 | none | encrypted | 32 | 96 | 10192 (9950–10775) | 96 | 10.7 | 1.07e-11 |
 | none | encrypted | 64 | 192 | 20359 (20081–21176) | 192 | 12.2 | 1.10e-11 |
-| none | in the clear | 1 | 3 | 305 (287–341) | 3 | 10.3 | 2.87e-12 |
-| none | in the clear | 8 | 24 | 2381 (2319–2638) | 24 | 12.2 | 6.22e-12 |
-| none | in the clear | 16 | 48 | 4636 (4535–4718) | 48 | 10.5 | 5.31e-12 |
-| none | in the clear | 17 | 51 | 4917 (4791–4999) | 51 | 11.5 | 7.79e-12 |
-| none | in the clear | 32 | 96 | 9256 (9108–9696) | 96 | 10.7 | 8.81e-12 |
-| none | in the clear | 64 | 192 | 18613 (18241–19398) | 192 | 12.2 | 8.39e-12 |
+| none | plaintext | 1 | 3 | 305 (287–341) | 3 | 10.3 | 2.87e-12 |
+| none | plaintext | 8 | 24 | 2381 (2319–2638) | 24 | 12.2 | 6.22e-12 |
+| none | plaintext | 16 | 48 | 4636 (4535–4718) | 48 | 10.5 | 5.31e-12 |
+| none | plaintext | 17 | 51 | 4917 (4791–4999) | 51 | 11.5 | 7.79e-12 |
+| none | plaintext | 32 | 96 | 9256 (9108–9696) | 96 | 10.7 | 8.81e-12 |
+| none | plaintext | 64 | 192 | 18613 (18241–19398) | 192 | 12.2 | 8.39e-12 |
 | horizontal | encrypted | 1 | 3 | 429 (407–461) | 3 | 14.7 | 2.18e-11 |
 | horizontal | encrypted | 8 | 24 | 430 (409–456) | 3 | 14.0 | 1.99e-11 |
 | horizontal | encrypted | 16 | 48 | 418 (399–465) | 3 | 31.0 | 2.24e-11 |
 | horizontal | encrypted | 17 | 51 | 814 (767–856) | 6 | 32.5 | 3.09e-11 |
 | horizontal | encrypted | 32 | 96 | 829 (781–898) | 6 | 45.0 | 3.00e-11 |
 | horizontal | encrypted | 64 | 192 | 1641 (1577–1742) | 12 | 72.1 | 2.74e-11 |
-| horizontal | in the clear | 1 | 3 | 392 (371–436) | 3 | 14.7 | 1.54e-11 |
-| horizontal | in the clear | 8 | 24 | 386 (360–412) | 3 | 14.0 | 1.83e-11 |
-| horizontal | in the clear | 16 | 48 | 384 (365–433) | 3 | 31.0 | 2.62e-11 |
-| horizontal | in the clear | 17 | 51 | 740 (715–869) | 6 | 32.5 | 2.77e-11 |
-| horizontal | in the clear | 32 | 96 | 765 (716–800) | 6 | 45.0 | 2.70e-11 |
-| horizontal | in the clear | 64 | 192 | 1540 (1465–1647) | 12 | 72.1 | 2.55e-11 |
+| horizontal | plaintext | 1 | 3 | 392 (371–436) | 3 | 14.7 | 1.54e-11 |
+| horizontal | plaintext | 8 | 24 | 386 (360–412) | 3 | 14.0 | 1.83e-11 |
+| horizontal | plaintext | 16 | 48 | 384 (365–433) | 3 | 31.0 | 2.62e-11 |
+| horizontal | plaintext | 17 | 51 | 740 (715–869) | 6 | 32.5 | 2.77e-11 |
+| horizontal | plaintext | 32 | 96 | 765 (716–800) | 6 | 45.0 | 2.70e-11 |
+| horizontal | plaintext | 64 | 192 | 1540 (1465–1647) | 12 | 72.1 | 2.55e-11 |
 | vertical | encrypted | 1 | 3 | 8871 (8581–10473) | 1 | 18534 | 1.34e-11 |
 | vertical | encrypted | 8 | 24 | 8784 (8441–9052) | 1 | 17598 | 3.34e-11 |
 | vertical | encrypted | 16 | 48 | 8679 (8407–8909) | 1 | 18054 | 3.45e-11 |
 | vertical | encrypted | 17 | 51 | 8688 (8278–8941) | 1 | 18012 | 3.31e-11 |
 | vertical | encrypted | 32 | 96 | 8510 (8336–8762) | 1 | 18300 | 3.14e-11 |
 | vertical | encrypted | 64 | 192 | 8620 (8420–8928) | 1 | 18313 | 3.62e-11 |
-| vertical | in the clear | 1 | 3 | 1299 (1230–1366) | 1 | 18534 | 2.14e-11 |
-| vertical | in the clear | 8 | 24 | 1282 (1221–1417) | 1 | 17598 | 2.47e-11 |
-| vertical | in the clear | 16 | 48 | 1273 (1214–1318) | 1 | 18054 | 2.64e-11 |
-| vertical | in the clear | 17 | 51 | 1262 (1187–1335) | 1 | 18012 | 3.14e-11 |
-| vertical | in the clear | 32 | 96 | 1261 (1216–1325) | 1 | 18300 | 2.62e-11 |
-| vertical | in the clear | 64 | 192 | 1277 (1211–1332) | 1 | 18313 | 2.86e-11 |
+| vertical | plaintext | 1 | 3 | 1299 (1230–1366) | 1 | 18534 | 2.14e-11 |
+| vertical | plaintext | 8 | 24 | 1282 (1221–1417) | 1 | 17598 | 2.47e-11 |
+| vertical | plaintext | 16 | 48 | 1273 (1214–1318) | 1 | 18054 | 2.64e-11 |
+| vertical | plaintext | 17 | 51 | 1262 (1187–1335) | 1 | 18012 | 3.14e-11 |
+| vertical | plaintext | 32 | 96 | 1261 (1216–1325) | 1 | 18300 | 2.62e-11 |
+| vertical | plaintext | 64 | 192 | 1277 (1211–1332) | 1 | 18313 | 2.86e-11 |
 | diagonal | encrypted | 1 | 3 | 7377 (7192–7591) | 1 | 17765 | 1.89e-11 |
 | diagonal | encrypted | 8 | 24 | 7408 (7245–7574) | 1 | 18292 | 3.71e-11 |
 | diagonal | encrypted | 16 | 48 | 7301 (7217–7499) | 1 | 17786 | 4.41e-11 |
 | diagonal | encrypted | 17 | 51 | 7352 (7197–7780) | 1 | 17712 | 3.10e-11 |
 | diagonal | encrypted | 32 | 96 | 7374 (7232–7616) | 1 | 17665 | 3.38e-11 |
 | diagonal | encrypted | 64 | 192 | 7391 (7186–7501) | 1 | 17883 | 4.09e-11 |
-| diagonal | in the clear | 1 | 3 | 2621 (2530–2680) | 1 | 17765 | 1.47e-11 |
-| diagonal | in the clear | 8 | 24 | 2616 (2521–2719) | 1 | 18292 | 2.93e-11 |
-| diagonal | in the clear | 16 | 48 | 2610 (2493–2746) | 1 | 17786 | 2.23e-11 |
-| diagonal | in the clear | 17 | 51 | 2610 (2494–2693) | 1 | 17712 | 2.45e-11 |
-| diagonal | in the clear | 32 | 96 | 2620 (2541–2702) | 1 | 17665 | 2.63e-11 |
-| diagonal | in the clear | 64 | 192 | 2612 (2512–2720) | 1 | 17883 | 2.76e-11 |
+| diagonal | plaintext | 1 | 3 | 2621 (2530–2680) | 1 | 17765 | 1.47e-11 |
+| diagonal | plaintext | 8 | 24 | 2616 (2521–2719) | 1 | 18292 | 2.93e-11 |
+| diagonal | plaintext | 16 | 48 | 2610 (2493–2746) | 1 | 17786 | 2.23e-11 |
+| diagonal | plaintext | 17 | 51 | 2610 (2494–2693) | 1 | 17712 | 2.45e-11 |
+| diagonal | plaintext | 32 | 96 | 2620 (2541–2702) | 1 | 17665 | 2.63e-11 |
+| diagonal | plaintext | 64 | 192 | 2612 (2512–2720) | 1 | 17883 | 2.76e-11 |
 
 Latency is the CKKS core time of one query against the whole gallery: query encode/encrypt, encrypted matching, partial decryption by every company, Fusion and the decision. Enrollment change is the encryption time caused by adding one employee to company A. The horizontal layout re-encrypts only the block that changed; the vertical and diagonal layouts re-encrypt all 512 ciphertexts of every company. The vertical layout with an encrypted query needs 512 query ciphertexts, one per coordinate.
 
@@ -97,4 +97,4 @@ Counts are in parentheses. FMR: a different person scores at or above θ. FNMR: 
 
 - Latency depends on machine state. Compare configurations within one run.
 - People whose photos do not contain exactly one detected face are left out, which favours cleaner images.
-- Table 2 scores are computed with the vertical layout and the query in the clear, where one query returns the whole gallery. The other configurations differ from it by at most the CKKS error shown above.
+- Table 2 scores are computed with the vertical layout and a plaintext query, where one query returns the whole gallery. The other configurations differ from it by at most the CKKS error shown above.

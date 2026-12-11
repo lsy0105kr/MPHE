@@ -27,7 +27,7 @@
     },
     {
       "packing": "none",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 1,
       "people": 3,
       "queries": 13,
@@ -55,7 +55,7 @@
     },
     {
       "packing": "none",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 8,
       "people": 24,
       "queries": 20,
@@ -83,7 +83,7 @@
     },
     {
       "packing": "none",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 16,
       "people": 48,
       "queries": 20,
@@ -111,7 +111,7 @@
     },
     {
       "packing": "none",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 17,
       "people": 51,
       "queries": 20,
@@ -139,7 +139,7 @@
     },
     {
       "packing": "none",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 32,
       "people": 96,
       "queries": 20,
@@ -167,7 +167,7 @@
     },
     {
       "packing": "none",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 64,
       "people": 192,
       "queries": 20,
@@ -195,7 +195,7 @@
     },
     {
       "packing": "horizontal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 1,
       "people": 3,
       "queries": 13,
@@ -223,7 +223,7 @@
     },
     {
       "packing": "horizontal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 8,
       "people": 24,
       "queries": 20,
@@ -251,7 +251,7 @@
     },
     {
       "packing": "horizontal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 16,
       "people": 48,
       "queries": 20,
@@ -279,7 +279,7 @@
     },
     {
       "packing": "horizontal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 17,
       "people": 51,
       "queries": 20,
@@ -307,7 +307,7 @@
     },
     {
       "packing": "horizontal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 32,
       "people": 96,
       "queries": 20,
@@ -335,7 +335,7 @@
     },
     {
       "packing": "horizontal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 64,
       "people": 192,
       "queries": 20,
@@ -363,7 +363,7 @@
     },
     {
       "packing": "vertical",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 1,
       "people": 3,
       "queries": 13,
@@ -391,7 +391,7 @@
     },
     {
       "packing": "vertical",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 8,
       "people": 24,
       "queries": 20,
@@ -419,7 +419,7 @@
     },
     {
       "packing": "vertical",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 16,
       "people": 48,
       "queries": 20,
@@ -447,7 +447,7 @@
     },
     {
       "packing": "vertical",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 17,
       "people": 51,
       "queries": 20,
@@ -475,7 +475,7 @@
     },
     {
       "packing": "vertical",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 32,
       "people": 96,
       "queries": 20,
@@ -503,7 +503,7 @@
     },
     {
       "packing": "vertical",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 64,
       "people": 192,
       "queries": 20,
@@ -531,7 +531,7 @@
     },
     {
       "packing": "diagonal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 1,
       "people": 3,
       "queries": 13,
@@ -559,7 +559,7 @@
     },
     {
       "packing": "diagonal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 8,
       "people": 24,
       "queries": 20,
@@ -587,7 +587,7 @@
     },
     {
       "packing": "diagonal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 16,
       "people": 48,
       "queries": 20,
@@ -615,7 +615,7 @@
     },
     {
       "packing": "diagonal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 17,
       "people": 51,
       "queries": 20,
@@ -643,7 +643,7 @@
     },
     {
       "packing": "diagonal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 32,
       "people": 96,
       "queries": 20,
@@ -671,7 +671,7 @@
     },
     {
       "packing": "diagonal",
-      "query": "in the clear",
+      "query": "plaintext",
       "per_company": 64,
       "people": 192,
       "queries": 20,

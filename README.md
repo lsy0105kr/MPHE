@@ -101,13 +101,13 @@ Scores are decrypted with A's `MultipartyDecryptLead`, the other parties' `Multi
 | Layout | Query | 1 | 8 | 16 | 17 | 32 | 64 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | none | encrypted | 345 | 2628 | 5070 | 5409 | 10192 | 20359 |
-| none | in the clear | 305 | 2381 | 4636 | 4917 | 9256 | 18613 |
+| none | plaintext | 305 | 2381 | 4636 | 4917 | 9256 | 18613 |
 | horizontal | encrypted | 429 | 430 | 418 | 814 | 829 | 1641 |
-| horizontal | in the clear | 392 | 386 | 384 | 740 | 765 | 1540 |
+| horizontal | plaintext | 392 | 386 | 384 | 740 | 765 | 1540 |
 | vertical | encrypted | 8871 | 8784 | 8679 | 8688 | 8510 | 8620 |
-| vertical | in the clear | 1299 | 1282 | 1273 | 1262 | 1261 | 1277 |
+| vertical | plaintext | 1299 | 1282 | 1273 | 1262 | 1261 | 1277 |
 | diagonal | encrypted | 7377 | 7408 | 7301 | 7352 | 7374 | 7391 |
-| diagonal | in the clear | 2621 | 2616 | 2610 | 2610 | 2620 | 2612 |
+| diagonal | plaintext | 2621 | 2616 | 2610 | 2610 | 2620 | 2612 |
 
 At 64 people per company (192 in total):
 

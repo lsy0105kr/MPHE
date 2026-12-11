@@ -32,14 +32,14 @@ class TableTwoTests(unittest.TestCase):
         base = dict(queries=3, latency_min_ms=1.0, latency_max_ms=3.0, result_ciphertexts=1, update_ms=20.0,
                     max_abs_error=1e-11, decisions_changed=0)
         rows = [dict(base, packing='horizontal', query=q, per_company=n, people=3*n, latency_ms=100.0*n)
-                for q in ('encrypted', 'in the clear') for n in (16, 17)]
+                for q in ('encrypted', 'plaintext') for n in (16, 17)]
         scores = np.full((8, 8), 0.05)
         np.fill_diagonal(scores, 0.9)
         report = dict(date='d', dataset='toy', model='m', people=8, threshold=0.5, parties=3,
                       queries_per_configuration=20, table1=rows, table2=table_two(scores, 0.5, gate_people=2))
         text = render(report)
         self.assertIn('| horizontal | encrypted | 1600 | 1700 |', text)
-        self.assertIn('| horizontal | in the clear | 17 | 51 | 1700 (1.0–3.0) | 1 | 20.0 | 1.00e-11 |', text)
+        self.assertIn('| horizontal | plaintext | 17 | 51 | 1700 (1.0–3.0) | 1 | 20.0 | 1.00e-11 |', text)
         self.assertIn('| Demo default | 0.500 | 0.0000% (0) | 0.00% (0) | 0.00% (0) | 0.00% (0) |', text)
 
 

@@ -28,7 +28,7 @@ from cpp_worker import CppWorker  # noqa: E402
 import datasets  # noqa: E402
 
 PACKINGS = ('none', 'horizontal', 'vertical', 'diagonal')
-MODES = (('cipher', 'encrypted'), ('plain', 'in the clear'))
+MODES = (('cipher', 'encrypted'), ('plain', 'plaintext'))
 GATE_PEOPLE = 192  # enrolled people, and equally many outsiders, for FNIR/FPIR in table 2
 
 
@@ -113,7 +113,7 @@ def table_one(args, enrolled, query, sizes, packings):
 def encrypted_scores(args, enrolled, query):
     """Every query against every enrolled person through the CKKS pipeline: scores[i, j] = enrolled i vs query j.
 
-    Uses the vertical layout with the query in the clear, where one query returns the whole gallery's scores in
+    Uses the vertical layout with a plaintext query, where one query returns the whole gallery's scores in
     one ciphertext. Other layouts give the same decisions (see the error column of table 1).
     """
     people = len(enrolled)
@@ -244,7 +244,7 @@ def render(report):
            f"computation: {sum(r['decisions_changed'] for r in one)}", '',
            '## Table 1. Packing layout × query × gallery size', '',
            f"Each cell is measured on up to {report['queries_per_configuration']} queries: enrolled people's second photos and "
-           'people outside the gallery, half each. The encrypted and in-the-clear query run back to back for every query. '
+           'people outside the gallery, half each. The encrypted and the plaintext query run back to back for every query. '
            'One ciphertext holds 16 people, so the horizontal layout steps up at 17 people per company.', '',
            '### Query latency (median ms)', '',
            '| Layout | Query | ' + ' | '.join(f'{s}/company' for s in sizes) + ' |',
@@ -284,7 +284,7 @@ def render(report):
             '## Notes', '',
             '- Latency depends on machine state. Compare configurations within one run.',
             '- People whose photos do not contain exactly one detected face are left out, which favours cleaner images.',
-            '- Table 2 scores are computed with the vertical layout and the query in the clear, where one query returns the '
+            '- Table 2 scores are computed with the vertical layout and a plaintext query, where one query returns the '
             'whole gallery. The other configurations differ from it by at most the CKKS error shown above.', '']
     return '\n'.join(out)
 

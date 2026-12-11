@@ -10,7 +10,7 @@ It answers four questions:
 
 1. Does matching with one ciphertext per person scale? (Table 1, layout `none`)
 2. What do the packing layouts trade off? (Table 1, latency against enrollment-change cost)
-3. What does encrypting the query cost? (Table 1, `encrypted` against `in the clear`)
+3. What does encrypting the query cost? (Table 1, `encrypted` against `plaintext`)
 4. How should the threshold be chosen? (Table 2)
 
 ## Options
@@ -32,7 +32,7 @@ The default run takes about 1 h 45 min the first time on a dataset and about 1 h
 | Axis | Values |
 | --- | --- |
 | Layout | `none`, `horizontal`, `vertical`, `diagonal` |
-| Query | encrypted, in the clear |
+| Query | encrypted, plaintext |
 | People per company | 1, 8, 16, 17, 32, 64 (three companies) |
 
 One ciphertext has 8192 slots and holds 16 embeddings of 512 dimensions. The sizes straddle that boundary: with the horizontal layout 1, 8 and 16 people per company cost the same, and 17 doubles it, while the unpacked layout grows with every person.
@@ -48,7 +48,7 @@ How a cell is measured:
 
 - The first photo of the first `3 × n` people is enrolled, assigned to companies round-robin.
 - Up to 20 queries: the second photos of 10 enrolled people spread over the gallery, and 10 people outside it. With one person per company only 3 enrolled queries exist.
-- Each query runs encrypted and in the clear back to back, so machine drift affects both equally.
+- Each query runs encrypted and as plaintext back to back, so machine drift affects both equally.
 - For the enrollment change, one more person is added to company A, the next query pays the re-encryption, and the person is removed again.
 
 Layouts:
@@ -86,7 +86,7 @@ Every score in this table is produced by the encrypted pipeline: all people are 
 
 FPIR grows with the gallery size; the table reports it for 192 enrolled people.
 
-The scores are computed with the vertical layout and the query in the clear, because one query then returns the whole gallery in a single ciphertext (about 1.3 s per person, 25 min for LFW). The other configurations differ from it only by the CKKS error in table 1, which is far below the distance between any score and θ. The scores are cached in `local/testbench-<dataset>-<model>-ckks.npy`.
+The scores are computed with the vertical layout and a plaintext query, because one query then returns the whole gallery in a single ciphertext (about 1.3 s per person, 25 min for LFW). The other configurations differ from it only by the CKKS error in table 1, which is far below the distance between any score and θ. The scores are cached in `local/testbench-<dataset>-<model>-ckks.npy`.
 
 ## Dataset
 
