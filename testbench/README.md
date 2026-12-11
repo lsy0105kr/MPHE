@@ -17,6 +17,17 @@ Runs the demo's matching pipeline on real face embeddings and reports accuracy, 
 
 A run overwrites [`RESULTS.md`](RESULTS.md) and `latest.json`. The first run on a dataset extracts embeddings (about 0.15 s per photo) and scores every pair under CKKS (about 1.3 s per person). Both are cached under `local/` (`testbench-<dataset>-<model>.npz` and `-ckks.npy`), so later runs, for example with another `--threshold`, take about 15 minutes.
 
+## Naive evaluation
+
+```bash
+./testbench/naive.sh                  # LFW, 50 people, θ = 0.5 (about 12 min)
+./testbench/naive.sh --people 100 --threshold 0.4
+```
+
+One table: every packing layout (none, horizontal, vertical) with the query encrypted or in the clear, plus an unencrypted row. Columns are latency, result ciphertexts, FNMR, FMR, maximum CKKS error and the number of decisions that differ from the unencrypted ones. The first N people are enrolled and each is queried with a second photo, so all N × N scores of a row come from that configuration's encrypted pipeline. Results go to [`NAIVE.md`](NAIVE.md) and `naive.json`. The unpacked layout makes the run time grow with N².
+
+The rest of this page describes the full evaluation (`run.sh`).
+
 ## What it reports
 
 1. **No encryption vs CKKS.** Every pair is scored twice, by plain FP64 dot products and by the encrypted pipeline. FNMR and FMR are reported for both over a sweep of thresholds, with the number of pairs whose decision changed and the largest score difference.

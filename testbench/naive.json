@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-11 18:58",
+  "dataset": "lfw",
+  "model": "buffalo_sc",
+  "people": 50,
+  "threshold": 0.5,
+  "parties": 3,
+  "genuine_pairs": 50,
+  "impostor_pairs": 2450,
+  "rows": [
+    {
+      "packing": "(no encryption)",
+      "query": "\u2014",
+      "supported": true,
+      "latency_ms": 0.027442,
+      "fnmr": 0.06,
+      "fmr": 0.0,
+      "max_abs_error": 0.0,
+      "decisions_changed": 0,
+      "result_ciphertexts": 0
+    },
+    {
+      "packing": "none",
+      "query": "encrypted",
+      "supported": true,
+      "latency_ms": 6340.7261375,
+      "fnmr": 0.06,
+      "fmr": 0.0,
+      "max_abs_error": 1.0227083069302978e-11,
+      "decisions_changed": 0,
+      "result_ciphertexts": 50
+    },
+    {
+      "packing": "none",
+      "query": "in the clear",
+      "supported": true,
+      "latency_ms": 5857.905912,
+      "fnmr": 0.06,
+      "fmr": 0.0,
+      "max_abs_error": 7.9836137700795e-12,
+      "decisions_changed": 0,
+      "result_ciphertexts": 50
+    },
+    {
+      "packing": "horizontal",
+      "query": "encrypted",
+      "supported": true,
+      "latency_ms": 1050.8967275,
+      "fnmr": 0.06,
+      "fmr": 0.0,
+      "max_abs_error": 3.307731866186714e-11,
+      "decisions_changed": 0,
+      "result_ciphertexts": 5
+    },
+    {
+      "packing": "horizontal",
+      "query": "in the clear",
+      "supported": true,
+      "latency_ms": 975.600832,
+      "fnmr": 0.06,
+      "fmr": 0.0,
+      "max_abs_error": 3.259318336057415e-11,
+      "decisions_changed": 0,
+      "result_ciphertexts": 5
+    },
+    {
+      "packing": "vertical",
+      "query": "encrypted",
+      "supported": false
+    },
+    {
+      "packing": "vertical",
+      "query": "in the clear",
+      "supported": true,
+      "latency_ms": 1525.68533,
+      "fnmr": 0.06,
+      "fmr": 0.0,
+      "max_abs_error": 2.3497620516010898e-11,
+      "decisions_changed": 0,
+      "result_ciphertexts": 1
+    }
+  ]
+}
