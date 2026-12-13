@@ -1,57 +1,72 @@
-# CKKS precision diagnostics — OpenFHE 1.6.1
+# CKKS precision and error diagnostics (OpenFHE 1.6.1)
 
-## Sources verified locally
+The 오차·진단 tab shows two different things.
 
-The installed 1.6.1 source is under `build/openfhe-src`. Relevant upstream version-pinned files:
-
-- [CKKSPackedEncoding API](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/include/encoding/ckkspackedencoding.h), GetLogError / GetLogPrecision, lines 281–299.
-- [Decode](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/encoding/ckkspackedencoding.cpp), lines 315–365 and 399–479: normalization, imaginary/conjugate standard-deviation estimate, minimum floor, CKKS_M_FACTOR adjustment, randomized decoding and FFT projection.
-- [Official Fusion](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/cryptocontext.cpp), lines 624–665: multi-limb interpolation, slots, NoiseScaleDeg, actual scaling factor, scaling technique and execution mode forwarded to Decode.
-- [Rescale](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/scheme/ckksrns/ckksrns-leveledshe.cpp), lines 188–205: drops RNS elements, changes level/NoiseScaleDeg and divides the scaling factor.
-- [Inner product](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/schemebase/base-advancedshe.cpp), lines 366–382: EvalMult followed by EvalSum. These internals are not instrumented by this demo.
-
-## Measured / Estimated / Unavailable
-
-| Metric | Type | Units and interpretation |
+| Panel | Kind | What it shows |
 | --- | --- | --- |
-| Remaining modulus bits | Measured | Bit length of the product of actual remaining RNS moduli, `GetParams()->GetModulus().GetMSB()`. Not a noise budget. |
-| Level / RNS limbs / NoiseScaleDeg | Measured | Direct ciphertext metadata. NoiseScaleDeg is not an error magnitude or the number of precision bits lost. |
-| GetScalingFactor | Measured | Runtime scale tag Δ; display log2(Δ). Encode already raises its scaling factor by NoiseScaleDeg; do not exponentiate this tag again. |
-| Effective scale (current REAL flexible mode) | Measured | For multi-limb FLEXIBLEAUTO/EXT, Decode first multiplies by 2^p/Δ then normalizes by 2^-p, giving net 1/Δ. Thus effective scale is Δ, not fixed 2^50 and not Δ^NoiseScaleDeg. |
-| GetLogError | Estimated | Rounded log2 of the implementation's aggregate approximation-error standard-deviation estimate, in its 2^p-normalized Decode/FFT frame. Not the norm/max of a coefficient noise polynomial. |
-| GetLogPrecision | Estimated | For REAL: p−GetLogError, with p=encoding plaintext-modulus parameter (50 here). Absolute fractional precision bits for slot approximation, not relative significant bits for every message magnitude. |
-| Slot σ | Estimated, derived | `2^(-GetLogPrecision())`. Rounding, a minimum-error floor, the CKKS_M_FACTOR factor and randomized decoding affect the estimate. It is neither a maximum error nor a correctness bound. |
-| Coefficient-space error norm / noise polynomial | Unavailable | Not reconstructed, exported or inferred from slot σ or the FP64 residual. |
-| Modulus headroom / wraparound safety | Unavailable | No validated coefficient-norm/correctness bound is measured. Q−scale−an error-bit guess is not presented as a budget. |
-| Observed output error | Measured reference discrepancy | abs(decoded score − FP64 reference), separate from the official estimate. No requirement that it equal or lie below one estimated σ. |
+| CKKS 오차 누적 · 단계별 실측 | measured | difference between each stage's decrypted ciphertext and the FP64 value of the same stage |
+| CKKS 정밀도 추정 · MSB → LSB | estimated | the error estimate OpenFHE computes during decoding |
 
-The estimate is only enabled for the source-verified multi-limb REAL flexible-scaling EXEC_EVALUATION path. Unsupported normalization/modes or nonfinite/error API returns produce Unavailable, never zero. The demo does not switch to EXEC_NOISE_ESTIMATION, change CKKS parameters, or disable the library's decoding safeguards.
+Both run on every match and are timed separately (`precision_diagnostics_ms`), outside the core timers. They are observer-only and never enter the Gate result object.
 
-## Bar semantics
+## Measured error per stage
 
-The bar runs MSB → LSB. Blue is the conceptual unit-reference scaled-slot message Δ×m, using m=1 as the axis reference. It is **not a map of c0/c1 storage**, and does not assert the actual coefficient magnitude or a message's relative significant-bit count.
+![Measured error per stage](images/error-stages.png)
 
-For an estimated absolute precision P, σ_slot≈2^-P. Expressing this estimate in scaled-slot units gives log2(Δ σ_slot)=log2Δ−P. The translucent red overlay covers that low-order range of the blue reference bar; the quantities overlap and are not separate storage areas. The red range is a standard-deviation-based schematic, not a maximum-error support interval. No coefficient-space noise size is calculated from it.
+For the best-scoring template the worker re-runs the pipeline one stage at a time, decrypts each intermediate ciphertext with an N-of-N Lead/Main/Fusion, and compares it with the plaintext computation.
 
-Each stage uses its own measured scale axis (the left label explicitly shows 2^log2Δ). Equal visual widths across stages therefore do not imply equal absolute error. There is no monotonic noise animation or decryption-safe / decision-guaranteed indicator. Q is reported separately, and modulus headroom remains Unavailable. Score margin to threshold is an observed margin, not a certified decision bound.
+| Layout | Stages |
+| --- | --- |
+| none | enrollment ciphertext, (query ciphertext), slot-wise product, 512-slot sum |
+| horizontal | block ciphertext, (query ciphertext), slot-wise product, block sums, slot mask |
+| vertical | column ciphertext, (query coordinate ciphertext), running sum of products at 1, 8, 64 and 512 terms |
+| diagonal | diagonal ciphertext, (query ciphertext), running sum of products at 1, 8, 64 and 512 terms |
 
-## Real checkpoints and optional cost
+Reading it:
 
-Enable **Precision debug** before Match frame. Input encryption and the final EvalInnerProduct result are real observable checkpoints. Multiplication/rescale/sum intermediate states remain explicitly Unavailable; no duplicate substitute multiplication or synthetic trajectory is generated.
+- Each row is the error accumulated up to that stage, not what that stage added. `×N` is the ratio to the first row.
+- Bars are on a log axis. The right end is the decision margin `|score − τ|`, or the 1e-4 tolerance if the margin is smaller.
+- Early rows overstate the ciphertext error. Each party adds noise during partial decryption (OpenFHE default, standard deviation 2^20). A fresh ciphertext has a scale near 2^69, so that noise dominates the measurement. After the multiplication the scale is 2^100 and it is negligible. This is why the product row can be smaller than the input rows.
+- Stages compare different numbers of slots (the horizontal block-sum row checks score slots only, the mask row all 8192). RMS depends on that count, so compare maximum error across stages.
+- The stage where error actually accumulates is the 512-slot sum.
 
-Final precision metrics are read from the normal official Fusion plaintext, after the core timer. Input precision needs one extra diagnostic N-of-N Lead/Main/Fusion over the preserved encrypted query. Its plaintext and raw polynomial are not returned. Both metric collection and diagnostic input decryption are timed under `precision_diagnostics_ms`, outside `fp64_ms`, `ckks_core_ms`, `worker_query_total_ms`, and the existing matching/Fusion phase timers. Overall server/IPC wall time does include diagnostics. Debug defaults off; absent estimates and absent diagnostic duration are null. All core paths retain the official N-share Fusion, persistent keys/ciphertexts, 512 slots and EvalInnerProduct(...,512); no full-secret object or bootstrap is introduced.
+With a single multiplication the final error is around 1e-11. A deep encrypted-comparison circuit would change this picture.
 
-The diagnostic payload is observer-only. The explicit Gate result object is unchanged and contains no input embedding, plaintext diagnostic vector, secret share or raw decrypted polynomial. The simulator still lacks process isolation as documented in the main guide.
+## Official precision estimate
 
-## Observed run (randomized estimates vary)
+![Precision estimate panel](images/ckks-precision.png)
 
-A 3-party synthetic Walsh check observed FLEXIBLEAUTOEXT:
+| Metric | Type | Meaning |
+| --- | --- | --- |
+| Remaining Q bits | measured | bit length of the product of the remaining RNS moduli; not a noise budget |
+| Level / RNS limbs / NoiseScaleDeg | measured | ciphertext metadata; NoiseScaleDeg is not an error magnitude |
+| Effective scale | measured | runtime scale Δ, shown as log2(Δ) |
+| Precision (absolute) | estimated | `GetLogPrecision()`: absolute fractional bits of the slot approximation |
+| Slot σ | derived | `2^(-precision)`; a standard-deviation estimate, not a maximum or a correctness bound |
+| Modulus headroom | unavailable | no coefficient-norm or correctness bound is measured |
 
-| Checkpoint | Q bit length | Level | RNS limbs | NoiseScaleDeg | log2 Δ | LogError | Precision |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Encrypted input | 230 | 0 | 5 | 2 | 69.0875 | 10 | 40 bits |
-| Final inner product | 211 | 1 | 4 | 2 | 100.0000 | 10 | 40 bits |
+- The blue bar is a unit reference message Δ×1. The red hatch is the estimated low-order influence, `log2Δ − precision` bits. They overlap and do not depict c0/c1 storage.
+- Two checkpoints are available: after query encryption and after evaluation/Fusion. With a plaintext query the first one is empty.
+- Each checkpoint has its own scale axis, so bar widths are not comparable across checkpoints.
+- The estimate is shown only where the decoder normalization was checked in the source (multi-limb, REAL, FLEXIBLEAUTO/EXT, EXEC_EVALUATION). Otherwise the panel says unavailable.
 
-These are one run's actual values, not prescribed constants. The final API-derived slot sigma was 9.095e-13; the same score's observed abs(CKKS-FP64) residual was 2.425e-12. They measure different things and are not assumed equal. Estimation uses all decoded slots, not a per-slot maximum or a bound for the score alone.
+## Sources
 
-Verification covers API identities (Precision+LogError=p), actual Q/scale/NoiseScaleDeg, optional diagnostic on/off without changing worker/key generation, absence of intermediate estimates/headroom, and numerical score tolerance 1e-4. Raw fixture: ignored `local/webcam/ckks-visualization-verification.results.json`; log `/tmp/mphe-precision-all.log`. CMake build, all 17 Python tests (including real-face HTTP diagnostics), and the four Node UI/model checks passed. The worker regression runs 2/3/4/8 parties and checks incremental add/remove, reuse and restart, FP64/CKKS decisions and the 1e-4 score tolerance.
+Based on the 1.6.1 source under `build/openfhe-src`.
+
+- [CKKSPackedEncoding](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/include/encoding/ckkspackedencoding.h): `GetLogError`, `GetLogPrecision`
+- [Decode](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/encoding/ckkspackedencoding.cpp): normalization and standard-deviation estimate
+- [MultipartyDecryptFusion](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/cryptocontext.cpp)
+- [Partial decryption noise](https://github.com/openfheorg/openfhe-development/blob/v1.6.1/src/pke/lib/schemerns/rns-multiparty.cpp): the default path adds a Gaussian with `NoiseFlooding::MP_SD` (2^20). The demo does not enable `NOISE_FLOODING_MULTIPARTY`.
+
+## Observed run, 2026-12-10
+
+3 parties, horizontal layout, encrypted query, 37 enrollments. Encryption is randomized, so values vary between runs.
+
+| Stage | Max error | Level | Scale |
+| --- | ---: | ---: | ---: |
+| Block ciphertext | 8.0e-12 | 0 | 2^69.1 |
+| Query ciphertext | 7.6e-12 | 0 | 2^69.1 |
+| Slot-wise product | 7.0e-12 | 1 | 2^100.0 |
+| Block sums | 1.1e-11 | 1 | 2^100.0 |
+| Slot mask | 1.4e-11 | 2 | 2^100.0 |

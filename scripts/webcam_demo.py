@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Loopback webcam capture adapter for the existing ArcFace/CKKS benchmark."""
+"""Loopback webcam demo server: face capture, enrollment registry and the persistent CKKS worker."""
 import argparse
 import base64
 import hashlib
@@ -16,8 +16,13 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from embed_manifest import extract
 from cpp_worker import CppWorker, WorkerError
+import datasets
+import log_export
 
 ROOT = Path(__file__).resolve().parents[1]
+PACKINGS = ('none', 'horizontal', 'vertical', 'diagonal')
+MAX_PARTIES = 26
+MAX_PEOPLE = 3000  # menu guard; vertical packing itself holds 8192
 
 
 def company_name(index):
@@ -33,6 +38,14 @@ class Demo:
     def __init__(self, args):
         self.args = args
         self.companies = [company_name(i) for i in range(args.parties)]
+        # Tests and older callers build args without this field; keep their encrypted-query behaviour.
+        self.query_mode = getattr(args, 'query_mode', 'cipher')
+        self.packing = getattr(args, 'packing', 'none')
+        self.dataset_root = Path(getattr(args, 'dataset_root', ROOT/'local')).resolve()
+        self.events, self.queries, self.last_result = [], [], None
+        self._embedder = self._lfw_count = None
+        self._embedding_cache = None
+        self._cache_dirty = False
         self.directory = ROOT / 'local/webcam'
         self.directory.mkdir(parents=True, exist_ok=True)
         self.data_dir = Path(getattr(args, 'data_dir', ROOT/'local/enrollments')).resolve()
@@ -68,7 +81,7 @@ class Demo:
             self.worker_generation += 1
             try:
                 self.worker = CppWorker(self.args.binary, self.args.parties,
-                    self.directory/('worker-'+uuid.uuid4().hex+'.log'))
+                    self.directory/('worker-'+uuid.uuid4().hex+'.log'), timeout=600, packing=self.packing)
                 self.worker.call('init', threshold=self.args.threshold, enrollments=self.gallery)
                 self.worker_error = None
                 self.last_update = None
@@ -80,14 +93,17 @@ class Demo:
             current = set(self.worker.status['ciphertext_fingerprints'])
             desired = {r['id'] for r in self.gallery}
             removed, added, encrypt_ms = [], [], 0.0
-            for identity in sorted(current-desired):
-                self.worker.call('remove', id=identity)
-                removed.append(identity)
-            for row in self.gallery:
-                if row['id'] not in current:
-                    reply = self.worker.call('add', enrollment=row)
-                    encrypt_ms += reply['enrollment_encrypt_ms']
-                    added.append(row['id'])
+            removed = sorted(current-desired)
+            if len(removed) == 1:
+                self.worker.call('remove', id=removed[0])
+            elif removed:
+                self.worker.call('remove_many', ids=removed)
+            missing = [row for row in self.gallery if row['id'] not in current]
+            added = [row['id'] for row in missing]
+            if len(missing) == 1:
+                encrypt_ms = self.worker.call('add', enrollment=missing[0])['enrollment_encrypt_ms']
+            elif missing:
+                encrypt_ms = self.worker.call('add_many', enrollments=missing)['enrollment_encrypt_ms']
             if removed or added:
                 self.last_update = dict(added=added, removed=removed, enrollment_encrypt_ms=encrypt_ms)
         except WorkerError as exc:
@@ -104,7 +120,163 @@ class Demo:
         worker = self.ensure_worker()
         worker.call('set_threshold', threshold=value)
         self.args.threshold = float(value)
+        self.event('임계값', f'τ = {float(value)}')
         return dict(state=self.state())
+
+    def event(self, kind, detail):
+        self.events.append(dict(time=time.strftime('%H:%M:%S'), kind=kind, detail=detail))
+
+    def settings(self, parties=None, packing=None, query_mode=None):
+        """Run settings changed from the UI. Query encryption applies to the next match; a new company count or
+        layout needs new joint keys and a re-encrypted gallery, so the worker is restarted."""
+        parties = self.args.parties if parties is None else parties
+        packing = self.packing if packing is None else packing
+        query_mode = self.query_mode if query_mode is None else query_mode
+        if type(parties) is not int or not 2 <= parties <= MAX_PARTIES:
+            raise ValueError(f'Company count must be an integer from 2 to {MAX_PARTIES}')
+        if packing not in PACKINGS or query_mode not in ('cipher', 'plain'):
+            raise ValueError('Unknown packing or query path')
+        self.query_mode = query_mode
+        if parties != self.args.parties or packing != self.packing:
+            self.args.parties, self.packing = parties, packing
+            self.companies = [company_name(i) for i in range(parties)]
+            self.gallery = [r for r in self.all_gallery if r['company'] in self.companies]
+            self.close()
+        self.ensure_worker()
+        self.event('설정', f'회사 {parties}곳 · 패킹 {self.packing} · 질의 {"암호화" if query_mode == "cipher" else "평문"}')
+        return dict(state=self.state())
+
+    def embedding(self, key, raw):
+        """Cached (values, jpeg) for a dataset image, or None when the image has no single usable face."""
+        cache_file = self.dataset_root/('dataset-cache-'+self.args.model+'.json')
+        if self._embedding_cache is None:
+            self._embedding_cache = json.loads(cache_file.read_text()) if cache_file.is_file() else {}
+        if key not in self._embedding_cache:
+            if self._embedder is None:
+                self._embedder = datasets.Embedder(self.args.model_root, self.args.model)
+            try:
+                self._embedding_cache[key] = self._embedder.embed(raw)[0]
+            except ValueError:
+                self._embedding_cache[key] = None
+            self._cache_dirty = True
+            done = len(self._embedding_cache)
+            if done % 50 == 0:
+                # Long bulk enrollments: show progress in the terminal and keep finished work if interrupted.
+                print(f'[dataset] face embeddings cached: {done}', flush=True)
+                cache_file.write_text(json.dumps(self._embedding_cache))
+        return self._embedding_cache[key]
+
+    def dataset_status(self):
+        if self._lfw_count is None:
+            folder = self.dataset_root/'lfw'/'lfw'
+            self._lfw_count = sum(1 for _ in folder.iterdir()) if folder.is_dir() else 0
+        count = lambda name: {c: sum(r['company'] == c and r.get('dataset') == name for r in self.gallery)
+                              for c in self.companies}
+        members = datasets.sor_members(self.dataset_root/'sor', fetch=False)
+        mapping = datasets.sor_team_companies(members, self.companies) if members else {}
+        teams = sorted({(m['team_id'], m['team']) for m in members})
+        return dict(max_people=MAX_PEOPLE,
+                    lfw=dict(available=self._lfw_count > 0, identities=self._lfw_count, enrolled=count('lfw')),
+                    sor=dict(downloaded=bool(members), enrolled=count('sor'),
+                             teams=[dict(team=name, company=mapping[team_id],
+                                         members=sum(m['team_id'] == team_id for m in members))
+                                    for team_id, name in teams]))
+
+    def dataset_add(self, dataset, counts=None):
+        self.sync_gallery()
+        taken = {(r['company'], r['person']) for r in self.all_gallery}
+        new, skipped = [], 0
+        self._cache_dirty = False
+        if dataset == 'lfw':
+            counts = counts if isinstance(counts, dict) else {}
+            wanted = {c: counts.get(c, 0) for c in self.companies}
+            print(f'[dataset] LFW enrollment requested: {wanted} (about 0.2 s per new face)', flush=True)
+            if any(type(n) is not int or n < 0 for n in wanted.values()) or not sum(wanted.values()):
+                raise ValueError('Give a non-negative number of people per company (at least one in total)')
+            if len(self.all_gallery)+sum(wanted.values()) > MAX_PEOPLE:
+                raise ValueError(f'At most {MAX_PEOPLE} people in total')
+            used = {r['person'] for r in self.all_gallery if r.get('dataset') == 'lfw'}
+            candidates = iter(datasets.lfw_people(self.dataset_root/'lfw'))
+            for company in self.companies:
+                got = 0
+                while got < wanted[company]:
+                    try:
+                        person, path = next(candidates)
+                    except StopIteration:
+                        raise ValueError('LFW has no more unused identities') from None
+                    if person in used or (company, person) in taken:
+                        continue
+                    raw = path.read_bytes()
+                    values = self.embedding('lfw/'+path.name, raw)
+                    if values is None:
+                        skipped += 1
+                        continue
+                    new.append((dict(company=company, person=person, source='LFW', dataset='lfw', values=values,
+                                     image_sha256=hashlib.sha256(raw).hexdigest()), raw))
+                    used.add(person)
+                    got += 1
+        elif dataset == 'sor':
+            members = datasets.sor_members(self.dataset_root/'sor')
+            mapping = datasets.sor_team_companies(members, self.companies)
+            for member in members:
+                company = mapping[member['team_id']]
+                if (company, member['name']) in taken:
+                    continue
+                raw = (self.dataset_root/'sor'/member['file']).read_bytes()
+                values = self.embedding('sor/'+member['file'], raw)
+                if values is None:
+                    skipped += 1
+                    continue
+                if raw[:2] != b'\xff\xd8':  # stored and served as JPEG
+                    import cv2
+                    import numpy as np
+                    raw = cv2.imencode('.jpg', cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR))[1].tobytes()
+                new.append((dict(company=company, person=member['name'], source=datasets.SOR_URL, dataset='sor',
+                                 team=member['team'], values=values,
+                                 image_sha256=hashlib.sha256(raw).hexdigest()), raw))
+            if len(self.all_gallery)+len(new) > MAX_PEOPLE:
+                raise ValueError(f'At most {MAX_PEOPLE} people in total')
+        else:
+            raise ValueError('Unknown dataset')
+        if self._cache_dirty:
+            (self.dataset_root/('dataset-cache-'+self.args.model+'.json')).write_text(json.dumps(self._embedding_cache))
+        rows = []
+        for row, image in new:
+            row = dict(row, id='employee-'+uuid.uuid4().hex)
+            label = re.sub(r'[^\w .-]', '_', row['person'], flags=re.UNICODE).strip(' .') or 'employee'
+            target_dir = self.data_dir/row['company']
+            target_dir.mkdir(exist_ok=True)
+            target = target_dir/(label+'-'+row['id'][-8:]+'.jpg')
+            target.write_bytes(image)
+            row['image'] = str(target.relative_to(self.data_dir))
+            rows.append(row)
+        if rows:
+            self.save_gallery(self.all_gallery+rows)
+            self.ensure_worker()
+        per_company = {c: sum(r['company'] == c for r in rows) for c in self.companies}
+        self.event('데이터셋 추가', f'{dataset.upper()} +{len(rows)}명 {per_company} · 얼굴 검출 실패로 건너뜀 {skipped}')
+        return dict(state=self.state(), added=len(rows), skipped=skipped)
+
+    def dataset_remove(self, dataset):
+        if dataset not in ('lfw', 'sor'):
+            raise ValueError('Unknown dataset')
+        self.sync_gallery()
+        targets = [r for r in self.all_gallery if r.get('dataset') == dataset]
+        for row in targets:
+            self.image_path(row).unlink(missing_ok=True)
+        if targets:
+            self.save_gallery([r for r in self.all_gallery if r.get('dataset') != dataset])
+            self.ensure_worker()
+        self.event('데이터셋 삭제', f'{dataset.upper()} -{len(targets)}명')
+        return dict(state=self.state(), removed=len(targets))
+
+    def export_log(self):
+        folder = ROOT/'local'/'logs'
+        folder.mkdir(parents=True, exist_ok=True)
+        filename = 'mphe-log-'+time.strftime('%Y%m%d-%H%M%S')+'.md'
+        markdown = log_export.render(self.state(), self.gallery, self.events, self.queries, self.last_result)
+        (folder/filename).write_text(markdown)
+        return dict(markdown=markdown, filename=filename, file=str(folder/filename))
 
     def restart_worker(self):
         self.close()
@@ -126,6 +298,7 @@ class Demo:
             error = str(exc)
             worker_status = dict(ready=False, generation=self.worker_generation, error=error)
         return dict(companies=self.companies, threshold=self.args.threshold,
+                    query_mode=self.query_mode, packing=self.packing, datasets=self.dataset_status(),
                     worker=worker_status, last_update=self.last_update,
                     enrollments=[dict(id=r['id'], company=r['company'], person=r['person'],
                                       image_url='/enrollment-image?id='+r['id']) for r in self.gallery])
@@ -182,30 +355,8 @@ class Demo:
             raise ValueError('Enrollment not found; refresh the list')
         self.image_path(row).unlink(missing_ok=True)
         self.save_gallery([r for r in self.all_gallery if r['id'] != identity])
+        self.event('등록 삭제', f"{row['company']}: {row['person']}")
         return dict(state=self.state())
-
-    def import_session(self, session):
-        session = session.resolve()
-        if not session.is_relative_to(self.directory.resolve()):
-            raise ValueError('Import a session under local/webcam')
-        snapshots = sorted(session.glob('query-*/input.embeddings.json'), key=lambda p: p.stat().st_mtime)
-        if not snapshots:
-            raise ValueError('No saved query snapshot; previous labels cannot be recovered')
-        data = json.loads(snapshots[-1].read_text())
-        if any(data.get(k) != self.model_info[k] for k in ('model', 'model_sha256')):
-            raise ValueError('Import model differs from current model')
-        count = 0
-        for row in data['enrollments']:
-            if row['company'] not in self.companies:
-                raise ValueError('Import company is outside current party count')
-            if any(r['company'] == row['company'] and r['person'] == row['person'] for r in self.all_gallery):
-                continue
-            image = (session/row['id']/'capture.jpg').resolve()
-            if not image.is_relative_to(session) or not image.is_file():
-                raise ValueError('Missing original session enrollment image')
-            self.commit_enrollment(row, image.read_bytes())
-            count += 1
-        return count
 
     def capture(self, body):
         request_started = time.perf_counter()
@@ -249,6 +400,7 @@ class Demo:
         if action == 'enroll':
             try:
                 self.commit_enrollment(extracted['enrollments'][0], image)
+                self.event('등록', f'{company}: {person} (웹캠)')
             finally:
                 path.unlink(missing_ok=True)
                 folder.rmdir()
@@ -262,7 +414,11 @@ class Demo:
         query = extracted['queries'][0]
         query_started = time.perf_counter()
         try:
-            report = worker.call('query', query=query, trace=True, precision_debug=body.get('precision_debug') is True)
+            query_mode = body.get('query_mode', self.query_mode)
+            if query_mode not in ('cipher', 'plain'):
+                raise ValueError('query_mode must be "cipher" or "plain"')
+            # Diagnostics always run; they are timed separately and never enter the core timers or the Gate object.
+            report = worker.call('query', query=query, trace=True, query_mode=query_mode, precision_debug=True)
         except WorkerError as exc:
             self.worker_error = str(exc)
             self.close()
@@ -283,6 +439,13 @@ class Demo:
                       server_total_ms=(time.perf_counter()-request_started)*1000,
                       result_file=str(result_path))
         result_path.write_text(json.dumps(result, allow_nan=False))
+        self.last_result = result
+        self.queries.append(dict(time=time.strftime('%H:%M:%S'), id=gate['query_id'], packing=report.get('packing'),
+            query_mode=report.get('query_mode'), templates=report['templates'], allow=gate['allow'],
+            best=gate['best_score'], ckks_core_ms=report['ckks_core_ms'], fp64_ms=report['fp64_ms'],
+            max_abs_error=report['query']['max_abs_error']))
+        self.event('질의', f"{'PASS' if gate['allow'] else 'DENY'} · 점수 {gate['best_score']:.6f} · "
+                   f"{report.get('packing')}/{report.get('query_mode')} · {report['templates']}명 · core {report['ckks_core_ms']:.1f} ms")
         return result
 
 
@@ -308,7 +471,7 @@ def handler_for(demo):
                 return
             if urlparse(self.path).path == '/':
                 self.reply(200, (ROOT/'scripts/webcam_demo.html').read_bytes(), 'text/html; charset=utf-8')
-            elif self.path in ('/protocol_view.js', '/protocol_view.css', '/ckks_view.js', '/speed_view.js'):
+            elif self.path in ('/protocol_view.js', '/protocol_view.css', '/ckks_view.js', '/speed_view.js', '/error_view.js'):
                 file = ROOT/'scripts'/self.path[1:]
                 self.reply(200, file.read_bytes(), 'text/javascript; charset=utf-8' if file.suffix == '.js' else 'text/css; charset=utf-8')
             elif urlparse(self.path).path == '/company-inspection':
@@ -338,7 +501,8 @@ def handler_for(demo):
             if not self.valid_host() or self.headers.get('Origin') != 'http://' + self.headers.get('Host', ''):
                 self.reply(403, dict(error='Open the demo from its local URL'))
                 return
-            if self.path not in ('/capture', '/delete-enrollment', '/restart-worker', '/threshold'):
+            if self.path not in ('/capture', '/delete-enrollment', '/restart-worker', '/threshold',
+                                 '/settings', '/dataset', '/export-log'):
                 self.reply(404, dict(error='Not found'))
                 return
             try:
@@ -348,7 +512,18 @@ def handler_for(demo):
                 body = json.loads(self.rfile.read(length))
                 if not isinstance(body, dict):
                     raise ValueError('Expected a JSON object')
-                if self.path == '/threshold':
+                if self.path == '/settings':
+                    self.reply(200, demo.settings(body.get('parties'), body.get('packing'), body.get('query_mode')))
+                elif self.path == '/export-log':
+                    self.reply(200, demo.export_log())
+                elif self.path == '/dataset':
+                    if body.get('op') == 'add':
+                        self.reply(200, demo.dataset_add(body.get('dataset'), body.get('counts')))
+                    elif body.get('op') == 'remove':
+                        self.reply(200, demo.dataset_remove(body.get('dataset')))
+                    else:
+                        raise ValueError('Unknown dataset operation')
+                elif self.path == '/threshold':
                     self.reply(200, demo.set_threshold(body.get('threshold')))
                 elif self.path == '/restart-worker':
                     self.reply(200, demo.restart_worker())
@@ -366,8 +541,11 @@ def main():
     parser.add_argument('--parties', type=int, default=3)
     parser.add_argument('--threshold', type=float, default=0.5)
     parser.add_argument('--data-dir', type=Path, default=ROOT/'local/enrollments')
-    parser.add_argument('--import-session', type=Path, help='Import last saved gallery from an old webcam session')
     parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--query-mode', choices=('cipher', 'plain'), default='cipher',
+                        help='Default query path: plain = Gate plaintext q x Enc(x); cipher = Enc(q) x Enc(x)')
+    parser.add_argument('--packing', choices=PACKINGS, default='horizontal',
+                        help='Initial database layout; the UI can change it')
     parser.add_argument('--model-root', type=Path, default=ROOT/'local')
     parser.add_argument('--model', choices=('buffalo_sc', 'buffalo_l'), default='buffalo_sc')
     parser.add_argument('--binary', type=Path, default=ROOT/'build/mpckks_membership')
@@ -381,8 +559,6 @@ def main():
         parser.error('Build the C++ binary and prepare the local model first')
     os.umask(0o077)
     demo = Demo(args)
-    if args.import_session:
-        print(f'Imported {demo.import_session(args.import_session)} existing enrollments', flush=True)
     demo.ensure_worker()
     server = HTTPServer(('127.0.0.1', args.port), handler_for(demo))
     print(f'Open http://localhost:{args.port} in Windows Chrome/Edge', flush=True)

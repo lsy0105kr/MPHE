@@ -2,6 +2,7 @@
 import copy
 import importlib.util
 import json
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -56,26 +57,25 @@ class ManifestTests(unittest.TestCase):
             embed.validate_manifest(self.data, self.base)
 
 
-class CppTests(unittest.TestCase):
+class WorkerInputTests(unittest.TestCase):
     def test_malformed_embeddings(self):
-        # Deliberately synthetic malformed payloads exercise the ArcFace loader only.
-        row = dict(id='e', company='A', values=[1.0]+[0.0]*511)
-        data = dict(schema='mphe-embeddings-v1', source_kind='arcface', companies=['A', 'B'],
-                    enrollments=[row], queries=[dict(id='q', registered=False, values=row['values'])])
-        cases = [('dimension', lambda d: d['enrollments'][0].update(values=[1.0])),
-                 ('unit L2', lambda d: d['enrollments'][0].update(values=[0.0]*512)),
-                 ('Unknown company', lambda d: d['enrollments'][0].update(company='Z')),
-                 ('nonfinite', lambda d: d['enrollments'][0].update(values=[1e308]*512))]
-        with tempfile.TemporaryDirectory() as tmp:
-            for message, mutate in cases:
-                invalid = copy.deepcopy(data)
-                mutate(invalid)
-                path = Path(tmp) / 'invalid.json'
-                path.write_text(json.dumps(invalid))
-                result = subprocess.run([str(ROOT/'build/mpckks_membership'), '--benchmark', '--parties', '2',
-                                         '--threshold', '0.7', '--input', str(path)], capture_output=True, text=True)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(message if message != 'nonfinite' else 'unit L2', result.stderr)
+        # Deliberately synthetic malformed payloads exercise the worker's embedding checks only.
+        sys.path.insert(0, str(ROOT/'scripts'))
+        from cpp_worker import CppWorker, WorkerError
+        good = [1.0]+[0.0]*511
+        cases = [('dimension', dict(id='e', company='A', values=[1.0])),
+                 ('unit L2', dict(id='e', company='A', values=[0.0]*512)),
+                 ('Unknown company', dict(id='e', company='Z', values=good)),
+                 ('unit L2', dict(id='e', company='A', values=[1e308]*512))]
+        for message, row in cases:
+            with tempfile.TemporaryDirectory() as tmp:
+                worker = CppWorker(ROOT/'build/mpckks_membership', 2, Path(tmp)/'worker.log')
+                try:
+                    with self.assertRaises(WorkerError) as raised:
+                        worker.call('init', threshold=0.7, enrollments=[row])
+                    self.assertIn(message, str(raised.exception))
+                finally:
+                    worker.close()
 
 
 if __name__ == '__main__':

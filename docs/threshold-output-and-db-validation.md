@@ -4,7 +4,7 @@ Date: 2026-12-03. This note records the implementation investigation for items 3
 
 ## Existing implementation
 
-The C++ executable is still the OpenFHE v1.6.1 N-of-N CKKS baseline. Every company contribution and the full `MultipartyDecryptFusion` result live in one process. Fusion produces the numeric CKKS score before the local demo applies the threshold. The ArcFace extraction and `--benchmark` paths remain regression baselines and do not provide a gate-only bit output or threshold access structure.
+The C++ executable is still the OpenFHE v1.6.1 N-of-N CKKS baseline. Every company contribution and the full `MultipartyDecryptFusion` result live in one process. Fusion produces the numeric CKKS score before the local demo applies the threshold. Neither the demo nor the testbench provides a gate-only bit output or threshold access structure.
 
 ## Required output protocol
 
@@ -37,14 +37,3 @@ This is independent recomputation, not a SNARK. An implementation also needs a t
 - A separate backend investigation found Lattigo v5.0.7 threshold-sharing and CKKS comparison APIs, but its documented threshold construction uses Shamir-share setup plus an active-party conversion to additive shares for collective key generation. Its CKKS comparison example uses bootstrapping. No independent-process, score-hiding end-to-end protocol has yet been integrated or validated here; adding only those primitives would not establish the requested security properties.
 
 No test in this repository currently establishes a hidden-score one-bit output, 2-of-3 availability, one-party non-output, C-offline matching, or independent full-database verification. The existing 3-party output still reveals numeric scores through Fusion. The next implementation must either add a reviewed threshold-MHE/MPC backend and exercise it across separate localhost processes, or report the unsupported protocol operation rather than relabel the current N-of-N baseline.
-
-## Regression run during this investigation
-
-Commands run:
-
-```sh
-cmake --build build -j2
-OMP_NUM_THREADS=2 ./build/mpckks_membership --parties 3
-```
-
-Both commands succeeded. The existing N-of-N simulation passed its 3-template and 48-template profiles. Maximum FP64-vs-CKKS absolute errors were `2.40293883491e-12` and `6.70955703456e-12`; all expected allow/reject decisions matched. This run still used one process and official Fusion to recover every numeric score. It is only a regression check for the preserved baseline, not evidence for any of the new security properties.
