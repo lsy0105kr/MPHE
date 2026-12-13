@@ -96,6 +96,22 @@ Scores are decrypted with A's `MultipartyDecryptLead`, the other parties' `Multi
 
 `./testbench/run.sh` runs the pipeline on real face embeddings and writes two tables. Results below are from 2026-12-12 on LFW (1084 people with two usable photos, first enrolled, second queried, 3 companies). Method and full tables: [testbench/README.md](testbench/README.md), [testbench/RESULTS.md](testbench/RESULTS.md).
 
+### Experimental setup
+
+All measurements were taken on a single machine under the following configuration.
+
+| Component | Specification |
+| --- | --- |
+| Processor | Intel Core Ultra 7 155H (16 cores, 22 threads) |
+| Memory | 12 GB allocated to WSL2, 4 GB swap |
+| Operating system | Ubuntu 22.04.5 LTS under WSL2 (Linux kernel 6.18.58.1) on Windows 11 (build 26300) |
+| Compiler and build | GCC 11.4.0, CMake 3.22.1, Release configuration |
+| Libraries | OpenFHE 1.6.1, Python 3.10.12, ONNX Runtime 1.20.1, InsightFace 0.7.3 |
+| Parallelism | OpenMP restricted to two threads (`OMP_NUM_THREADS=2`) |
+| Execution model | Single process; all parties are executed sequentially; no network communication |
+
+### Results
+
 **Table 1.** Median query latency in ms (CKKS core) by people per company:
 
 | Layout | Query | 1 | 8 | 16 | 17 | 32 | 64 |
@@ -141,7 +157,7 @@ Latency is sequential and single-process with no network cost, and varies with m
 
 ## Setup
 
-Verified on Ubuntu 22.04 / WSL2, GCC 11.4, CMake 3.22, Python 3.10.
+The instructions below were verified in the environment listed under [Experimental setup](#experimental-setup).
 
 ```bash
 # OpenFHE 1.6.1 and nlohmann_json into a project-local prefix (no sudo)
