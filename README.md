@@ -153,7 +153,7 @@ At 64 people per company (192 in total):
 
 FMR and FNMR are 1:1 rates over all pairs; FNIR is an enrolled person denied by the gate and FPIR a person outside the gallery passing it. A threshold that looks safe in 1:1 terms is not safe at the gate: FMR 0.1% lets 13% of outsiders through a gallery of 192. The demo default of 0.5 passes no outsider but denies about one enrolled person in ten on this dataset; 0.36 to 0.41 keeps FPIR at zero here with far fewer denials.
 
-Latency is sequential and single-process with no network cost. The testbench was run three times (11, 12 and 13 December) and this is the steadiest run: the vertical and diagonal layouts, whose cost does not depend on the gallery, vary by 0.4 to 4% across columns here and by 25 to 55% in the other two, where the machine speed drifted during the run. Table 2 was identical in all three. People whose photos lack exactly one detected face are excluded, which favours cleaner images.
+Latency is sequential and single-process with no network cost. People whose photos lack exactly one detected face are excluded, which favours cleaner images.
 
 ## Setup
 
