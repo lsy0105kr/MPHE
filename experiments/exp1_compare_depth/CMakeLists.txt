@@ -1,0 +1,16 @@
+cmake_minimum_required(VERSION 3.16)
+project(exp1_compare_depth LANGUAGES CXX)
+find_package(OpenFHE 1.6.1 EXACT CONFIG REQUIRED)
+add_executable(compare_depth compare_depth.cpp)
+target_compile_features(compare_depth PRIVATE cxx_std_17)
+target_include_directories(compare_depth SYSTEM PRIVATE
+    "${OpenFHE_INCLUDE}" "${OpenFHE_INCLUDE}/third-party/include"
+    "${OpenFHE_INCLUDE}/core" "${OpenFHE_INCLUDE}/pke" "${OpenFHE_INCLUDE}/binfhe")
+separate_arguments(ofhe_c NATIVE_COMMAND "${OpenFHE_CXX_FLAGS}")
+separate_arguments(ofhe_l NATIVE_COMMAND "${OpenFHE_EXE_LINKER_FLAGS}")
+target_compile_options(compare_depth PRIVATE ${ofhe_c})
+target_link_options(compare_depth PRIVATE ${ofhe_l})
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_options(compare_depth PRIVATE "LINKER:--no-as-needed")
+endif()
+target_link_libraries(compare_depth PRIVATE ${OpenFHE_LIBRARIES})

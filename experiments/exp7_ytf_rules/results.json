@@ -1,0 +1,6137 @@
+{
+ "settings": {
+  "det_size": 640,
+  "border": 0.0,
+  "chosen": 400,
+  "eligible": 984
+ },
+ "fmrs": [
+  0.001,
+  0.0001
+ ],
+ "m": 16,
+ "k2": 6,
+ "runs": {
+  "E1_stride1": {
+   "rules": {
+    "single": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.22544561288119946,
+       "dev_fnmr": {
+        "rate": 0.1483957219251337,
+        "count": 111,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.11360634081902246,
+        "count": 86,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0009160730999780939,
+        "count": 138,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.27642116160272434,
+       "dev_fnmr": {
+        "rate": 0.2192513368983957,
+        "count": 164,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.18890356671070013,
+        "count": 143,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 5.9743897824658295e-05,
+        "count": 9,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.22060766182298547,
+       "count": 167,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "max": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.25788897063353344,
+       "dev_fnmr": {
+        "rate": 0.1323529411764706,
+        "count": 99,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.083223249669749,
+        "count": 63,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0008364145695452162,
+        "count": 126,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2986774669720863,
+       "dev_fnmr": {
+        "rate": 0.18181818181818182,
+        "count": 136,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.14795244385733158,
+        "count": 112,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 6.638210869406478e-05,
+        "count": 10,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.13738441215323646,
+       "count": 104,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.00010621137391050364,
+       "count": 16,
+       "total": 150643
+      }
+     }
+    },
+    "min": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.18404834859108127,
+       "dev_fnmr": {
+        "rate": 0.16176470588235295,
+        "count": 121,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.10568031704095113,
+        "count": 80,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0007169267738958996,
+        "count": 108,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.22315052257875284,
+       "dev_fnmr": {
+        "rate": 0.19919786096256684,
+        "count": 149,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.17701453104359313,
+        "count": 134,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 7.302031956347125e-05,
+        "count": 11,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.3236459709379128,
+       "count": 245,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "majority": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.21515838735299642,
+       "dev_fnmr": {
+        "rate": 0.14037433155080214,
+        "count": 105,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.09379128137384413,
+        "count": 71,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0008828820456310615,
+        "count": 133,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2607562765321868,
+       "dev_fnmr": {
+        "rate": 0.1925133689839572,
+        "count": 144,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.166446499339498,
+        "count": 126,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 4.646747608584534e-05,
+        "count": 7,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.22192866578599735,
+       "count": 168,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "mean_score": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.21562901024496794,
+       "dev_fnmr": {
+        "rate": 0.13903743315508021,
+        "count": 104,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.0964332892998679,
+        "count": 73,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0008297763586758097,
+        "count": 125,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2588991598612952,
+       "dev_fnmr": {
+        "rate": 0.1858288770053476,
+        "count": 139,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.1571994715984148,
+        "count": 119,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 3.9829265216438866e-05,
+        "count": 6,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.21400264200792601,
+       "count": 162,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "mean_embedding": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.22914808511121657,
+       "dev_fnmr": {
+        "rate": 0.13368983957219252,
+        "count": 100,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.08850726552179657,
+        "count": 67,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0008696056238922486,
+        "count": 131,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2771912539474701,
+       "dev_fnmr": {
+        "rate": 0.18449197860962566,
+        "count": 138,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.14795244385733158,
+        "count": 112,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 5.310568695525182e-05,
+        "count": 8,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.17701453104359313,
+       "count": 134,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "k1": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.25788897063353344,
+       "dev_fnmr": {
+        "rate": 0.1323529411764706,
+        "count": 99,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.083223249669749,
+        "count": 63,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0008364145695452162,
+        "count": 126,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2986774669720863,
+       "dev_fnmr": {
+        "rate": 0.18181818181818182,
+        "count": 136,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.14795244385733158,
+        "count": 112,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 6.638210869406478e-05,
+        "count": 10,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.13738441215323646,
+       "count": 104,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.00010621137391050364,
+       "count": 16,
+       "total": 150643
+      }
+     }
+    },
+    "k2": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.246535243154533,
+       "dev_fnmr": {
+        "rate": 0.13502673796791445,
+        "count": 101,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.0845442536327609,
+        "count": 64,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0009691787869333458,
+        "count": 146,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.29039109434353044,
+       "dev_fnmr": {
+        "rate": 0.18315508021390375,
+        "count": 137,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.14795244385733158,
+        "count": 112,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 7.965853043287773e-05,
+        "count": 12,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.15587846763540292,
+       "count": 118,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 5.9743897824658295e-05,
+       "count": 9,
+       "total": 150643
+      }
+     }
+    },
+    "k3": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.23949660404638087,
+       "dev_fnmr": {
+        "rate": 0.13502673796791445,
+        "count": 101,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.08586525759577279,
+        "count": 65,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0009492641543251263,
+        "count": 143,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2834012789428497,
+       "dev_fnmr": {
+        "rate": 0.18716577540106952,
+        "count": 140,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.14663143989431968,
+        "count": 111,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 9.293495217169068e-05,
+        "count": 14,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.17173051519154559,
+       "count": 130,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 2.655284347762591e-05,
+       "count": 4,
+       "total": 150643
+      }
+     }
+    },
+    "k4": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.23399005862544567,
+       "dev_fnmr": {
+        "rate": 0.13636363636363635,
+        "count": 102,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.08718626155878467,
+        "count": 66,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0009160730999780939,
+        "count": 138,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.27740228907743847,
+       "dev_fnmr": {
+        "rate": 0.18449197860962566,
+        "count": 138,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.15059445178335534,
+        "count": 114,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 7.302031956347125e-05,
+        "count": 11,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.17965653896961692,
+       "count": 136,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 1.3276421738812955e-05,
+       "count": 2,
+       "total": 150643
+      }
+     }
+    },
+    "k5": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.22928209127087765,
+       "dev_fnmr": {
+        "rate": 0.13502673796791445,
+        "count": 101,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.08982826948480846,
+        "count": 68,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0009094348891086875,
+        "count": 137,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.27420481988124423,
+       "dev_fnmr": {
+        "rate": 0.1858288770053476,
+        "count": 139,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.15323645970937913,
+        "count": 116,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 5.9743897824658295e-05,
+        "count": 9,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.18494055482166447,
+       "count": 140,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 6.638210869406477e-06,
+       "count": 1,
+       "total": 150643
+      }
+     }
+    },
+    "k6": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.2248743892264995,
+       "dev_fnmr": {
+        "rate": 0.13770053475935828,
+        "count": 103,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.08982826948480846,
+        "count": 68,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0009293495217169069,
+        "count": 140,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2675580078950684,
+       "dev_fnmr": {
+        "rate": 0.18315508021390375,
+        "count": 137,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.15059445178335534,
+        "count": 114,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 4.646747608584534e-05,
+        "count": 7,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.19815059445178335,
+       "count": 150,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 6.638210869406477e-06,
+       "count": 1,
+       "total": 150643
+      }
+     }
+    },
+    "k7": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.22132063828755966,
+       "dev_fnmr": {
+        "rate": 0.13770053475935828,
+        "count": 103,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.095112285336856,
+        "count": 72,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0008961584673698744,
+        "count": 135,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.26656420254011115,
+       "dev_fnmr": {
+        "rate": 0.18850267379679145,
+        "count": 141,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.1571994715984148,
+        "count": 119,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 4.646747608584534e-05,
+        "count": 7,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.2073976221928666,
+       "count": 157,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "k8": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.217253233519409,
+       "dev_fnmr": {
+        "rate": 0.13903743315508021,
+        "count": 104,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.09247027741083223,
+        "count": 70,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0008828820456310615,
+        "count": 133,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.26272188196961077,
+       "dev_fnmr": {
+        "rate": 0.1925133689839572,
+        "count": 144,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.16116248348745046,
+        "count": 122,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 4.646747608584534e-05,
+        "count": 7,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.22192866578599735,
+       "count": 168,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "k9": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.21359989777008884,
+       "dev_fnmr": {
+        "rate": 0.14304812834224598,
+        "count": 107,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.0977542932628798,
+        "count": 74,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0008961584673698744,
+        "count": 135,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2607562765321868,
+       "dev_fnmr": {
+        "rate": 0.196524064171123,
+        "count": 147,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.1690885072655218,
+        "count": 128,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 4.646747608584534e-05,
+        "count": 7,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.2285336856010568,
+       "count": 173,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "k10": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.2101340424251507,
+       "dev_fnmr": {
+        "rate": 0.16176470588235295,
+        "count": 121,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.11228533685601057,
+        "count": 85,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0008629674130228421,
+        "count": 130,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2532071399879824,
+       "dev_fnmr": {
+        "rate": 0.20454545454545456,
+        "count": 153,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.17569352708058125,
+        "count": 133,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 6.638210869406478e-05,
+        "count": 10,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.24966974900924702,
+       "count": 189,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "k11": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20700420947712253,
+       "dev_fnmr": {
+        "rate": 0.16310160427807488,
+        "count": 122,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.11756935270805813,
+        "count": 89,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0008496909912840291,
+        "count": 128,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2520953030067293,
+       "dev_fnmr": {
+        "rate": 0.21122994652406418,
+        "count": 158,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.190224570673712,
+        "count": 144,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 6.638210869406478e-05,
+        "count": 10,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.27080581241743723,
+       "count": 205,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "k12": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20371176474679834,
+       "dev_fnmr": {
+        "rate": 0.17379679144385027,
+        "count": 130,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.12417437252311757,
+        "count": 94,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0007833088825899644,
+        "count": 118,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.24740713742740753,
+       "dev_fnmr": {
+        "rate": 0.22058823529411764,
+        "count": 165,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.18890356671070013,
+        "count": 143,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 6.638210869406478e-05,
+        "count": 10,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.2892998678996037,
+       "count": 219,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "k13": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.19964309084802215,
+       "dev_fnmr": {
+        "rate": 0.18449197860962566,
+        "count": 138,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.130779392338177,
+        "count": 99,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0007899470934593708,
+        "count": 119,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.24016782977306306,
+       "dev_fnmr": {
+        "rate": 0.22192513368983957,
+        "count": 166,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.190224570673712,
+        "count": 144,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 7.302031956347125e-05,
+        "count": 11,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.3011889035667107,
+       "count": 228,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "k14": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.19450181163014255,
+       "dev_fnmr": {
+        "rate": 0.18983957219251338,
+        "count": 142,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.13870541611624834,
+        "count": 105,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0007567560391123384,
+        "count": 114,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2357006544391174,
+       "dev_fnmr": {
+        "rate": 0.22994652406417113,
+        "count": 172,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.20079260237780713,
+        "count": 152,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 7.965853043287773e-05,
+        "count": 12,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.3104359313077939,
+       "count": 235,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "k15": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.1893066704451402,
+       "dev_fnmr": {
+        "rate": 0.19919786096256684,
+        "count": 149,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.14398943196829592,
+        "count": 109,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0007434796173735255,
+        "count": 112,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2302898926676289,
+       "dev_fnmr": {
+        "rate": 0.23663101604278075,
+        "count": 177,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.2073976221928666,
+        "count": 157,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 9.293495217169068e-05,
+        "count": 14,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.33157199471598414,
+       "count": 251,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    },
+    "k16": {
+     "windows_dev": 748,
+     "windows_test": 757,
+     "impostor_dev": 147356,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.18249544959300304,
+       "dev_fnmr": {
+        "rate": 0.21524064171122995,
+        "count": 161,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.16512549537648613,
+        "count": 125,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 0.0006970121412876801,
+        "count": 105,
+        "total": 150643
+       }
+      },
+      "0.0001": {
+       "theta": 0.2228118138996344,
+       "dev_fnmr": {
+        "rate": 0.25133689839572193,
+        "count": 188,
+        "total": 748
+       },
+       "test_fnmr": {
+        "rate": 0.2285336856010568,
+        "count": 173,
+        "total": 757
+       },
+       "test_fmr": {
+        "rate": 6.638210869406478e-05,
+        "count": 10,
+        "total": 150643
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.36591809775429324,
+       "count": 277,
+       "total": 757
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 150643
+      }
+     }
+    }
+   },
+   "gate": {
+    "single": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.15303430079155672,
+      "count": 58,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.1402116402116402,
+      "count": 53,
+      "total": 378
+     }
+    },
+    "max": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.12137203166226913,
+      "count": 46,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.11904761904761904,
+      "count": 45,
+      "total": 378
+     }
+    },
+    "min": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.14775725593667546,
+      "count": 56,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.09788359788359788,
+      "count": 37,
+      "total": 378
+     }
+    },
+    "majority": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.1345646437994723,
+      "count": 51,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.12698412698412698,
+      "count": 48,
+      "total": 378
+     }
+    },
+    "mean_score": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.13720316622691292,
+      "count": 52,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.12962962962962962,
+      "count": 49,
+      "total": 378
+     }
+    },
+    "mean_embedding": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.1266490765171504,
+      "count": 48,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.13756613756613756,
+      "count": 52,
+      "total": 378
+     }
+    },
+    "k1": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.12137203166226913,
+      "count": 46,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.11904761904761904,
+      "count": 45,
+      "total": 378
+     }
+    },
+    "k2": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.12401055408970976,
+      "count": 47,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.13227513227513227,
+      "count": 50,
+      "total": 378
+     }
+    },
+    "k3": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.12401055408970976,
+      "count": 47,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.14285714285714285,
+      "count": 54,
+      "total": 378
+     }
+    },
+    "k4": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.12928759894459102,
+      "count": 49,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.13756613756613756,
+      "count": 52,
+      "total": 378
+     }
+    },
+    "k5": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.12928759894459102,
+      "count": 49,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.12698412698412698,
+      "count": 48,
+      "total": 378
+     }
+    },
+    "k6": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.13192612137203166,
+      "count": 50,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.1402116402116402,
+      "count": 53,
+      "total": 378
+     }
+    },
+    "k7": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.1345646437994723,
+      "count": 51,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.13227513227513227,
+      "count": 50,
+      "total": 378
+     }
+    },
+    "k8": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.13192612137203166,
+      "count": 50,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.1349206349206349,
+      "count": 51,
+      "total": 378
+     }
+    },
+    "k9": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.13984168865435356,
+      "count": 53,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.1349206349206349,
+      "count": 51,
+      "total": 378
+     }
+    },
+    "k10": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.158311345646438,
+      "count": 60,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.13756613756613756,
+      "count": 52,
+      "total": 378
+     }
+    },
+    "k11": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.16886543535620052,
+      "count": 64,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.13756613756613756,
+      "count": 52,
+      "total": 378
+     }
+    },
+    "k12": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.17941952506596306,
+      "count": 68,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.13756613756613756,
+      "count": 52,
+      "total": 378
+     }
+    },
+    "k13": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.18733509234828497,
+      "count": 71,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.12962962962962962,
+      "count": 49,
+      "total": 378
+     }
+    },
+    "k14": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.19525065963060687,
+      "count": 74,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.12698412698412698,
+      "count": 48,
+      "total": 378
+     }
+    },
+    "k15": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.20580474934036938,
+      "count": 78,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.1111111111111111,
+      "count": 42,
+      "total": 378
+     }
+    },
+    "k16": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.22955145118733508,
+      "count": 87,
+      "total": 379
+     },
+     "fpir": {
+      "rate": 0.09788359788359788,
+      "count": 37,
+      "total": 378
+     }
+    }
+   },
+   "qbar_norm": {
+    "mean": 0.9347431449778579,
+    "p5": 0.8611333541401087,
+    "p50": 0.9434347696613453,
+    "p95": 0.9800839855101413
+   }
+  },
+  "E1_stride4": {
+   "rules": {
+    "single": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.2286890906509167,
+       "dev_fnmr": {
+        "rate": 0.17616580310880828,
+        "count": 34,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.13131313131313133,
+        "count": 26,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0009390386274808386,
+        "count": 37,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.2733791878702607,
+       "dev_fnmr": {
+        "rate": 0.23316062176165803,
+        "count": 45,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.20707070707070707,
+        "count": 41,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.2474747474747475,
+       "count": 49,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "max": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.26200262208010333,
+       "dev_fnmr": {
+        "rate": 0.11917098445595854,
+        "count": 23,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.07575757575757576,
+        "count": 15,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0011674534287599615,
+        "count": 46,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.3159201927339772,
+       "dev_fnmr": {
+        "rate": 0.18134715025906736,
+        "count": 35,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.1414141414141414,
+        "count": 28,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0,
+        "count": 0,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.1111111111111111,
+       "count": 22,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.00015227653418608191,
+       "count": 6,
+       "total": 39402
+      }
+     }
+    },
+    "min": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.17021919352997328,
+       "dev_fnmr": {
+        "rate": 0.19170984455958548,
+        "count": 37,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.12626262626262627,
+        "count": 25,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.00045682960255824577,
+        "count": 18,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.20800258410242162,
+       "dev_fnmr": {
+        "rate": 0.21761658031088082,
+        "count": 42,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.17676767676767677,
+        "count": 35,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.00010151768945738795,
+        "count": 4,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.37373737373737376,
+       "count": 74,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "majority": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20835869891535636,
+       "dev_fnmr": {
+        "rate": 0.13989637305699482,
+        "count": 27,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.08080808080808081,
+        "count": 16,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0007867620932947566,
+        "count": 31,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.25541594672820056,
+       "dev_fnmr": {
+        "rate": 0.18652849740932642,
+        "count": 36,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.1414141414141414,
+        "count": 28,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.21212121212121213,
+       "count": 42,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "mean_score": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20816241167542843,
+       "dev_fnmr": {
+        "rate": 0.12953367875647667,
+        "count": 25,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.08080808080808081,
+        "count": 16,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0007867620932947566,
+        "count": 31,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.2520432255585647,
+       "dev_fnmr": {
+        "rate": 0.17616580310880828,
+        "count": 34,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.1414141414141414,
+        "count": 28,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.20707070707070707,
+       "count": 41,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "mean_embedding": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.23093044492734782,
+       "dev_fnmr": {
+        "rate": 0.10880829015544041,
+        "count": 21,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.0707070707070707,
+        "count": 14,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0008121415156591036,
+        "count": 32,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.29449658179989235,
+       "dev_fnmr": {
+        "rate": 0.17098445595854922,
+        "count": 33,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.15151515151515152,
+        "count": 30,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 2.5379422364346987e-05,
+        "count": 1,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.15151515151515152,
+       "count": 30,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 2.5379422364346987e-05,
+       "count": 1,
+       "total": 39402
+      }
+     }
+    },
+    "k1": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.26200262208010333,
+       "dev_fnmr": {
+        "rate": 0.11917098445595854,
+        "count": 23,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.07575757575757576,
+        "count": 15,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0011674534287599615,
+        "count": 46,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.3159201927339772,
+       "dev_fnmr": {
+        "rate": 0.18134715025906736,
+        "count": 35,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.1414141414141414,
+        "count": 28,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0,
+        "count": 0,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.1111111111111111,
+       "count": 22,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.00015227653418608191,
+       "count": 6,
+       "total": 39402
+      }
+     }
+    },
+    "k2": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.24678137932509725,
+       "dev_fnmr": {
+        "rate": 0.11917098445595854,
+        "count": 23,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.0707070707070707,
+        "count": 14,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0011166945840312675,
+        "count": 44,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.29620850297872137,
+       "dev_fnmr": {
+        "rate": 0.17098445595854922,
+        "count": 33,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.15656565656565657,
+        "count": 31,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 2.5379422364346987e-05,
+        "count": 1,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.15656565656565657,
+       "count": 31,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 5.0758844728693974e-05,
+       "count": 2,
+       "total": 39402
+      }
+     }
+    },
+    "k3": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.23872672001503537,
+       "dev_fnmr": {
+        "rate": 0.11917098445595854,
+        "count": 23,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.06565656565656566,
+        "count": 13,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0008882797827521445,
+        "count": 35,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.2914055953456954,
+       "dev_fnmr": {
+        "rate": 0.19170984455958548,
+        "count": 37,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.16161616161616163,
+        "count": 32,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 2.5379422364346987e-05,
+        "count": 1,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.16666666666666666,
+       "count": 33,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 2.5379422364346987e-05,
+       "count": 1,
+       "total": 39402
+      }
+     }
+    },
+    "k4": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.2312259007674969,
+       "dev_fnmr": {
+        "rate": 0.12435233160621761,
+        "count": 24,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.0707070707070707,
+        "count": 14,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0010659357393025734,
+        "count": 42,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.27811222945805614,
+       "dev_fnmr": {
+        "rate": 0.16062176165803108,
+        "count": 31,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.1414141414141414,
+        "count": 28,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.17676767676767677,
+       "count": 35,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k5": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.22783208768456564,
+       "dev_fnmr": {
+        "rate": 0.11917098445595854,
+        "count": 23,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.08585858585858586,
+        "count": 17,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0008121415156591036,
+        "count": 32,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.27015964943613446,
+       "dev_fnmr": {
+        "rate": 0.16580310880829016,
+        "count": 32,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.1414141414141414,
+        "count": 28,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.1919191919191919,
+       "count": 38,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k6": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.2236209133416596,
+       "dev_fnmr": {
+        "rate": 0.13471502590673576,
+        "count": 26,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.08080808080808081,
+        "count": 16,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0006852444038373687,
+        "count": 27,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.2659057441022925,
+       "dev_fnmr": {
+        "rate": 0.17098445595854922,
+        "count": 33,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.1414141414141414,
+        "count": 28,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 7.613826709304096e-05,
+        "count": 3,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.20707070707070707,
+       "count": 41,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k7": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.21607496062083864,
+       "dev_fnmr": {
+        "rate": 0.13989637305699482,
+        "count": 27,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.07575757575757576,
+        "count": 15,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0008629003603877976,
+        "count": 34,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.26086897244261964,
+       "dev_fnmr": {
+        "rate": 0.18652849740932642,
+        "count": 36,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.13636363636363635,
+        "count": 27,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.20707070707070707,
+       "count": 41,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k8": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.21128954964443636,
+       "dev_fnmr": {
+        "rate": 0.13471502590673576,
+        "count": 26,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.07575757575757576,
+        "count": 15,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0007613826709304097,
+        "count": 30,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.2555288231845465,
+       "dev_fnmr": {
+        "rate": 0.18134715025906736,
+        "count": 35,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.1414141414141414,
+        "count": 28,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 7.613826709304096e-05,
+        "count": 3,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.21212121212121213,
+       "count": 42,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k9": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.2072210273637317,
+       "dev_fnmr": {
+        "rate": 0.13989637305699482,
+        "count": 27,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.08585858585858586,
+        "count": 17,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0007867620932947566,
+        "count": 31,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.2507674642885237,
+       "dev_fnmr": {
+        "rate": 0.18134715025906736,
+        "count": 35,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.15656565656565657,
+        "count": 31,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 7.613826709304096e-05,
+        "count": 3,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.23232323232323232,
+       "count": 46,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k10": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20150418955659835,
+       "dev_fnmr": {
+        "rate": 0.14507772020725387,
+        "count": 28,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.09090909090909091,
+        "count": 18,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0006852444038373687,
+        "count": 27,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.2436585969638357,
+       "dev_fnmr": {
+        "rate": 0.18652849740932642,
+        "count": 36,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.16161616161616163,
+        "count": 32,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.2474747474747475,
+       "count": 49,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k11": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.19849811074878138,
+       "dev_fnmr": {
+        "rate": 0.16062176165803108,
+        "count": 31,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.09595959595959595,
+        "count": 19,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0006344855591086747,
+        "count": 25,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.23768685202200146,
+       "dev_fnmr": {
+        "rate": 0.20207253886010362,
+        "count": 39,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.15656565656565657,
+        "count": 31,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.26262626262626265,
+       "count": 52,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k12": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.1912569647422416,
+       "dev_fnmr": {
+        "rate": 0.16062176165803108,
+        "count": 31,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.11616161616161616,
+        "count": 23,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0006852444038373687,
+        "count": 27,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.2334120637007715,
+       "dev_fnmr": {
+        "rate": 0.21761658031088082,
+        "count": 42,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.1717171717171717,
+        "count": 34,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.29797979797979796,
+       "count": 59,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k13": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.18620147869693984,
+       "dev_fnmr": {
+        "rate": 0.18134715025906736,
+        "count": 35,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.12121212121212122,
+        "count": 24,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0007106238262017156,
+        "count": 28,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.2300282478599301,
+       "dev_fnmr": {
+        "rate": 0.23834196891191708,
+        "count": 46,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.1919191919191919,
+        "count": 38,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.32323232323232326,
+       "count": 64,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k14": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.17939851883911795,
+       "dev_fnmr": {
+        "rate": 0.22797927461139897,
+        "count": 44,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.18181818181818182,
+        "count": 36,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0007106238262017156,
+        "count": 28,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.22673907800398577,
+       "dev_fnmr": {
+        "rate": 0.2849740932642487,
+        "count": 55,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.2474747474747475,
+        "count": 49,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.398989898989899,
+       "count": 79,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k15": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.17355625642895092,
+       "dev_fnmr": {
+        "rate": 0.2849740932642487,
+        "count": 55,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.2878787878787879,
+        "count": 57,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.0005837267143799807,
+        "count": 23,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.2209213926062754,
+       "dev_fnmr": {
+        "rate": 0.33678756476683935,
+        "count": 65,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.3333333333333333,
+        "count": 66,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 5.0758844728693974e-05,
+        "count": 2,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.4494949494949495,
+       "count": 89,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    },
+    "k16": {
+     "windows_dev": 193,
+     "windows_test": 198,
+     "impostor_dev": 38021,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.16666734299310218,
+       "dev_fnmr": {
+        "rate": 0.3626943005181347,
+        "count": 70,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.40404040404040403,
+        "count": 80,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 0.00032993249073651085,
+        "count": 13,
+        "total": 39402
+       }
+      },
+      "0.0001": {
+       "theta": 0.20800258410242162,
+       "dev_fnmr": {
+        "rate": 0.38860103626943004,
+        "count": 75,
+        "total": 193
+       },
+       "test_fnmr": {
+        "rate": 0.43434343434343436,
+        "count": 86,
+        "total": 198
+       },
+       "test_fmr": {
+        "rate": 7.613826709304096e-05,
+        "count": 3,
+        "total": 39402
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.5353535353535354,
+       "count": 106,
+       "total": 198
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 39402
+      }
+     }
+    }
+   },
+   "gate": {
+    "single": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.17,
+      "count": 17,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.12244897959183673,
+      "count": 12,
+      "total": 98
+     }
+    },
+    "max": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.1,
+      "count": 10,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.16326530612244897,
+      "count": 16,
+      "total": 98
+     }
+    },
+    "min": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.18,
+      "count": 18,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.08163265306122448,
+      "count": 8,
+      "total": 98
+     }
+    },
+    "majority": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.11,
+      "count": 11,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.1326530612244898,
+      "count": 13,
+      "total": 98
+     }
+    },
+    "mean_score": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.11,
+      "count": 11,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.12244897959183673,
+      "count": 12,
+      "total": 98
+     }
+    },
+    "mean_embedding": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.1,
+      "count": 10,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.1326530612244898,
+      "count": 13,
+      "total": 98
+     }
+    },
+    "k1": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.1,
+      "count": 10,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.16326530612244897,
+      "count": 16,
+      "total": 98
+     }
+    },
+    "k2": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.1,
+      "count": 10,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.16326530612244897,
+      "count": 16,
+      "total": 98
+     }
+    },
+    "k3": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.1,
+      "count": 10,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.14285714285714285,
+      "count": 14,
+      "total": 98
+     }
+    },
+    "k4": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.1,
+      "count": 10,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.1836734693877551,
+      "count": 18,
+      "total": 98
+     }
+    },
+    "k5": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.13,
+      "count": 13,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.14285714285714285,
+      "count": 14,
+      "total": 98
+     }
+    },
+    "k6": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.12,
+      "count": 12,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.1326530612244898,
+      "count": 13,
+      "total": 98
+     }
+    },
+    "k7": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.11,
+      "count": 11,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.14285714285714285,
+      "count": 14,
+      "total": 98
+     }
+    },
+    "k8": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.11,
+      "count": 11,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.14285714285714285,
+      "count": 14,
+      "total": 98
+     }
+    },
+    "k9": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.12,
+      "count": 12,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.12244897959183673,
+      "count": 12,
+      "total": 98
+     }
+    },
+    "k10": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.12,
+      "count": 12,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.11224489795918367,
+      "count": 11,
+      "total": 98
+     }
+    },
+    "k11": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.13,
+      "count": 13,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.12244897959183673,
+      "count": 12,
+      "total": 98
+     }
+    },
+    "k12": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.16,
+      "count": 16,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.12244897959183673,
+      "count": 12,
+      "total": 98
+     }
+    },
+    "k13": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.17,
+      "count": 17,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.12244897959183673,
+      "count": 12,
+      "total": 98
+     }
+    },
+    "k14": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.22,
+      "count": 22,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.12244897959183673,
+      "count": 12,
+      "total": 98
+     }
+    },
+    "k15": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.35,
+      "count": 35,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.10204081632653061,
+      "count": 10,
+      "total": 98
+     }
+    },
+    "k16": {
+     "n": 100,
+     "fnir": {
+      "rate": 0.51,
+      "count": 51,
+      "total": 100
+     },
+     "fpir": {
+      "rate": 0.08163265306122448,
+      "count": 8,
+      "total": 98
+     }
+    }
+   },
+   "qbar_norm": {
+    "mean": 0.8879555768893557,
+    "p5": 0.7918082979321704,
+    "p50": 0.8951348405182179,
+    "p95": 0.9613377922403301
+   }
+  },
+  "E2_stride1": {
+   "rules": {
+    "single": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.21840770053248337,
+       "dev_fnmr": {
+        "rate": 0.1984732824427481,
+        "count": 130,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1036036036036036,
+        "count": 69,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00107866487176832,
+        "count": 125,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.26252445951096515,
+       "dev_fnmr": {
+        "rate": 0.22748091603053436,
+        "count": 149,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.12462462462462462,
+        "count": 83,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00010355182768975873,
+        "count": 12,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.16216216216216217,
+       "count": 108,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 8.62931897414656e-06,
+       "count": 1,
+       "total": 115884
+      }
+     }
+    },
+    "max": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.24827653878880362,
+       "dev_fnmr": {
+        "rate": 0.1633587786259542,
+        "count": 107,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.08558558558558559,
+        "count": 57,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0009578544061302681,
+        "count": 111,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.289245238308754,
+       "dev_fnmr": {
+        "rate": 0.19389312977099238,
+        "count": 127,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1021021021021021,
+        "count": 68,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00014669842256049152,
+        "count": 17,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.1036036036036036,
+       "count": 69,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.00013806910358634496,
+       "count": 16,
+       "total": 115884
+      }
+     }
+    },
+    "min": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.17556902555292567,
+       "dev_fnmr": {
+        "rate": 0.19541984732824427,
+        "count": 128,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1111111111111111,
+        "count": 74,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0009751130440785613,
+        "count": 113,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.22168820871666606,
+       "dev_fnmr": {
+        "rate": 0.250381679389313,
+        "count": 164,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.12912912912912913,
+        "count": 86,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00010355182768975873,
+        "count": 12,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.25975975975975973,
+       "count": 173,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "majority": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20347219404470668,
+       "dev_fnmr": {
+        "rate": 0.17404580152671756,
+        "count": 114,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.0945945945945946,
+        "count": 63,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0010872941907424667,
+        "count": 126,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.2512156639472035,
+       "dev_fnmr": {
+        "rate": 0.216793893129771,
+        "count": 142,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1111111111111111,
+        "count": 74,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 8.62931897414656e-05,
+        "count": 10,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.15615615615615616,
+       "count": 104,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "mean_score": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20270786869012833,
+       "dev_fnmr": {
+        "rate": 0.17099236641221374,
+        "count": 112,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.09009009009009009,
+        "count": 60,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0012426219322771047,
+        "count": 144,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.2497164380218432,
+       "dev_fnmr": {
+        "rate": 0.21374045801526717,
+        "count": 140,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.10810810810810811,
+        "count": 72,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 9.492250871561217e-05,
+        "count": 11,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.15165165165165165,
+       "count": 101,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "mean_embedding": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.21740864218558667,
+       "dev_fnmr": {
+        "rate": 0.166412213740458,
+        "count": 109,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.08858858858858859,
+        "count": 59,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0011131821476649062,
+        "count": 129,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.2625790965227275,
+       "dev_fnmr": {
+        "rate": 0.20458015267175572,
+        "count": 134,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1036036036036036,
+        "count": 69,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0001294397846121984,
+        "count": 15,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.12012012012012012,
+       "count": 80,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 2.5887956922439682e-05,
+       "count": 3,
+       "total": 115884
+      }
+     }
+    },
+    "k1": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.24827653878880362,
+       "dev_fnmr": {
+        "rate": 0.1633587786259542,
+        "count": 107,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.08558558558558559,
+        "count": 57,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0009578544061302681,
+        "count": 111,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.289245238308754,
+       "dev_fnmr": {
+        "rate": 0.19389312977099238,
+        "count": 127,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1021021021021021,
+        "count": 68,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00014669842256049152,
+        "count": 17,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.1036036036036036,
+       "count": 69,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.00013806910358634496,
+       "count": 16,
+       "total": 115884
+      }
+     }
+    },
+    "k2": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.23591935381145368,
+       "dev_fnmr": {
+        "rate": 0.1648854961832061,
+        "count": 108,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.08858858858858859,
+        "count": 59,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.001139070104587346,
+        "count": 132,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.2767851742516535,
+       "dev_fnmr": {
+        "rate": 0.2015267175572519,
+        "count": 132,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1006006006006006,
+        "count": 67,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00013806910358634496,
+        "count": 16,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.1111111111111111,
+       "count": 74,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 5.1775913844879365e-05,
+       "count": 6,
+       "total": 115884
+      }
+     }
+    },
+    "k3": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.22896175362058202,
+       "dev_fnmr": {
+        "rate": 0.1648854961832061,
+        "count": 108,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.09309309309309309,
+        "count": 62,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0011735873804839321,
+        "count": 136,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.2697116374482283,
+       "dev_fnmr": {
+        "rate": 0.1984732824427481,
+        "count": 130,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1021021021021021,
+        "count": 68,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00016395706050878464,
+        "count": 19,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.11411411411411411,
+       "count": 76,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 3.451727589658624e-05,
+       "count": 4,
+       "total": 115884
+      }
+     }
+    },
+    "k4": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.22441146043377497,
+       "dev_fnmr": {
+        "rate": 0.16946564885496182,
+        "count": 111,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.0915915915915916,
+        "count": 61,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.001139070104587346,
+        "count": 132,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.2658007875766095,
+       "dev_fnmr": {
+        "rate": 0.2,
+        "count": 131,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1036036036036036,
+        "count": 69,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00012081046563805184,
+        "count": 14,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.12162162162162163,
+       "count": 81,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 2.5887956922439682e-05,
+       "count": 3,
+       "total": 115884
+      }
+     }
+    },
+    "k5": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.21704077150571677,
+       "dev_fnmr": {
+        "rate": 0.1648854961832061,
+        "count": 108,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.08858858858858859,
+        "count": 59,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0012426219322771047,
+        "count": 144,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.26348394386392116,
+       "dev_fnmr": {
+        "rate": 0.2015267175572519,
+        "count": 132,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1066066066066066,
+        "count": 71,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00010355182768975873,
+        "count": 12,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.13063063063063063,
+       "count": 87,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 8.62931897414656e-06,
+       "count": 1,
+       "total": 115884
+      }
+     }
+    },
+    "k6": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.21334160861438164,
+       "dev_fnmr": {
+        "rate": 0.16793893129770993,
+        "count": 110,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.0945945945945946,
+        "count": 63,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0011563287425356392,
+        "count": 134,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.25999467090117395,
+       "dev_fnmr": {
+        "rate": 0.20458015267175572,
+        "count": 134,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1066066066066066,
+        "count": 71,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00010355182768975873,
+        "count": 12,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.13513513513513514,
+       "count": 90,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "k7": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20955776276641225,
+       "dev_fnmr": {
+        "rate": 0.17099236641221374,
+        "count": 112,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.0945945945945946,
+        "count": 63,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0011735873804839321,
+        "count": 136,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.25539236899859774,
+       "dev_fnmr": {
+        "rate": 0.20763358778625954,
+        "count": 136,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.10810810810810811,
+        "count": 72,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 9.492250871561217e-05,
+        "count": 11,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.14864864864864866,
+       "count": 99,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "k8": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20614708334825904,
+       "dev_fnmr": {
+        "rate": 0.17251908396946564,
+        "count": 113,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.0945945945945946,
+        "count": 63,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0010959235097166133,
+        "count": 127,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.2530823257458037,
+       "dev_fnmr": {
+        "rate": 0.216793893129771,
+        "count": 142,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.1111111111111111,
+        "count": 74,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 8.62931897414656e-05,
+        "count": 10,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.15165165165165165,
+       "count": 101,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "k9": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20288769521640193,
+       "dev_fnmr": {
+        "rate": 0.17557251908396945,
+        "count": 115,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.09759759759759759,
+        "count": 65,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0010959235097166133,
+        "count": 127,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.25064107209332354,
+       "dev_fnmr": {
+        "rate": 0.22137404580152673,
+        "count": 145,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.11411411411411411,
+        "count": 76,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 8.62931897414656e-05,
+        "count": 10,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.16066066066066065,
+       "count": 107,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "k10": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.1993001877950598,
+       "dev_fnmr": {
+        "rate": 0.19083969465648856,
+        "count": 125,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.11561561561561562,
+        "count": 77,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0011476994235614926,
+        "count": 133,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.24726718804055997,
+       "dev_fnmr": {
+        "rate": 0.23969465648854962,
+        "count": 157,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.13363363363363365,
+        "count": 89,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00010355182768975873,
+        "count": 12,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.18768768768768768,
+       "count": 125,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "k11": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.1960131387388671,
+       "dev_fnmr": {
+        "rate": 0.1969465648854962,
+        "count": 129,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.12012012012012012,
+        "count": 80,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0011476994235614926,
+        "count": 133,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.24466580538839752,
+       "dev_fnmr": {
+        "rate": 0.24122137404580152,
+        "count": 158,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.13963963963963963,
+        "count": 93,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 9.492250871561217e-05,
+        "count": 11,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.2042042042042042,
+       "count": 136,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "k12": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.191582590058817,
+       "dev_fnmr": {
+        "rate": 0.20763358778625954,
+        "count": 136,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.12312312312312312,
+        "count": 82,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0011218114666390528,
+        "count": 130,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.24090695383135013,
+       "dev_fnmr": {
+        "rate": 0.24732824427480915,
+        "count": 162,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.14714714714714713,
+        "count": 98,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 9.492250871561217e-05,
+        "count": 11,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.21621621621621623,
+       "count": 144,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "k13": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.18933385527373195,
+       "dev_fnmr": {
+        "rate": 0.216793893129771,
+        "count": 142,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.12762762762762764,
+        "count": 85,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0010527769148458803,
+        "count": 122,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.23782075951748313,
+       "dev_fnmr": {
+        "rate": 0.2580152671755725,
+        "count": 169,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.15465465465465467,
+        "count": 103,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 8.62931897414656e-05,
+        "count": 10,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.23123123123123124,
+       "count": 154,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "k14": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.18555994076288929,
+       "dev_fnmr": {
+        "rate": 0.22595419847328244,
+        "count": 148,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.13963963963963963,
+        "count": 93,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0010268889579234408,
+        "count": 119,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.22882479292367225,
+       "dev_fnmr": {
+        "rate": 0.2641221374045801,
+        "count": 173,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.15615615615615616,
+        "count": 104,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00011218114666390528,
+        "count": 13,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.2552552552552553,
+       "count": 170,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "k15": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.1811047073121662,
+       "dev_fnmr": {
+        "rate": 0.233587786259542,
+        "count": 153,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.14714714714714713,
+        "count": 98,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.001001001001001001,
+        "count": 116,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.22758080355689575,
+       "dev_fnmr": {
+        "rate": 0.27633587786259545,
+        "count": 181,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.16666666666666666,
+        "count": 111,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 9.492250871561217e-05,
+        "count": 11,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.2807807807807808,
+       "count": 187,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    },
+    "k16": {
+     "windows_dev": 655,
+     "windows_test": 666,
+     "impostor_dev": 112660,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.17434113419582123,
+       "dev_fnmr": {
+        "rate": 0.25190839694656486,
+        "count": 165,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.16816816816816818,
+        "count": 112,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.0009060784922853888,
+        "count": 105,
+        "total": 115884
+       }
+      },
+      "0.0001": {
+       "theta": 0.22168820871666606,
+       "dev_fnmr": {
+        "rate": 0.30381679389312977,
+        "count": 199,
+        "total": 655
+       },
+       "test_fnmr": {
+        "rate": 0.18618618618618618,
+        "count": 124,
+        "total": 666
+       },
+       "test_fmr": {
+        "rate": 0.00010355182768975873,
+        "count": 12,
+        "total": 115884
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.3138138138138138,
+       "count": 209,
+       "total": 666
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 115884
+      }
+     }
+    }
+   },
+   "gate": {
+    "single": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.13636363636363635,
+      "count": 45,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09226190476190477,
+      "count": 31,
+      "total": 336
+     }
+    },
+    "max": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.10606060606060606,
+      "count": 35,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09226190476190477,
+      "count": 31,
+      "total": 336
+     }
+    },
+    "min": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.1484848484848485,
+      "count": 49,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.08333333333333333,
+      "count": 28,
+      "total": 336
+     }
+    },
+    "majority": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.12424242424242424,
+      "count": 41,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09523809523809523,
+      "count": 32,
+      "total": 336
+     }
+    },
+    "mean_score": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11515151515151516,
+      "count": 38,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.10714285714285714,
+      "count": 36,
+      "total": 336
+     }
+    },
+    "mean_embedding": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11515151515151516,
+      "count": 38,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.08035714285714286,
+      "count": 27,
+      "total": 336
+     }
+    },
+    "k1": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.10606060606060606,
+      "count": 35,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09226190476190477,
+      "count": 31,
+      "total": 336
+     }
+    },
+    "k2": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11212121212121212,
+      "count": 37,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09821428571428571,
+      "count": 33,
+      "total": 336
+     }
+    },
+    "k3": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.12121212121212122,
+      "count": 40,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09523809523809523,
+      "count": 32,
+      "total": 336
+     }
+    },
+    "k4": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11818181818181818,
+      "count": 39,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.08333333333333333,
+      "count": 28,
+      "total": 336
+     }
+    },
+    "k5": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11212121212121212,
+      "count": 37,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.10119047619047619,
+      "count": 34,
+      "total": 336
+     }
+    },
+    "k6": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.12424242424242424,
+      "count": 41,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09821428571428571,
+      "count": 33,
+      "total": 336
+     }
+    },
+    "k7": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.12424242424242424,
+      "count": 41,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09821428571428571,
+      "count": 33,
+      "total": 336
+     }
+    },
+    "k8": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.12424242424242424,
+      "count": 41,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09523809523809523,
+      "count": 32,
+      "total": 336
+     }
+    },
+    "k9": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.12727272727272726,
+      "count": 42,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09821428571428571,
+      "count": 33,
+      "total": 336
+     }
+    },
+    "k10": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.1484848484848485,
+      "count": 49,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.10416666666666667,
+      "count": 35,
+      "total": 336
+     }
+    },
+    "k11": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.15757575757575756,
+      "count": 52,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.11011904761904762,
+      "count": 37,
+      "total": 336
+     }
+    },
+    "k12": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.16363636363636364,
+      "count": 54,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.11011904761904762,
+      "count": 37,
+      "total": 336
+     }
+    },
+    "k13": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.16666666666666666,
+      "count": 55,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.10119047619047619,
+      "count": 34,
+      "total": 336
+     }
+    },
+    "k14": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.1787878787878788,
+      "count": 59,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09523809523809523,
+      "count": 32,
+      "total": 336
+     }
+    },
+    "k15": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.19393939393939394,
+      "count": 64,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.09226190476190477,
+      "count": 31,
+      "total": 336
+     }
+    },
+    "k16": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.22424242424242424,
+      "count": 74,
+      "total": 330
+     },
+     "fpir": {
+      "rate": 0.08333333333333333,
+      "count": 28,
+      "total": 336
+     }
+    }
+   },
+   "qbar_norm": {
+    "mean": 0.9337592924419804,
+    "p5": 0.8544212045193675,
+    "p50": 0.9430370592357337,
+    "p95": 0.9800489316219898
+   }
+  },
+  "E2_stride4": {
+   "rules": {
+    "single": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.22329009098106253,
+       "dev_fnmr": {
+        "rate": 0.2485207100591716,
+        "count": 42,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.11494252873563218,
+        "count": 20,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0009578544061302681,
+        "count": 29,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.2694282135807231,
+       "dev_fnmr": {
+        "rate": 0.26627218934911245,
+        "count": 45,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.13218390804597702,
+        "count": 23,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 9.908838684106223e-05,
+        "count": 3,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.1839080459770115,
+       "count": 32,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "max": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.25401986072539173,
+       "dev_fnmr": {
+        "rate": 0.17751479289940827,
+        "count": 30,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08620689655172414,
+        "count": 15,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0011560311798123927,
+        "count": 35,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.29935739060188404,
+       "dev_fnmr": {
+        "rate": 0.20118343195266272,
+        "count": 34,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.09770114942528736,
+        "count": 17,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 6.605892456070815e-05,
+        "count": 2,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.09770114942528736,
+       "count": 17,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.00019817677368212446,
+       "count": 6,
+       "total": 30276
+      }
+     }
+    },
+    "min": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.15836236152531458,
+       "dev_fnmr": {
+        "rate": 0.22485207100591717,
+        "count": 38,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.10344827586206896,
+        "count": 18,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0009248249438499141,
+        "count": 28,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.2109690175380753,
+       "dev_fnmr": {
+        "rate": 0.27218934911242604,
+        "count": 46,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.14942528735632185,
+        "count": 26,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 3.302946228035408e-05,
+        "count": 1,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.3448275862068966,
+       "count": 60,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "majority": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.19666275650768084,
+       "dev_fnmr": {
+        "rate": 0.1834319526627219,
+        "count": 31,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08045977011494253,
+        "count": 14,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.001255119566653455,
+        "count": 38,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.2555086118437391,
+       "dev_fnmr": {
+        "rate": 0.21893491124260356,
+        "count": 37,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.11494252873563218,
+        "count": 20,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 3.302946228035408e-05,
+        "count": 1,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.15517241379310345,
+       "count": 27,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "mean_score": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.19499608780483396,
+       "dev_fnmr": {
+        "rate": 0.1834319526627219,
+        "count": 31,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08045977011494253,
+        "count": 14,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0013542079534945171,
+        "count": 41,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.25379339828104774,
+       "dev_fnmr": {
+        "rate": 0.23076923076923078,
+        "count": 39,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.10919540229885058,
+        "count": 19,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0,
+        "count": 0,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.14367816091954022,
+       "count": 25,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "mean_embedding": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.2190251966228402,
+       "dev_fnmr": {
+        "rate": 0.15976331360946747,
+        "count": 27,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08045977011494253,
+        "count": 14,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0011230017175320386,
+        "count": 34,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.27750282886264754,
+       "dev_fnmr": {
+        "rate": 0.20118343195266272,
+        "count": 34,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.09195402298850575,
+        "count": 16,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 6.605892456070815e-05,
+        "count": 2,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.10344827586206896,
+       "count": 18,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k1": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.25401986072539173,
+       "dev_fnmr": {
+        "rate": 0.17751479289940827,
+        "count": 30,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08620689655172414,
+        "count": 15,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0011560311798123927,
+        "count": 35,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.29935739060188404,
+       "dev_fnmr": {
+        "rate": 0.20118343195266272,
+        "count": 34,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.09770114942528736,
+        "count": 17,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 6.605892456070815e-05,
+        "count": 2,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.09770114942528736,
+       "count": 17,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.00019817677368212446,
+       "count": 6,
+       "total": 30276
+      }
+     }
+    },
+    "k2": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.2358320342218947,
+       "dev_fnmr": {
+        "rate": 0.16568047337278108,
+        "count": 28,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08045977011494253,
+        "count": 14,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.001321178491214163,
+        "count": 40,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.2820216694330475,
+       "dev_fnmr": {
+        "rate": 0.20118343195266272,
+        "count": 34,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.09770114942528736,
+        "count": 17,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 9.908838684106223e-05,
+        "count": 3,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.10919540229885058,
+       "count": 19,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 3.302946228035408e-05,
+       "count": 1,
+       "total": 30276
+      }
+     }
+    },
+    "k3": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.22627569913634205,
+       "dev_fnmr": {
+        "rate": 0.15976331360946747,
+        "count": 27,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08045977011494253,
+        "count": 14,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0013542079534945171,
+        "count": 41,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.279294458630992,
+       "dev_fnmr": {
+        "rate": 0.21301775147928995,
+        "count": 36,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.09770114942528736,
+        "count": 17,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 6.605892456070815e-05,
+        "count": 2,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.11494252873563218,
+       "count": 20,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k4": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.21743069772815884,
+       "dev_fnmr": {
+        "rate": 0.15976331360946747,
+        "count": 27,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08045977011494253,
+        "count": 14,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0014202668780552252,
+        "count": 43,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.2765894525392283,
+       "dev_fnmr": {
+        "rate": 0.21893491124260356,
+        "count": 37,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.09770114942528736,
+        "count": 17,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 3.302946228035408e-05,
+        "count": 1,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.11494252873563218,
+       "count": 20,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k5": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.2143190374235526,
+       "dev_fnmr": {
+        "rate": 0.15976331360946747,
+        "count": 27,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08045977011494253,
+        "count": 14,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0012220901043731008,
+        "count": 37,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.2723021661726834,
+       "dev_fnmr": {
+        "rate": 0.22485207100591717,
+        "count": 38,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.10919540229885058,
+        "count": 19,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0,
+        "count": 0,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.12643678160919541,
+       "count": 22,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k6": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.2093477112075815,
+       "dev_fnmr": {
+        "rate": 0.15976331360946747,
+        "count": 27,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08045977011494253,
+        "count": 14,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0011890606420927466,
+        "count": 36,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.26456231217120607,
+       "dev_fnmr": {
+        "rate": 0.22485207100591717,
+        "count": 38,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.10919540229885058,
+        "count": 19,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0,
+        "count": 0,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.13218390804597702,
+       "count": 23,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k7": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20383655609612839,
+       "dev_fnmr": {
+        "rate": 0.17159763313609466,
+        "count": 29,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08620689655172414,
+        "count": 15,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0011890606420927466,
+        "count": 36,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.259768247811893,
+       "dev_fnmr": {
+        "rate": 0.22485207100591717,
+        "count": 38,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.10344827586206896,
+        "count": 18,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 3.302946228035408e-05,
+        "count": 1,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.14942528735632185,
+       "count": 26,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k8": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.20020536673847186,
+       "dev_fnmr": {
+        "rate": 0.17751479289940827,
+        "count": 30,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08620689655172414,
+        "count": 15,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0011560311798123927,
+        "count": 35,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.2573951776877621,
+       "dev_fnmr": {
+        "rate": 0.22485207100591717,
+        "count": 38,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.11494252873563218,
+        "count": 20,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0,
+        "count": 0,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.14942528735632185,
+       "count": 26,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k9": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.19549399423285022,
+       "dev_fnmr": {
+        "rate": 0.1834319526627219,
+        "count": 31,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08620689655172414,
+        "count": 15,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0012220901043731008,
+        "count": 37,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.2510784575923425,
+       "dev_fnmr": {
+        "rate": 0.22485207100591717,
+        "count": 38,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.1206896551724138,
+        "count": 21,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0,
+        "count": 0,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.1724137931034483,
+       "count": 30,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k10": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.19043644544742622,
+       "dev_fnmr": {
+        "rate": 0.1834319526627219,
+        "count": 31,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08620689655172414,
+        "count": 15,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0010899722552516844,
+        "count": 33,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.24620198811251054,
+       "dev_fnmr": {
+        "rate": 0.23076923076923078,
+        "count": 39,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.13218390804597702,
+        "count": 23,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0,
+        "count": 0,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.1781609195402299,
+       "count": 31,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k11": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.18460807740368668,
+       "dev_fnmr": {
+        "rate": 0.1893491124260355,
+        "count": 32,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.08620689655172414,
+        "count": 15,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0009908838684106222,
+        "count": 30,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.2424264644052962,
+       "dev_fnmr": {
+        "rate": 0.2485207100591716,
+        "count": 42,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.14367816091954022,
+        "count": 25,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 3.302946228035408e-05,
+        "count": 1,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.1781609195402299,
+       "count": 31,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k12": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.1788215231723912,
+       "dev_fnmr": {
+        "rate": 0.20118343195266272,
+        "count": 34,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.10344827586206896,
+        "count": 18,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0009248249438499141,
+        "count": 28,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.23651780559510155,
+       "dev_fnmr": {
+        "rate": 0.2603550295857988,
+        "count": 44,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.14942528735632185,
+        "count": 26,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 3.302946228035408e-05,
+        "count": 1,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.21839080459770116,
+       "count": 38,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k13": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.1745709814495894,
+       "dev_fnmr": {
+        "rate": 0.21893491124260356,
+        "count": 37,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.11494252873563218,
+        "count": 20,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0009248249438499141,
+        "count": 28,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.22898442852421602,
+       "dev_fnmr": {
+        "rate": 0.26627218934911245,
+        "count": 45,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.15517241379310345,
+        "count": 27,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 3.302946228035408e-05,
+        "count": 1,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.22988505747126436,
+       "count": 40,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k14": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.16842916527207702,
+       "dev_fnmr": {
+        "rate": 0.27218934911242604,
+        "count": 46,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.1896551724137931,
+        "count": 33,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0010569427929713305,
+        "count": 32,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.22723379234130642,
+       "dev_fnmr": {
+        "rate": 0.30177514792899407,
+        "count": 51,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.22413793103448276,
+        "count": 39,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 3.302946228035408e-05,
+        "count": 1,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.3103448275862069,
+       "count": 54,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k15": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.16273777137489104,
+       "dev_fnmr": {
+        "rate": 0.2958579881656805,
+        "count": 50,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.27586206896551724,
+        "count": 48,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0008257365570088519,
+        "count": 25,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.21639169004530823,
+       "dev_fnmr": {
+        "rate": 0.3136094674556213,
+        "count": 53,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.3045977011494253,
+        "count": 53,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 3.302946228035408e-05,
+        "count": 1,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.40804597701149425,
+       "count": 71,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    },
+    "k16": {
+     "windows_dev": 169,
+     "windows_test": 174,
+     "impostor_dev": 29068,
+     "at_fmr": {
+      "0.001": {
+       "theta": 0.15228518509721328,
+       "dev_fnmr": {
+        "rate": 0.3668639053254438,
+        "count": 62,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.3850574712643678,
+        "count": 67,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 0.0006936187078874356,
+        "count": 21,
+        "total": 30276
+       }
+      },
+      "0.0001": {
+       "theta": 0.2109690175380753,
+       "dev_fnmr": {
+        "rate": 0.40828402366863903,
+        "count": 69,
+        "total": 169
+       },
+       "test_fnmr": {
+        "rate": 0.40804597701149425,
+        "count": 71,
+        "total": 174
+       },
+       "test_fmr": {
+        "rate": 3.302946228035408e-05,
+        "count": 1,
+        "total": 30276
+       }
+      }
+     },
+     "fixed": {
+      "theta": 0.293,
+      "test_fnmr": {
+       "rate": 0.5574712643678161,
+       "count": 97,
+       "total": 174
+      },
+      "test_fmr": {
+       "rate": 0.0,
+       "count": 0,
+       "total": 30276
+      }
+     }
+    }
+   },
+   "gate": {
+    "single": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.14942528735632185,
+      "count": 13,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.06896551724137931,
+      "count": 6,
+      "total": 87
+     }
+    },
+    "max": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     }
+    },
+    "min": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.12643678160919541,
+      "count": 11,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.09195402298850575,
+      "count": 8,
+      "total": 87
+     }
+    },
+    "majority": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     }
+    },
+    "mean_score": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     }
+    },
+    "mean_embedding": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     }
+    },
+    "k1": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     }
+    },
+    "k2": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.12643678160919541,
+      "count": 11,
+      "total": 87
+     }
+    },
+    "k3": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     }
+    },
+    "k4": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     }
+    },
+    "k5": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     }
+    },
+    "k6": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     }
+    },
+    "k7": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     }
+    },
+    "k8": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.10344827586206896,
+      "count": 9,
+      "total": 87
+     }
+    },
+    "k9": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     }
+    },
+    "k10": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     }
+    },
+    "k11": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.08045977011494253,
+      "count": 7,
+      "total": 87
+     }
+    },
+    "k12": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.13793103448275862,
+      "count": 12,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.08045977011494253,
+      "count": 7,
+      "total": 87
+     }
+    },
+    "k13": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.14942528735632185,
+      "count": 13,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.08045977011494253,
+      "count": 7,
+      "total": 87
+     }
+    },
+    "k14": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.22988505747126436,
+      "count": 20,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.11494252873563218,
+      "count": 10,
+      "total": 87
+     }
+    },
+    "k15": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.3333333333333333,
+      "count": 29,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.09195402298850575,
+      "count": 8,
+      "total": 87
+     }
+    },
+    "k16": {
+     "n": 87,
+     "fnir": {
+      "rate": 0.47126436781609193,
+      "count": 41,
+      "total": 87
+     },
+     "fpir": {
+      "rate": 0.06896551724137931,
+      "count": 6,
+      "total": 87
+     }
+    }
+   },
+   "qbar_norm": {
+    "mean": 0.8864490913018285,
+    "p5": 0.7822126795498077,
+    "p50": 0.8939492992925825,
+    "p95": 0.9633893658438993
+   }
+  }
+ },
+ "best_k_dev": 1
+}
