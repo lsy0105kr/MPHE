@@ -25,6 +25,12 @@ Embedding ReadVector(const Json& row) {
 constexpr std::uint32_t kPackedSlots = 8192;
 constexpr std::size_t kPeoplePerBlock = kPackedSlots / kSlots;
 
+std::vector<std::int32_t> HorizontalRotations() {
+    std::vector<std::int32_t> rotations;
+    for (std::int32_t step = 1; step < static_cast<std::int32_t>(kSlots); step <<= 1) rotations.push_back(step);
+    return rotations;
+}
+
 struct CachedTemplate {
     Embedding values;
     Encrypted ciphertext;  // null in packed layouts
@@ -101,6 +107,10 @@ class MembershipWorker {
     JointKeys keys;
     std::size_t count;
     std::string packing;
+    bool dynamic_companies;
+    std::size_t membership_epoch{0};
+    std::map<std::string, PartyKey> company_db_keys;
+    std::map<std::string, EvalKey<DCRTPoly>> score_rekeys;
     std::map<std::string, CachedTemplate> gallery;
     std::set<std::string> company_ids;
     std::string worker_id, public_fingerprint;
@@ -122,8 +132,72 @@ class MembershipWorker {
     bool Packed() const { return packing != "none"; }
     std::uint32_t Slots() const { return Packed() ? kPackedSlots : kSlots; }
 
-    Encrypted EncryptSlots(const std::vector<double>& values) const {
-        return context->Encrypt(keys.public_key, context->MakeCKKSPackedPlaintext(values, 1, 0, nullptr, Slots()));
+    Encrypted EncryptSlots(const std::vector<double>& values, const PublicKey<DCRTPoly>& public_key) const {
+        return context->Encrypt(public_key, context->MakeCKKSPackedPlaintext(values, 1, 0, nullptr, Slots()));
+    }
+
+    PartyKey GenerateDatabaseKey(const std::string& company) const {
+        auto key = context->KeyGen();
+        if (!key.good()) throw std::runtime_error("Company " + company + " database key generation failed");
+        return key;
+    }
+
+    void ActivateMembership(std::map<std::string, PartyKey> next_db_keys) {
+        const auto start = Clock::now();
+        std::set<std::string> next_ids;
+        for (const auto& entry : next_db_keys) next_ids.insert(entry.first);
+        const auto epoch = membership_epoch + 1;
+        const std::vector<std::string> roster(next_ids.begin(), next_ids.end());
+        auto next_keys = GenerateJointPublicKeys(context, roster, "score-epoch-" + std::to_string(epoch));
+        std::map<std::string, EvalKey<DCRTPoly>> next_rekeys;
+        for (const auto& [company, key] : next_db_keys)
+            next_rekeys.emplace(company, context->ReKeyGen(key.secretKey, next_keys.public_key));
+        auto next_fingerprint = CipherFingerprint(next_keys.public_key);
+
+        for (const auto& [company, key] : next_db_keys) {
+            if (!company_db_keys.count(company)) context->EvalAtIndexKeyGen(key.secretKey, HorizontalRotations());
+        }
+        for (const auto& [company, key] : company_db_keys) {
+            if (!next_db_keys.count(company)) context->ClearEvalAutomorphismKeys(key.publicKey->GetKeyTag());
+        }
+        company_db_keys = std::move(next_db_keys);
+        company_ids = std::move(next_ids);
+        keys = std::move(next_keys);
+        score_rekeys = std::move(next_rekeys);
+        public_fingerprint = std::move(next_fingerprint);
+        count = company_ids.size();
+        membership_epoch = epoch;
+        key_ms = Milliseconds(Clock::now() - start);
+    }
+
+    Json ChangeMembership(const Json& request, bool join) {
+        if (!dynamic_companies) throw std::runtime_error("Membership changes require --dynamic-companies");
+        const auto company = request.at("company").get<std::string>();
+        auto next_db_keys = company_db_keys;
+        if (join) {
+            if (company.empty() || company_ids.count(company)) throw std::runtime_error("Duplicate/empty company ID");
+            next_db_keys.emplace(company, GenerateDatabaseKey(company));
+            ActivateMembership(std::move(next_db_keys));
+            return {{"joined", company}};
+        }
+        if (!next_db_keys.erase(company)) throw std::runtime_error("Unknown company");
+        if (next_db_keys.size() < 2) throw std::runtime_error("Worker requires at least two active companies");
+        ActivateMembership(std::move(next_db_keys));
+        std::size_t removed = 0;
+        for (auto it = gallery.begin(); it != gallery.end();) {
+            if (it->second.company == company) { it = gallery.erase(it); ++removed; }
+            else ++it;
+        }
+        blocks.erase(std::remove_if(blocks.begin(), blocks.end(), [&](const PackedBlock& block) {
+            return block.company == company;
+        }), blocks.end());
+        position.clear();
+        for (std::size_t i = 0; i < blocks.size(); ++i) {
+            for (std::size_t p = 0; p < blocks[i].ids.size(); ++p)
+                position.emplace(blocks[i].ids[p], std::make_pair(i, p));
+        }
+        if (removed) ++revision;
+        return {{"left", company}, {"removed", removed}};
     }
 
     CachedTemplate EncryptRow(const Json& row, double& encrypt_ms) {
@@ -146,6 +220,14 @@ class MembershipWorker {
         if (id.empty() || gallery.count(id)) throw std::runtime_error("Duplicate/empty enrollment ID");
         gallery.emplace(id, EncryptRow(row, encrypt_ms));
         if (!Packed()) ++encrypted_count;
+    }
+
+    bool RemoveRow(const std::string& id) {
+        if (!gallery.erase(id)) return false;
+        // A row can be registered again with the same ID before the next lazy rebuild.
+        const auto where = position.find(id);
+        if (packing == "horizontal" && where != position.end()) blocks.at(where->second.first).ciphertext.reset();
+        return true;
     }
 
     // Each company encrypts only its own people; Gate concatenates (horizontal) or adds (vertical) the ciphertexts.
@@ -171,12 +253,13 @@ class MembershipWorker {
                     }
                     // A block whose members are unchanged keeps its ciphertext: only touched blocks are re-encrypted.
                     const auto same = std::find_if(previous.begin(), previous.end(), [&](const PackedBlock& old) {
-                        return old.company == block.company && old.ids == block.ids;
+                        return old.ciphertext && old.company == block.company && old.ids == block.ids;
                     });
                     if (same != previous.end()) {
                         block = *same;
                     } else {
-                        block.ciphertext = EncryptSlots(slots);
+                        const auto& public_key = dynamic_companies ? company_db_keys.at(company).publicKey : keys.public_key;
+                        block.ciphertext = EncryptSlots(slots, public_key);
                         ++encrypted_count;
                         block.fingerprint = CipherFingerprint(block.ciphertext);
                         block.sample = CipherSample(block.ciphertext);
@@ -198,7 +281,7 @@ class MembershipWorker {
                         const std::size_t s = position.at(id).second;
                         slots[s] = gallery.at(id).values[packing == "diagonal" ? (k + s % kSlots) % kSlots : k];
                     }
-                    auto ct = EncryptSlots(slots);
+                    auto ct = EncryptSlots(slots, keys.public_key);
                     ++encrypted_count;
                     columns[k] = columns[k] ? context->EvalAdd(columns[k], ct) : ct;
                 }
@@ -212,12 +295,14 @@ class MembershipWorker {
         packed_build_ms = Milliseconds(Clock::now() - start);
     }
 
-    std::string TemplateFingerprint(const std::string& id, const CachedTemplate& entry, bool verify) const {
+    std::string TemplateFingerprint(const std::string& id, const CachedTemplate& entry, bool verify,
+                                    const std::vector<std::string>& verified_blocks) const {
         if (!Packed()) return verify ? CipherFingerprint(entry.ciphertext) : entry.fingerprint;
         const auto where = position.find(id);
         if (packed_dirty || where == position.end()) return "pending-" + packing + "-pack";
         if (packing == "horizontal")
-            return blocks.at(where->second.first).fingerprint + "#" + std::to_string(where->second.second);
+            return (verify ? verified_blocks.at(where->second.first) : blocks.at(where->second.first).fingerprint)
+                + "#" + std::to_string(where->second.second);
         return columns_fingerprint + "@slot" + std::to_string(where->second.second);
     }
 
@@ -369,29 +454,40 @@ class MembershipWorker {
     }
 
 public:
-    MembershipWorker(std::size_t n, std::string layout) : count(n), packing(std::move(layout)) {
+    MembershipWorker(std::size_t n, std::string layout, bool dynamic)
+        : count(n), packing(std::move(layout)), dynamic_companies(dynamic) {
         if (packing != "none" && packing != "horizontal" && packing != "vertical" && packing != "diagonal")
             throw std::runtime_error("Unknown packing (none, horizontal, vertical, diagonal)");
+        if (dynamic_companies && packing != "horizontal")
+            throw std::runtime_error("--dynamic-companies requires horizontal packing");
         for (std::size_t i = 0; i < count; ++i) company_ids.insert(CompanyName(i));
         const auto start = Clock::now();
-        context = MakeContext(Slots());
+        context = MakeContext(Slots(), dynamic_companies);
         if (Packed() && context->GetRingDimension() / 2 != kPackedSlots)
             throw std::runtime_error("Packed layouts expect ring dimension 16384");
-        std::vector<std::int32_t> rotations;
-        if (packing == "horizontal")
-            for (std::int32_t step = 1; step < static_cast<std::int32_t>(kSlots); step <<= 1) rotations.push_back(step);
-        // shortcut: one rotate-by-1 key applied 511 times in sequence instead of HyDia's 511 keys (several GB here);
-        // same rotation count but no hoisting. Switch to the BSGS-diagonal key set if query time matters.
-        if (packing == "diagonal") rotations.push_back(1);
-        keys = GenerateJointKeys(context, count, std::cerr, !Packed(), rotations);
+        if (dynamic_companies) {
+            std::map<std::string, PartyKey> initial_db_keys;
+            for (const auto& company : company_ids) initial_db_keys.emplace(company, GenerateDatabaseKey(company));
+            ActivateMembership(std::move(initial_db_keys));
+        } else {
+            auto rotations = packing == "horizontal" ? HorizontalRotations() : std::vector<std::int32_t>{};
+            // One rotate-by-1 key applied 511 times instead of HyDia's 511 keys.
+            if (packing == "diagonal") rotations.push_back(1);
+            keys = GenerateJointKeys(context, count, std::cerr, !Packed(), rotations);
+            public_fingerprint = CipherFingerprint(keys.public_key);
+        }
         key_ms = Milliseconds(Clock::now() - start);
-        public_fingerprint = CipherFingerprint(keys.public_key);
         worker_id = std::to_string(Clock::now().time_since_epoch().count());
     }
     Json Status(bool verify = false) const {
         Json fingerprints = Json::object(), samples = Json::object(), metadata = Json::object();
+        std::vector<std::string> verified_blocks;
+        if (verify && !packed_dirty && packing == "horizontal") {
+            verified_blocks.reserve(blocks.size());
+            for (const auto& block : blocks) verified_blocks.push_back(CipherFingerprint(block.ciphertext));
+        }
         for (const auto& [id, entry] : gallery) {
-            fingerprints[id] = TemplateFingerprint(id, entry, verify);
+            fingerprints[id] = TemplateFingerprint(id, entry, verify, verified_blocks);
             if (!Packed()) { samples[id] = entry.sample; metadata[id] = entry.metadata; continue; }
             const auto where = position.find(id);
             const bool built = !packed_dirty && where != position.end();
@@ -400,8 +496,9 @@ public:
         }
         const std::size_t ciphertexts = !Packed() ? gallery.size() : packed_dirty ? 0
             : packing == "horizontal" ? blocks.size() : columns.size();
-        return {{"worker_id", worker_id}, {"initialized", initialized}, {"parties", count},
-            {"public_key_fingerprint", public_fingerprint}, {"key_generation_count", 1}, {"template_encrypt_count", encrypted_count},
+        Json status = {{"worker_id", worker_id}, {"initialized", initialized}, {"parties", count},
+            {"public_key_fingerprint", public_fingerprint}, {"key_generation_count", dynamic_companies ? membership_epoch : 1},
+            {"template_encrypt_count", encrypted_count},
             {"query_count", query_count}, {"gallery_revision", revision}, {"policy_revision", policy_revision}, {"ciphertext_samples", samples}, {"ciphertext_metadata", metadata},
             {"ckks", {{"logical_slots", Slots()}, {"embedding_dimensions", kSlots}, {"ring_dimension", context->GetRingDimension()}, {"ring_complex_capacity", context->GetRingDimension()/2}, {"multiplicative_depth", 3}, {"configured_scale_bits", 50}}},
             {"packing", {{"mode", packing}, {"people_per_ciphertext", !Packed() ? 1 : packing == "horizontal" ? kPeoplePerBlock : kPackedSlots},
@@ -410,6 +507,11 @@ public:
             {"templates", gallery.size()}, {"ciphertext_fingerprints", fingerprints},
             {"key_setup_ms", key_ms}, {"initial_enrollment_encrypt_ms", initial_encrypt_ms},
             {"initial_setup_total_ms", initial_total_ms}, {"threshold", threshold}};
+        if (dynamic_companies) {
+            status["active_companies"] = company_ids;
+            status["membership_epoch"] = membership_epoch;
+        }
+        return status;
     }
     Json Handle(const Json& request) {
         const auto op = request.at("op").get<std::string>();
@@ -434,6 +536,7 @@ public:
         }
         if (!initialized) throw std::runtime_error("Initialize the worker first");
         if (op == "status") return {{"verified_fingerprints", Status(true).at("ciphertext_fingerprints")}};
+        if (op == "join" || op == "leave") return ChangeMembership(request, op == "join");
         if (op == "set_threshold") {
             const double value = request.at("threshold").get<double>();
             if (!std::isfinite(value) || value < -1 || value > 1) throw std::runtime_error("Invalid threshold");
@@ -460,12 +563,12 @@ public:
         }
         if (op == "remove") {
             const auto id = request.at("id").get<std::string>();
-            if (gallery.erase(id)) { ++revision; packed_dirty = true; }
+            if (RemoveRow(id)) { ++revision; packed_dirty = true; }
             return {{"removed_id", id}};
         }
         if (op == "remove_many") {
             std::size_t removed = 0;
-            for (const auto& id : request.at("ids")) removed += gallery.erase(id.get<std::string>());
+            for (const auto& id : request.at("ids").get<std::vector<std::string>>()) removed += RemoveRow(id);
             if (removed) { ++revision; packed_dirty = true; }
             return {{"removed", removed}};
         }
@@ -475,9 +578,10 @@ public:
         const auto values = ReadVector(row);
         const bool precision_debug=request.value("precision_debug",false);
         // "cipher": Enc(q) x Enc(x) with relinearization. "plain": Gate's plaintext q x Enc(x), no relinearization.
-        const auto query_mode = request.value("query_mode", std::string("cipher"));
+        const auto query_mode = request.value("query_mode", std::string(dynamic_companies ? "plain" : "cipher"));
         if (query_mode != "cipher" && query_mode != "plain") throw std::runtime_error("Unknown query_mode");
         const bool plain_query = query_mode == "plain";
+        if (dynamic_companies && !plain_query) throw std::runtime_error("--dynamic-companies requires a plaintext query");
 
         // Packed layouts are (re)built here after gallery changes; this is enrollment cost, not query cost.
         double build_ms = 0;
@@ -505,11 +609,11 @@ public:
         if (packing != "vertical") {
             const auto query_slots = Packed() ? Replicated(values) : values;
             if (plain_query) plain_query_slots = context->MakeCKKSPackedPlaintext(query_slots, 1, 0, nullptr, Slots());
-            else encrypted_query = EncryptSlots(query_slots);
+            else encrypted_query = EncryptSlots(query_slots, keys.public_key);
         } else if (!plain_query) {
             encrypted_coordinates.reserve(kSlots);
             for (std::size_t k = 0; k < kSlots; ++k)
-                encrypted_coordinates.push_back(EncryptSlots(std::vector<double>(kPackedSlots, values[k])));
+                encrypted_coordinates.push_back(EncryptSlots(std::vector<double>(kPackedSlots, values[k]), keys.public_key));
             encrypted_query = encrypted_coordinates.front();  // representative for the observer trace
         }
         const double query_ms = Milliseconds(Clock::now() - start);
@@ -579,6 +683,20 @@ public:
             unit_companies.push_back("ALL");
         }
         const double match_ms = Milliseconds(Clock::now() - start);
+        double score_switch_ms = 0;
+        if (dynamic_companies) {
+            start = Clock::now();
+            for (std::size_t i = 0; i < matches.size(); ++i) {
+                const auto& company = unit_companies.at(i);
+                if (matches[i]->GetKeyTag() != company_db_keys.at(company).publicKey->GetKeyTag())
+                    throw std::runtime_error("Score uses the wrong company key");
+                matches[i] = context->ReEncrypt(matches[i], score_rekeys.at(company));
+                if (matches[i]->GetKeyTag() != keys.tag)
+                    throw std::runtime_error("Score uses the wrong joint key");
+            }
+            score_switch_ms = Milliseconds(Clock::now() - start);
+            operation += " → 회사별 점수를 현재 공동키로 전환 (ReEncrypt)";
+        }
         start = Clock::now();
         std::vector<std::vector<Encrypted>> partials;
         if (!matches.empty()) for (std::size_t p = 0; p < count; ++p)
@@ -641,7 +759,7 @@ public:
             {"threshold", threshold}, {"key_setup_excluded", true}, {"enrollment_encryption_excluded", true},
             {"fp64", {{"match_decide_ms", fp64_ms}, {"allow", plain_allow}}},
             {"ckks", {{"query_encrypt_match_decrypt_decide_ms", ckks_ms}, {"allow", ckks_allow},
-                {"query_encrypt_ms", query_ms}, {"match_ms", match_ms},
+                {"query_encrypt_ms", query_ms}, {"match_ms", match_ms}, {"score_switch_ms", score_switch_ms},
                 {"partial_decrypt_ms", partial_ms}, {"fusion_ms", fusion_ms}}},
             {"core_time_ratio", fp64_ms > 0 ? Json(ckks_ms/fp64_ms) : Json(nullptr)},
             {"decision_agreement", !mismatch}, {"scope", "same normalized query and gallery; sequential C++ core only; FP64 first; no network"}};
@@ -666,7 +784,7 @@ public:
                 for (std::size_t t = 0; t < matches.size(); ++t)
                     items.push_back({{"template", unit_labels[t]}, {"company", unit_companies[t]},
                         {"fingerprint", CipherFingerprint(partials[p][t])}});
-                trace["partial_decryptions"].push_back({{"party", CompanyName(p)},
+                trace["partial_decryptions"].push_back({{"party", keys.parties[p].name},
                     {"api", p == 0 ? "MultipartyDecryptLead" : "MultipartyDecryptMain"}, {"items", items}});
             }
         }
@@ -685,7 +803,7 @@ public:
             precision_debug_report={{"input",{{"metadata",encrypted_query?CipherInfo(encrypted_query):Json(nullptr)},{"estimate",input_estimate}}},
                 {"final",final},
                 {"modulus_headroom",{{"kind","Unavailable"},{"reason","No coefficient-norm/correctness bound measured"}}}};
-            if (!gallery.empty()) {
+            if (!gallery.empty() && !dynamic_companies) {
                 try { error_stages = ErrorStages(values, plain_query, encrypted_query, plain_query_slots, encrypted_coordinates, best_id); }
                 catch (const std::exception& e) { error_stages = {{"error", e.what()}, {"stages", Json::array()}}; }
             }
@@ -695,7 +813,9 @@ public:
             {"query", query}, {"query_mode", query_mode}, {"packing", packing}, {"packing_build_ms", build_ms},
             {"precision_diagnostics", precision_debug_report}, {"error_stages", error_stages},
             {"precision_diagnostics_ms", precision_debug?Json(precision_debug_ms):Json(nullptr)}, {"comparison", comparison}, {"ckks_core_ms", ckks_ms}, {"validation_ms", validation_ms}, {"fp64_ms", fp64_ms}, {"query_encrypt_ms", query_ms},
-            {"match_ms", match_ms}, {"partial_decrypt_ms", partial_ms}, {"fusion_ms", fusion_ms},
+            {"match_ms", match_ms}, {"score_switch_ms", score_switch_ms},
+            {"score_switches", dynamic_companies ? matches.size() : 0},
+            {"partial_decrypt_ms", partial_ms}, {"fusion_ms", fusion_ms},
             {"worker_query_total_ms", query_total_ms}, {"trace", trace},
             {"trace_ms", trace_ms}};
 
@@ -703,15 +823,23 @@ public:
 };
 
 int RunWorker(int argc, char** argv) {
-    const std::string usage = "Usage: mpckks_membership --worker --parties N [--packing none|horizontal|vertical|diagonal] (N >= 2)";
-    if ((argc != 4 && argc != 6) || std::string(argv[1]) != "--worker" || std::string(argv[2]) != "--parties" ||
-        (argc == 6 && std::string(argv[4]) != "--packing"))
+    const std::string usage = "Usage: mpckks_membership --worker --parties N "
+                              "[--packing none|horizontal|vertical|diagonal] [--dynamic-companies] (N >= 2)";
+    if (argc < 4 || std::string(argv[1]) != "--worker" || std::string(argv[2]) != "--parties")
         throw std::runtime_error(usage);
     const std::string value = argv[3];
     std::size_t used = 0;
     const auto count = std::stoul(value, &used);
     if (used != value.size() || value.find_first_not_of("0123456789") != std::string::npos || count < 2) throw std::runtime_error("Worker requires N >= 2");
-    MembershipWorker worker(count, argc == 6 ? argv[5] : "none");
+    std::string packing = "none";
+    int next_arg = 4;
+    if (next_arg + 1 < argc && std::string(argv[next_arg]) == "--packing") {
+        packing = argv[next_arg + 1];
+        next_arg += 2;
+    }
+    const bool dynamic = next_arg < argc && std::string(argv[next_arg]) == "--dynamic-companies";
+    if (next_arg + (dynamic ? 1 : 0) != argc) throw std::runtime_error(usage);
+    MembershipWorker worker(count, std::move(packing), dynamic);
     std::cout << Json({{"ok", true}, {"worker", worker.Status()}}).dump() << std::endl;
     std::string line;
     while (std::getline(std::cin, line)) {

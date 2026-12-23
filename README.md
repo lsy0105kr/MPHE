@@ -199,6 +199,25 @@ for t in tests/*.cjs; do node "$t"; done    # Node 16 or newer
 
 25 Python tests and 5 Node tests cover worker reuse, enrollment add/remove, restart recovery, threshold changes, real ArcFace input, the four packing layouts with both query paths and their error stages, block-level re-encryption, the launcher, log export and the testbench arithmetic.
 
+### Dynamic company membership
+
+The C++ worker's `--dynamic-companies` option uses horizontal packing and a plaintext query. Each company has its own database key and rotation keys. The worker switches the masked score ciphertexts to the active roster's joint key and fuses one partial decryption per active company.
+
+```bash
+./build/mpckks_membership --worker --parties 2 --packing horizontal --dynamic-companies
+```
+
+After `init`, send `{"op":"join","company":"C"}` and use `add` or `add_many` to enroll C's employees. Send `{"op":"leave","company":"B"}` to remove B and its employees. Each change starts a new joint-key epoch and creates fresh score conversion keys for the active roster. Run a query to finish any pending gallery rebuild. The `status` request then recomputes each stored horizontal block's fingerprint. `precision_debug` in this mode reports the final fused scores.
+
+The integration tests exercise A·B → A·B·C → A·C in one worker. They reserialize the stored blocks to verify that A·B fingerprints survive the join and A·C fingerprints survive the departure. They also check that the worker ID and PID stay unchanged, database encryption counts grow only for C's new blocks, B no longer matches after leaving, and C still matches. Coverage includes a query immediately after joining with no C enrollments, multiple blocks per company, and replacing an enrollment under the same ID.
+
+```bash
+python3 -m unittest discover -s tests -p 'test_company_membership.py' -v
+PYTHONPATH=tests python3 -m unittest -v \
+  test_packing.PackingTests.test_horizontal_packs_sixteen_people \
+  test_packing.PackingTests.test_horizontal_reencrypts_only_changed_block
+```
+
 ## Research scope
 
 This is a single-process research simulator, not a deployed private Gate.
@@ -207,7 +226,7 @@ This is a single-process research simulator, not a deployed private Gate.
 - One C++ worker holds every secret-key share and the plaintext vectors used for FP64 validation. The Python server holds enrollment photos and embeddings. Role views in the UI are explanatory, not access control.
 - With query encryption on, the worker itself encrypts the query; a separate camera party is not modelled.
 - Decryption is N-of-N. OpenFHE 1.6.1 CKKS has no t-of-N mode.
-- Company join/leave rekeying, computation integrity proofs and distributed execution are out of scope.
+- Company join/leave rekeying is available in the worker's dynamic mode. The webcam UI still uses the original static mode. Computation integrity proofs and distributed execution are out of scope.
 - Photos, models, embeddings, keys and logs stay under `local/` and out of Git.
 
 ## Documents

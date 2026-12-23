@@ -44,18 +44,20 @@ struct TreeStats {
     std::size_t levels{0};
 };
 
-Context MakeContext(std::uint32_t batch_size = kSlots) {
+Context MakeContext(std::uint32_t batch_size = kSlots, bool score_pre = false) {
     CCParams<CryptoContextCKKSRNS> parameters;
     parameters.SetBatchSize(batch_size);
     parameters.SetMultiplicativeDepth(3);
     parameters.SetScalingModSize(50);
     parameters.SetSecurityLevel(HEStd_128_classic);
+    if (score_pre) parameters.SetPREMode(INDCPA);
     auto context = GenCryptoContext(parameters);
     context->Enable(PKE);
     context->Enable(KEYSWITCH);
     context->Enable(LEVELEDSHE);
     context->Enable(ADVANCEDSHE);
     context->Enable(MULTIPARTY);
+    if (score_pre) context->Enable(PRE);
     return context;
 }
 
@@ -96,20 +98,19 @@ struct JointKeys {
     TreeStats public_tree;
 };
 
-// sum_keys: joint EvalSum keys for the 512-slot inner product. rotations: joint rotation keys for packed layouts.
-JointKeys GenerateJointKeys(const Context& context, std::size_t count, std::ostream& log = std::cout,
-                            bool sum_keys = true, const std::vector<std::int32_t>& rotations = {}) {
+JointKeys GenerateJointPublicKeys(const Context& context, const std::vector<std::string>& companies,
+                                  const std::string& key_tag = {}) {
     std::vector<Party> parties;
-    parties.reserve(count);
-    parties.push_back({"A", context->KeyGen()});
-    if (!parties.front().key.good()) throw std::runtime_error("Company A key generation failed");
+    parties.reserve(companies.size());
+    parties.push_back({companies.at(0), context->KeyGen()});
+    if (!parties.front().key.good()) throw std::runtime_error("Company " + companies.front() + " key generation failed");
     const auto base_public_key = parties.front().key.publicKey;
 
     std::vector<PublicKey<DCRTPoly>> public_contributions{base_public_key};
-    for (std::size_t i = 1; i < count; ++i) {
-        const auto label = CompanyName(i);
+    for (std::size_t i = 1; i < companies.size(); ++i) {
+        const auto& label = companies[i];
         auto key = context->MultipartyKeyGen(base_public_key, false, true);
-        if (!key.good()) throw std::runtime_error(std::string("Company ") + label + " key generation failed");
+        if (!key.good()) throw std::runtime_error("Company " + label + " key generation failed");
         parties.push_back({label, std::move(key)});
         const auto& contribution = parties.back().key.publicKey;
         ValidatePublicContribution(context, base_public_key, contribution, parties.back().name);
@@ -118,7 +119,7 @@ JointKeys GenerateJointKeys(const Context& context, std::size_t count, std::ostr
 
     auto [joint_public_key, public_tree] = BalancedTree(
         std::move(public_contributions), [&](const auto& lhs, const auto& rhs) {
-            return context->MultiAddPubKeys(lhs, rhs);
+            return context->MultiAddPubKeys(lhs, rhs, key_tag);
         });
     const auto tag = joint_public_key->GetKeyTag();
     if (joint_public_key->GetCryptoContext() != context)
@@ -126,6 +127,18 @@ JointKeys GenerateJointKeys(const Context& context, std::size_t count, std::ostr
     if (joint_public_key->GetPublicElements().size() < 2 ||
         !(joint_public_key->GetPublicElements()[1] == base_public_key->GetPublicElements()[1]))
         throw std::runtime_error("Joint public key does not retain pk_A's common a");
+    return {std::move(parties), std::move(joint_public_key), tag, public_tree};
+}
+
+// sum_keys: joint EvalSum keys for the 512-slot inner product. rotations: joint rotation keys for packed layouts.
+JointKeys GenerateJointKeys(const Context& context, std::size_t count, std::ostream& log = std::cout,
+                            bool sum_keys = true, const std::vector<std::int32_t>& rotations = {}) {
+    std::vector<std::string> companies;
+    companies.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) companies.push_back(CompanyName(i));
+    auto keys = GenerateJointPublicKeys(context, companies);
+    const auto& parties = keys.parties;
+    const auto& tag = keys.tag;
 
     std::vector<EvalKey<DCRTPoly>> switch_contributions;
     switch_contributions.reserve(count);
@@ -198,11 +211,11 @@ JointKeys GenerateJointKeys(const Context& context, std::size_t count, std::ostr
         if (eval_key->GetKeyTag() != tag)
             throw std::runtime_error("Final evaluation-sum key tag does not match the joint public key");
     }
-    log << "Public-key tree joins=" << public_tree.joins << " levels=" << public_tree.levels << '\n';
+    log << "Public-key tree joins=" << keys.public_tree.joins << " levels=" << keys.public_tree.levels << '\n';
     log << "Eval-key trees switch=" << switch_tree.joins << '/' << switch_tree.levels
               << " sum=" << sum_tree.joins << '/' << sum_tree.levels
               << " mult=" << mult_tree.joins << '/' << mult_tree.levels << '\n';
-    return {std::move(parties), std::move(joint_public_key), tag, public_tree};
+    return keys;
 }
 
 Encrypted EncryptVector(const Context& context, const PublicKey<DCRTPoly>& joint_public_key,

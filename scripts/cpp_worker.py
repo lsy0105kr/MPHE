@@ -12,7 +12,7 @@ class WorkerError(ValueError):
 
 
 class CppWorker:
-    def __init__(self, binary, parties, log_path, timeout=120, packing='none'):
+    def __init__(self, binary, parties, log_path, timeout=120, packing='none', *, dynamic_companies=False):
         self.timeout = timeout
         self.responses = Queue()
         self.status = None
@@ -21,6 +21,8 @@ class CppWorker:
             command = [str(binary), '--worker', '--parties', str(parties)]
             if packing != 'none':
                 command += ['--packing', packing]
+            if dynamic_companies:
+                command.append('--dynamic-companies')
             self.process = subprocess.Popen(command,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log,
                 text=True, bufsize=1, env={**os.environ, 'OMP_NUM_THREADS':'2'})
