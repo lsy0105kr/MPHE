@@ -118,12 +118,12 @@ def report(r):
            'Templates: E1 = most frontal frame of video A; E2 = first LFW photo of the same person. '
            'Same session = other frames of video A; different session = video B. '
            'FMR = the same query frames against the other people\'s templates of the same kind.', '',
-           '## By |yaw|', '', *table(r['rows'], '|yaw|'), '',
-           '## By |pitch|', '', *table(r['pitch_rows'], '|pitch|'), '',
+           '## By |yaw|', '', *table(r['rows'], 'abs yaw (deg)'), '',
+           '## By |pitch|', '', *table(r['pitch_rows'], 'abs pitch (deg)'), '',
            '## Frame-to-frame variation inside one video and one yaw bin', '',
            'Standard deviation of the genuine score over the frames of a video that fall in the bin (videos with '
            'at least 8 such frames). This mixes expression, blur and lighting; YTF has no expression labels.', '',
-           '| template | session | |yaw| | videos | mean std | 90% std |', '| --- | --- | --- | ---: | ---: | ---: |',
+           '| template | session | abs yaw (deg) | videos | mean std | 90% std |', '| --- | --- | --- | ---: | ---: | ---: |',
            *[f"| {v['template']} | {v['session']} | {v['bin']} | {v['videos']} | {v['std_mean']:.3f} | {v['std_p90']:.3f} |"
              for v in r['variation']], '',
            '![genuine score against yaw](figures/yaw_vs_genuine.png)', '',

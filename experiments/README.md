@@ -184,7 +184,7 @@ Attack queries until the counter exceeds its mean by three standard deviations (
 
 Same session = other frames of video A; different session = frames of video B.
 
-| template | session | |yaw| | frames | people | genuine mean | genuine 5% | FNMR 0.293 | FNMR 0.359 | FMR 0.293 | FMR 0.359 |
+| template | session | abs yaw (deg) | frames | people | genuine mean | genuine 5% | FNMR 0.293 | FNMR 0.359 | FMR 0.293 | FMR 0.359 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | E1 | same | 0-15 | 12087 | 354 | 0.801 | 0.551 | 4.1e-04 (5/12087) | 0.29% (35/12087) | 6.6e-05 (318/4798539) | 1.0e-06 (5/4798539) |
 | E1 | same | 15-30 | 5780 | 341 | 0.785 | 0.533 | 6.9e-04 (4/5780) | 0.36% (21/5780) | 7.3e-05 (167/2294660) | 3.1e-06 (7/2294660) |

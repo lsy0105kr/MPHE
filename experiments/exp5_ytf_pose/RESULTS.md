@@ -6,7 +6,7 @@ Templates: E1 = most frontal frame of video A; E2 = first LFW photo of the same 
 
 ## By |yaw|
 
-| template | session | |yaw| | frames | people | genuine mean | genuine 5% | FNMR 0.293 | FNMR 0.359 | FMR 0.293 | FMR 0.359 |
+| template | session | abs yaw (deg) | frames | people | genuine mean | genuine 5% | FNMR 0.293 | FNMR 0.359 | FMR 0.293 | FMR 0.359 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | E1 | same | 0-15 | 12087 | 354 | 0.801 | 0.551 | 4.1e-04 (5/12087) | 0.29% (35/12087) | 6.6e-05 (318/4798539) | 1.0e-06 (5/4798539) |
 | E1 | same | 15-30 | 5780 | 341 | 0.785 | 0.533 | 6.9e-04 (4/5780) | 0.36% (21/5780) | 7.3e-05 (167/2294660) | 3.1e-06 (7/2294660) |
@@ -31,7 +31,7 @@ Templates: E1 = most frontal frame of video A; E2 = first LFW photo of the same 
 
 ## By |pitch|
 
-| template | session | |pitch| | frames | people | genuine mean | genuine 5% | FNMR 0.293 | FNMR 0.359 | FMR 0.293 | FMR 0.359 |
+| template | session | abs pitch (deg) | frames | people | genuine mean | genuine 5% | FNMR 0.293 | FNMR 0.359 | FMR 0.293 | FMR 0.359 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | E1 | same | 0-10 | 17386 | 390 | 0.785 | 0.523 | 0.37% (64/17386) | 0.85% (148/17386) | 6.9e-05 (474/6902242) | 1.9e-06 (13/6902242) |
 | E1 | same | 10-20 | 5737 | 269 | 0.784 | 0.533 | 5.2e-04 (3/5737) | 0.16% (9/5737) | 5.6e-05 (127/2277589) | 0/2277589 (<= 1.3e-06) |
@@ -54,7 +54,7 @@ Templates: E1 = most frontal frame of video A; E2 = first LFW photo of the same 
 
 Standard deviation of the genuine score over the frames of a video that fall in the bin (videos with at least 8 such frames). This mixes expression, blur and lighting; YTF has no expression labels.
 
-| template | session | |yaw| | videos | mean std | 90% std |
+| template | session | abs yaw (deg) | videos | mean std | 90% std |
 | --- | --- | --- | ---: | ---: | ---: |
 | E1 | same | 0-15 | 318 | 0.069 | 0.119 |
 | E1 | same | 15-30 | 243 | 0.058 | 0.103 |
