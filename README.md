@@ -16,52 +16,46 @@ For an existing WSL installation, the prefix can be `$HOME/MPHE/build/openfhe-in
 
 ## Run
 
+Start the interactive shell; it initializes one persistent worker automatically:
+
+```bash
+./mphe.sh                 # A·B, horizontal, plaintext query, threshold 0.7
+./mphe.sh --parties 3     # A·B·C
+./mphe.sh --example       # automatically run A·B → A·B·C → A·C
+```
+
+Inside the shell:
+
+```text
+add A alice --sample 0
+add B bob --sample 1
+query bob
+join C
+add C carol --sample 2
+query carol
+leave B
+query bob
+query carol
+status
+fingerprints
+quit
+```
+
+`query bob` returns PASS before B leaves and DENY afterwards; `query carol` still returns PASS. Results show scores, active companies, the joint-key epoch, database encryption counts, and the worker ID/PID in readable text. `help` lists all commands. `--sample 0` through `--sample 511` generate distinct synthetic unit vectors for checking the pipeline.
+
+For actual embeddings, use `add A alice ./alice.txt` and `query ./query.txt`. A vector file contains 512 whitespace-separated numbers, a JSON array, or an object with a `values` array. Values must be finite and L2-normalized (tolerance `1e-5`). `query ID` reuses the input vector saved during this session, including after its enrollment or company is removed. `remove ID` deletes an enrollment; `threshold 0.8` changes the threshold.
+
+Commands can also be piped into the shell or supplied with `./mphe.sh < commands.txt`. A malformed command stops a batch with a nonzero exit code; interactive input errors leave the session running. All keys and database blocks live in memory and disappear when the shell exits. Worker stderr logs are saved under `local/cli/`. The shell uses Python's standard library internally; override the interpreter with `MPHE_PYTHON` if needed.
+
+### Direct worker protocol
+
+The low-level executable remains available for programmatic clients:
+
 ```bash
 ./build/mpckks_membership --worker --parties 2 --packing horizontal --dynamic-companies
 ```
 
-The worker reads one JSON request per line from stdin and writes one JSON response per line to stdout. Startup returns its status. Requests carry an `op` and optional `request_id`; responses echo the ID and include `ok` and `worker`. Diagnostics go to stderr.
-
-Use the Python client to send normalized vectors and manage the roster:
-
-```python
-from pathlib import Path
-from tempfile import TemporaryDirectory
-import sys
-
-sys.path.insert(0, 'scripts')
-from cpp_worker import CppWorker
-
-
-def vector(axis):
-    values = [0.0] * 512
-    values[axis] = 1.0
-    return values
-
-
-def enrollment(company, axis):
-    return dict(id=company, company=company, values=vector(axis))
-
-
-with TemporaryDirectory() as folder:
-    worker = CppWorker(Path('build/mpckks_membership'), 2, Path(folder) / 'worker.log',
-                       packing='horizontal', dynamic_companies=True)
-    try:
-        worker.call('init', threshold=0.7,
-                    enrollments=[enrollment('A', 0), enrollment('B', 1)])
-        worker.call('query', query=dict(id='q-B', values=vector(1)))
-        worker.call('join', company='C')
-        worker.call('add', enrollment=enrollment('C', 2))
-        worker.call('query', query=dict(id='q-C', values=vector(2)))
-        worker.call('leave', company='B')
-        result = worker.call('query', query=dict(id='q-C-after-leave', values=vector(2)))
-        print(result['query']['ckks_allow'])  # True
-        print(worker.call('status')['verified_fingerprints'])
-    finally:
-        worker.close()
-```
-
-Run the example from the repository root. Enrollment and query values must contain 512 finite values with unit L2 norm (tolerance `1e-5`).
+It reads one JSON request per line from stdin and writes one JSON response per line to stdout. Startup returns its status. Requests carry an `op` and optional `request_id`; responses echo the ID and include `ok` and `worker`. Diagnostics go to stderr. `scripts/cpp_worker.py` provides the Python client.
 
 | Operation | Fields / behavior |
 | --- | --- |
@@ -129,6 +123,7 @@ The worker protocol and membership tests use Python's standard library and the r
 ```bash
 python3 -m unittest discover -s tests -p 'test_company_membership.py' -v
 python3 -m unittest discover -s tests -p 'test_worker.py' -v
+python3 -m unittest discover -s tests -p 'test_worker_cli.py' -v
 python3 -m unittest discover -s tests -p 'test_inputs.py' -v
 python3 -m unittest discover -s tests -p 'test_packing.py' -v
 ```
