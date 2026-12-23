@@ -1,18 +1,16 @@
 # Final-report experiments
 
-Seven experiments behind the final report. Each folder has a `run.py`, a `RESULTS.md` with every table, a `results.json` and its figures. This page collects the setup and the main tables.
+Setup and main result tables of the seven experiments. Every table, the `results.json` and the figures are in each folder's `RESULTS.md`.
 
 | | Question | Folder |
 | --- | --- | --- |
 | 1 | What does a 1-bit membership output cost in FHE depth and parameters, against disclosing the scores? | [`exp1_compare_depth`](exp1_compare_depth/RESULTS.md) |
 | 2 | How easily are templates reconstructed from disclosed scores (2a), and from a 1-bit answer (2b)? | [`exp2_attack_queries`](exp2_attack_queries/RESULTS.md) |
-| 3 | Can the 1-bit attack be detected by counting queries near the threshold, and at what depth? | [`exp3_nearband`](exp3_nearband/RESULTS.md) |
+| 3 | Can the 1-bit attack be detected by counting queries near the threshold? | [`exp3_nearband`](exp3_nearband/RESULTS.md) |
 | 4 | How much do a mask, sunglasses or a hat lower the genuine score? | [`exp4_occlusion`](exp4_occlusion/RESULTS.md) |
 | 5 | How do pose and a change of video affect single-frame matching? | [`exp5_ytf_pose`](exp5_ytf_pose/RESULTS.md) |
 | 6 | Does a 16-frame burst do better than a single frame? | [`exp6_ytf_burst`](exp6_ytf_burst/RESULTS.md) |
 | 7 | Which rule should combine the 16 frames? | [`exp7_ytf_rules`](exp7_ytf_rules/RESULTS.md) |
-
-For the first goal of the report the reading order is 2a (disclosed scores are dangerous), 1 (a 1-bit output is expensive), 2b (and still attackable), 3 (detection).
 
 ## Setup
 
@@ -24,43 +22,20 @@ For the first goal of the report the reading order is 2a (disclosed scores are d
 | Parallelism | `OMP_NUM_THREADS=2` for every timed run, nothing else running |
 | Face model | InsightFace `buffalo_sc`, 512-D, L2-normalised; a photo counts only when exactly one face is detected |
 | Thresholds | from the LFW testbench: 0.231 (FMR 0.1%), 0.293 (FMR 0.01%), 0.359 (above every dev impostor score) |
-| Data | LFW (experiments 1 to 4), YouTube Faces (5 to 7). Images, embeddings and keys stay under `local/` and are not in the repository |
+| Data | LFW (experiments 1 to 4), YouTube Faces (5 to 7); kept under `local/`, not in the repository |
 
-Only the time and memory columns of experiments 1 and 2a depend on the machine. Every other number depends only on the model, the data and the seed.
-
-## Running
-
-```bash
-cmake -S experiments/exp1_compare_depth -B experiments/exp1_compare_depth/build \
-      -DOpenFHE_DIR=build/openfhe-install/lib/OpenFHE && cmake --build experiments/exp1_compare_depth/build
-.venv/bin/python experiments/exp1_compare_depth/run.py           # timed, about 15 min
-.venv/bin/python experiments/exp2_attack_queries/run.py --part 2a   # timed, about 10 min
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python experiments/exp2_attack_queries/run.py --part 2b
-.venv/bin/python experiments/exp3_nearband/run.py                # needs attack_margins.npy from 2b
-.venv/bin/python experiments/exp4_occlusion/run.py
-.venv/bin/python experiments/ytf_prep.py select                  # then extract --archive ..., embed, merge
-.venv/bin/python experiments/exp5_ytf_pose/run.py
-.venv/bin/python experiments/exp7_ytf_rules/run.py               # before experiment 6, which uses its best k
-.venv/bin/python experiments/exp6_ytf_burst/run.py
-```
-
-Experiment 2b must run with single-threaded BLAS: its matrix products are tiny and threading makes them many times slower.
+Only the time and memory columns of experiments 1 and 2a depend on the machine.
 
 ## Experiment 1. Cost of a 1-bit membership output
 
-The demo returns the n per-person scores to the gate. To return one bit ("does anyone match") the comparison with θ and the OR over people have to run under encryption.
+| Item | Value |
+| --- | --- |
+| Circuit | inner product (1) + f3 applied k times per person (4k) + OR over people (⌈log₂ n⌉); depth = 1 + 4k + ⌈log₂ n⌉ |
+| Sweep | n ∈ {16, 192, 1024}, k ∈ {5, 6, 7}, scaling modulus Δ ∈ {2⁵⁰, 2⁴⁰} |
+| Keys | single key; the inner product is simulated by one multiplication |
+| Measurement | one run per row under `/usr/bin/time -v` |
 
-| Step | Circuit | Depth |
-| --- | --- | ---: |
-| Inner product | one multiplication and rescale (simulated on an encrypted score vector) | 1 |
-| Comparison per person | f3(x) = (35x − 35x³ + 21x⁵ − 5x⁷)/16 applied k times to (s − θ)/2 | 4k |
-| OR over people | 1 − ∏(1 − bᵢ) by rotate-and-multiply over B slots, B = n rounded up to a power of two | ⌈log₂ B⌉ |
-
-Each degree-7 `EvalPoly` drops 4 levels in OpenFHE 1.6.1, not the 3 of the theoretical count, so **depth = 1 + 4k + ⌈log₂ n⌉**. The measured level matched this in all 18 configurations.
-
-Conditions: n ∈ {16, 192, 1024}, k ∈ {5, 6, 7}, scaling modulus Δ ∈ {2⁵⁰, 2⁴⁰}, first modulus 60 bits, single key, one run per configuration under `/usr/bin/time -v`, each capped at 10 GB. OpenFHE picks the ring dimension from the depth.
-
-Baseline, scores disclosed (k = 0, same binary, single key). The first row is the minimal depth 1, the second uses the parameter depth 3 the demo is built with:
+Baseline, scores disclosed (k = 0, same binary). Row 1 is the minimal depth, row 2 the demo's parameter depth:
 
 | n | k | delta | depth | level after ip / cmp / OR | ring dim | logQ | eval keys MB | key ms | query ms | peak MB |
 | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -92,29 +67,27 @@ Demo path, measured in the same session (3 parties, horizontal packing, 192 peop
 | 1024 | 6 | 40 | 35 | 1 / 25 / 35 | 131072 | 1480 | 3102 | 10503 | 28531 | 4516 |
 | 1024 | 7 | 40 | 39 | 1 / 29 / 39 | 131072 | 1640 | 3366 | 11188 | 36895 | 4911 |
 
-On 16 real score rows (cached CKKS scores, half enrolled and half outsider queries), the 1-bit output agreed with the plaintext decision max_i s_i >= theta in 16/16 cases. (n = 192, k = 6, θ = 0.293.)
-
-- At n = 192, k = 6 the query takes 30.1 s against 18 ms for the baseline with the demo's parameters, and the evaluation keys take 2.4 GB against 4 MB.
-- The ring dimension is 2¹⁷ in every Δ = 2⁵⁰ row. With Δ = 2⁴⁰ it is 2¹⁶ up to depth 29.
-- The 1-bit circuit is single key. The cost of multiparty key generation and threshold decryption is not included, so compare it with the k = 0 rows, not with the demo path.
+Decision check at n = 192, k = 6, θ = 0.293: the 1-bit output matched the plaintext decision on 16 of 16 real score rows.
 
 ## Experiment 2. Reconstruction attacks
 
 ### 2a. Scores disclosed (real encrypted path)
 
-Conditions: 192 people enrolled over three companies (horizontal packing, encrypted query, threshold decryption). The attacker queries the unit vectors e₁ … e₅₁₂; the score of person i for eⱼ is coordinate j of that person's template.
+192 people over three companies, horizontal packing, encrypted query, threshold decryption. Queries are the unit vectors e₁ … e₅₁₂.
 
 | People | Queries | Max absolute error | Min cosine | Time |
 | ---: | ---: | ---: | ---: | ---: |
 | 192 | 512 | 4.49e-11 | 1.0000 | 620.1 s |
 
-Every template is recovered to CKKS precision with d = 512 queries, whatever n is.
+### 2b. One bit disclosed (plaintext simulation)
 
-### 2b. One bit disclosed (plaintext simulation of the oracle)
-
-The oracle answers O(q) = [maxᵢ ⟨q, xᵢ⟩ ≥ θ]. Stage 1 tries faces of people outside the gallery (the other LFW images) until one passes. Stage 2 binary-searches the decision boundary from that point in 540 random directions, 20 steps each plus one check, and solves ⟨bᵢ, x⟩ = θ for the template by least squares.
-
-Conditions: galleries of n ∈ {1, 3, 10, 30, 100, 192, 500} test-half people, θ ∈ {0.231, 0.293, 0.359}, 1,000 random orders for stage 1, up to 20 reconstructions per cell, seed 0. "cos>=0.99" is the share of reconstructions with cosine at least 0.99 to the true template; "contaminated" is the share of boundary points whose nearest template is another person's.
+| Item | Value |
+| --- | --- |
+| Oracle | O(q) = [maxᵢ ⟨q, xᵢ⟩ ≥ θ] |
+| Stage 1 | try faces of people outside the gallery until one passes; 1,000 random orders; analytic value 1/FPIR(n) in brackets |
+| Stage 2 | binary search of the boundary in 540 directions, 21 queries each, then least squares; up to 20 reconstructions per row |
+| cos>=0.99 | share of reconstructions with cosine at least 0.99 to the true template |
+| contaminated | share of boundary points whose nearest template is another person's |
 
 | theta | n | stage1 mean (analytic) | passing/cands | stage2 calls | total | cos>=0.99 | contaminated |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -140,21 +113,14 @@ Conditions: galleries of n ∈ {1, 3, 10, 30, 100, 192, 500} test-half people, �
 | 0.359 | 192 | 1214 (1255) | 7/10039 | 11340 | 12554 | 100% | 0.0% |
 | 0.359 | 500 | 287 (297) | 27/8326 | 11340 | 11627 | 100% | 0.0% |
 
-- Stage 1 follows 1/FPIR(n) (the analytic value in brackets) and falls as people are added: 1,895 tries at n = 10, 67 at n = 192, 23 at n = 500 for θ = 0.293.
-- Stage 2 costs 11,340 queries whatever n is, so the total stays between 11,360 and 11,800 from n = 30 up at θ = 0.293.
-- With a loose threshold and a large gallery the boundary points start to belong to other people and the reconstruction degrades (θ = 0.231, n = 500: 16% contaminated, 10% success).
-- Rows with 0 passing candidates could not start: no face among the roughly 10,800 candidates passed.
-
 ## Experiment 3. Detecting queries near the threshold
-
-The stage 2 queries of experiment 2b sit close to θ; normal queries rarely do. Counting, per epoch and under encryption, how many scores fall within γ of θ exposes the attacker.
 
 | Method | Extra depth | Why |
 | --- | --- | --- |
 | A: square then compare | 1 + 4k′ (f3 EvalPoly drops 4 levels, experiment 1) | band gap ~2*gamma*delta′/c is small, so k′ is large (e.g. 9–11); needs a separate OR, overall deeper |
 | B: difference of two step functions (recommended) | 0 | z_i = step(s-(theta-gamma)) - step(s-(theta+gamma)); each step shares the main comparison depth 1+4k, counting and epoch accumulation are additions (depth 0), so the total equals the main circuit |
 
-Conditions: θ = 0.293, gallery of 192. r0 is measured on 384 normal queries (192 enrolled people's second photos and 192 outsiders, cached CKKS scores). r_att is measured on the 226,800 stage 2 queries logged by experiment 2b at the same θ and n.
+θ = 0.293, gallery of 192. r0 from 384 normal queries, r_att from the 226,800 stage 2 queries of experiment 2b:
 
 | gamma | r0 (normal) | r_att (attack) |
 | ---: | ---: | ---: |
@@ -162,7 +128,7 @@ Conditions: θ = 0.293, gallery of 192. r0 is measured on 384 normal queries (19
 | 0.05 | 0.0495 | 0.915 |
 | 0.1 | 0.2656 | 0.944 |
 
-The counter over an epoch of Q_e normal queries has mean r0·Q_e and standard deviation √(r0·Q_e), so an attacker is flagged at three standard deviations after about 3√(r0·Q_e)/r_att queries. Q_e assumes 192 people passing 4 times a day.
+Attack queries until the counter exceeds its mean by three standard deviations (192 people passing 4 times a day; reconstruction needs 11,340):
 
 | epoch | gamma | detect-after (queries) |
 | --- | ---: | ---: |
@@ -173,13 +139,13 @@ The counter over an epoch of Q_e normal queries has mean r0·Q_e and standard de
 | 30 days (Q_e=23040) | 0.05 | 111 |
 | 30 days (Q_e=23040) | 0.1 | 249 |
 
-Reconstruction needs 11,340 queries, so the counter fires long before it completes. It does not stop an attack spread thinly over many epochs, nor stage 1 (impersonation), which is governed by θ alone.
-
 ## Experiment 4. Occlusion (synthetic, LFW)
 
-KoIn's hard-case set turned out to hold two identities, so occlusion is synthesised on LFW instead: a solid shape is drawn on the query photo from the five detected landmarks (sunglasses over the eyes, a mask from nose to chin, a hat band on the forehead), and the photo goes through detection, alignment and recognition again.
-
-Conditions: 1,084 LFW people with two photos; template = clean first photo, query = occluded second photo. Two shape sizes, normal and large (1.35 times). A query whose face is no longer detected (FTA) counts as a rejection. FMR is over the detected occluded queries against the other people's templates.
+| Item | Value |
+| --- | --- |
+| People | 1,084 LFW people with two photos; template = clean first photo, query = occluded second photo |
+| Occlusion | solid shape placed from the five landmarks; normal size and large (1.35 times) |
+| FTA | query with no detected face, counted as a rejection in FNMR |
 
 | Condition | Detected | FTA | Genuine mean | Genuine p5 | Drop vs clean | FNMR@0.293 (+FTA) | FMR@0.293 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -201,28 +167,22 @@ Conditions: 1,084 LFW people with two photos; template = clean first photo, quer
 | hat (normal) | 7.0% | 15.8% | 30.2% | 46.2% | 77.9% |
 | hat (large) | 24.2% | 38.1% | 59.0% | 75.8% | 95.1% |
 
-- Sunglasses hurt most, then the hat, then the mask. FMR does not rise under any occlusion.
-- On the one KoIn identity with real mask photos, the synthetic mask scored 0.41 and the real masks 0.42 on average (11 photos).
-- Solid shapes do not reproduce the texture, shadow or fit of real accessories, and only the query is occluded.
-
 ## Experiments 5 to 7. YouTube Faces
-
-The three experiments share one embedding cache, the same people and the same dev/test split.
 
 | Item | Value |
 | --- | --- |
-| People | 400 chosen with seed 0 from the 984 who have at least two usable videos (videos and people in the YTF errata removed) |
-| Videos | per person, video A (lowest number) for enrollment and video B (next) for queries |
-| Frames | the middle 64 frames of each video: 49,191 frames, 48,298 (98.2%) with exactly one detected face |
-| Template E1 | the most frontal detected frame of video A (camera enrollment) |
-| Template E2 | the person's first LFW photo (ID-photo enrollment); 347 of the 400 people have one |
-| Split | people halved into dev and test (seed 0); thresholds at a fixed FMR are set on dev and applied to test |
-| Burst | 16 frames of video B. Stride 1: four windows of 16 consecutive frames (about 0.7 s). Stride 4: one window of 16 frames spread over 64 (about 2.5 s). Undetected frames are dropped; a burst needs at least 8 frames |
-| Head pose | from YTF `headpose_DB`. Columns follow the file names in string order and row 0 is yaw; both were established against a landmark-based yaw estimate (correlation 0.85), not from documentation. Values outside ±180 are failed estimates and are ignored |
+| People | 400 chosen with seed 0 from the 984 with at least two usable videos (YTF errata removed) |
+| Videos | per person, video A for enrollment and video B for queries |
+| Frames | the middle 64 frames of each video: 49,191 frames, 98.2% with exactly one detected face |
+| Template E1 | the most frontal detected frame of video A |
+| Template E2 | the person's first LFW photo (347 of the 400 people) |
+| Split | people halved into dev and test; thresholds at a fixed FMR are set on dev and applied to test |
+| Burst | 16 frames of video B. Stride 1: four windows of 16 consecutive frames. Stride 4: one window of 16 frames over 64 |
+| Head pose | YTF `headpose_DB`; row and column order established against a landmark-based yaw estimate (correlation 0.85) |
 
 ### Experiment 5. Pose and session, single frame
 
-"Same session" queries are the other frames of video A; "different session" queries are the frames of video B. FMR is the same query frames against the other people's templates of the same kind. θ is fixed from LFW.
+Same session = other frames of video A; different session = frames of video B.
 
 | template | session | |yaw| | frames | people | genuine mean | genuine 5% | FNMR 0.293 | FNMR 0.359 | FMR 0.293 | FMR 0.359 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -247,16 +207,11 @@ The three experiments share one embedding cache, the same people and the same de
 | E2 | different | 45+ | 2513 | 124 | 0.369 | 0.040 | 21.89% (550/2513) | 40.31% (1013/2513) | 1.9e-05 (17/872011) | 0/872011 (<= 3.4e-06) |
 | E2 | different | all | 20921 | 346 | 0.395 | 0.022 | 21.22% (4439/20921) | 34.40% (7197/20921) | 1.9e-05 (136/7259587) | 6.9e-07 (5/7259587) |
 
-- Within one video (E1, same session) almost nothing is rejected until |yaw| reaches 45°.
-- Across videos FNMR at θ = 0.293 is about 22% in every yaw bin below 45° and 32% above. Enrolling from an LFW photo (E2) gives about the same 21 to 22%.
-- The change of recording conditions costs far more than pose. FMR stays at or below 10⁻⁴ everywhere.
-- The |pitch| table and the frame-to-frame variation table are in the experiment's `RESULTS.md`; the pitch row was assigned by elimination and is an estimate.
-
 ![genuine score against yaw](exp5_ytf_pose/figures/yaw_vs_genuine.png)
 
 ### Experiment 6. Single frame against a burst
 
-Single = the first frame of the burst. Every method gets its own θ at the same FMR on the dev people, so that a method is not credited for merely lowering the effective threshold. k1 is 1-of-16 (the maximum), the best k on dev in experiment 7.
+Single = first frame of the burst; k1 = 1-of-16.
 
 | template | stride | method | bursts (test) | theta (FMR 1e-3) | test FNMR | theta (FMR 1e-4) | test FNMR | at theta 0.293: FMR | FNMR |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -277,7 +232,7 @@ Single = the first frame of the burst. Every method gets its own θ at the same 
 | E2 | 4 | mean score | 174 | 0.195 | 8.05% (14/174) | 0.254 | 10.92% (19/174) | 0/30276 (<= 9.9e-05) | 14.37% (25/174) |
 | E2 | 4 | k1 | 174 | 0.254 | 8.62% (15/174) | 0.299 | 9.77% (17/174) | 2.0e-04 (6/30276) | 9.77% (17/174) |
 
-Relative FNMR reduction against the single frame, (single − burst) / single:
+Relative FNMR reduction against the single frame:
 
 | template | stride | method | at FMR 1e-3 | at FMR 1e-4 |
 | --- | ---: | --- | ---: | ---: |
@@ -299,23 +254,9 @@ Relative FNMR reduction against the single frame, (single − burst) / single:
 | 1 | 0.866 | 0.720 | 0.958 |
 | 4 | 0.776 | 0.591 | 0.919 |
 
-- A burst lowers FNMR by 13 to 27% at stride 1 and by 25 to 46% at stride 4, where the frames overlap less.
-- The gain is somewhat larger for E1 than for E2, as expected if a burst averages out momentary variation but not the fixed gap between an ID photo and the camera. The stride 4 rows rest on 174 to 198 bursts.
-- FNMR stays at 7 to 9% even with a burst.
-- Tables split by the first frame's yaw are in the experiment's `RESULTS.md`.
-
 ### Experiment 7. Rules for combining the 16 frames
 
-| Rule | Decision | As k-of-m |
-| --- | --- | --- |
-| max | max_f s_f ≥ θ | k = 1 (OR) |
-| min | min_f s_f ≥ θ | k = m (AND) |
-| majority | #{f : s_f ≥ θ} ≥ ⌊m/2⌋ + 1 | k = 9 |
-| k-of-m | #{f : s_f ≥ θ} ≥ k | k = 1 … 16 |
-| mean score | (1/m) Σ s_f ≥ θ | |
-| mean embedding | cos(normalize(Σ q_f), x) ≥ θ | |
-
-E1 template, stride 1 (757 test bursts). Gate columns: 100 test people enrolled, the rest outsiders, at the FMR 10⁻³ threshold; FNIR = an enrolled person's burst does not match their own template, FPIR = an outsider's burst matches someone. "Extra depth" is per person in a 1-bit circuit on top of 1 + 4k; "scores shown" is what the gate sees per burst in the current design.
+E1 template, stride 1. Gate columns: 100 test people enrolled, at the FMR 10⁻³ threshold. Extra depth is per person in a 1-bit circuit, on top of 1 + 4k.
 
 | rule | theta (FMR 1e-3) | test FNMR | theta (FMR 1e-4) | test FNMR | at theta 0.293: FMR | FNMR | gate FNIR | gate FPIR | extra depth | scores shown to gate |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -325,22 +266,21 @@ E1 template, stride 1 (757 test bursts). Gate columns: 100 test people enrolled,
 | majority | 0.215 | 9.38% (71/757) | 0.261 | 16.64% (126/757) | 0/150643 (<= 2.0e-05) | 22.19% (168/757) | 13.46% (51/379) | 12.70% (48/378) | +24 | 16n |
 | mean score | 0.216 | 9.64% (73/757) | 0.259 | 15.72% (119/757) | 0/150643 (<= 2.0e-05) | 21.40% (162/757) | 13.72% (52/379) | 12.96% (49/378) | +0 | 16n |
 | mean embedding | 0.229 | 8.85% (67/757) | 0.277 | 14.80% (112/757) | 0/150643 (<= 2.0e-05) | 17.70% (134/757) | 12.66% (48/379) | 13.76% (52/378) | +0 | n |
+| k1 | 0.258 | 8.32% (63/757) | 0.299 | 14.80% (112/757) | 1.1e-04 (16/150643) | 13.74% (104/757) | 12.14% (46/379) | 11.90% (45/378) | +4 | 16n |
+| k2 | 0.247 | 8.45% (64/757) | 0.290 | 14.80% (112/757) | 6.0e-05 (9/150643) | 15.59% (118/757) | 12.40% (47/379) | 13.23% (50/378) | +24 | 16n |
+| k3 | 0.239 | 8.59% (65/757) | 0.283 | 14.66% (111/757) | 2.7e-05 (4/150643) | 17.17% (130/757) | 12.40% (47/379) | 14.29% (54/378) | +24 | 16n |
 | k4 | 0.234 | 8.72% (66/757) | 0.277 | 15.06% (114/757) | 1.3e-05 (2/150643) | 17.97% (136/757) | 12.93% (49/379) | 13.76% (52/378) | +24 | 16n |
+| k5 | 0.229 | 8.98% (68/757) | 0.274 | 15.32% (116/757) | 6.6e-06 (1/150643) | 18.49% (140/757) | 12.93% (49/379) | 12.70% (48/378) | +24 | 16n |
+| k6 | 0.225 | 8.98% (68/757) | 0.268 | 15.06% (114/757) | 6.6e-06 (1/150643) | 19.82% (150/757) | 13.19% (50/379) | 14.02% (53/378) | +24 | 16n |
+| k7 | 0.221 | 9.51% (72/757) | 0.267 | 15.72% (119/757) | 0/150643 (<= 2.0e-05) | 20.74% (157/757) | 13.46% (51/379) | 13.23% (50/378) | +24 | 16n |
 | k8 | 0.217 | 9.25% (70/757) | 0.263 | 16.12% (122/757) | 0/150643 (<= 2.0e-05) | 22.19% (168/757) | 13.19% (50/379) | 13.49% (51/378) | +24 | 16n |
+| k9 | 0.214 | 9.78% (74/757) | 0.261 | 16.91% (128/757) | 0/150643 (<= 2.0e-05) | 22.85% (173/757) | 13.98% (53/379) | 13.49% (51/378) | +24 | 16n |
+| k10 | 0.210 | 11.23% (85/757) | 0.253 | 17.57% (133/757) | 0/150643 (<= 2.0e-05) | 24.97% (189/757) | 15.83% (60/379) | 13.76% (52/378) | +24 | 16n |
+| k11 | 0.207 | 11.76% (89/757) | 0.252 | 19.02% (144/757) | 0/150643 (<= 2.0e-05) | 27.08% (205/757) | 16.89% (64/379) | 13.76% (52/378) | +24 | 16n |
 | k12 | 0.204 | 12.42% (94/757) | 0.247 | 18.89% (143/757) | 0/150643 (<= 2.0e-05) | 28.93% (219/757) | 17.94% (68/379) | 13.76% (52/378) | +24 | 16n |
-
-- The fewer frames a rule requires, the better: 1-of-16 is best, and from k = 11 a k-of-16 rule is worse than a single frame.
-- Mean embedding is within 0.5 points of the best rule, adds no depth (the camera averages the frames before encrypting one query) and shows the gate n scores instead of 16n.
-- Mean score equals mean embedding with θ scaled by |q̄|, the norm of the averaged query (mean 0.935 at stride 1).
-- The full k sweep and the tables for stride 4 and E2 are in the experiment's `RESULTS.md`.
+| k13 | 0.200 | 13.08% (99/757) | 0.240 | 19.02% (144/757) | 0/150643 (<= 2.0e-05) | 30.12% (228/757) | 18.73% (71/379) | 12.96% (49/378) | +24 | 16n |
+| k14 | 0.195 | 13.87% (105/757) | 0.236 | 20.08% (152/757) | 0/150643 (<= 2.0e-05) | 31.04% (235/757) | 19.53% (74/379) | 12.70% (48/378) | +24 | 16n |
+| k15 | 0.189 | 14.40% (109/757) | 0.230 | 20.74% (157/757) | 0/150643 (<= 2.0e-05) | 33.16% (251/757) | 20.58% (78/379) | 11.11% (42/378) | +24 | 16n |
+| k16 | 0.182 | 16.51% (125/757) | 0.223 | 22.85% (173/757) | 0/150643 (<= 2.0e-05) | 36.59% (277/757) | 22.96% (87/379) | 9.79% (37/378) | +4 | 16n |
 
 ![k sweep](exp7_ytf_rules/figures/k_sweep.png)
-
-## Limits
-
-- Timings are single runs on one machine. Compare rows within a table, not with other machines.
-- Experiment 2b and the attack side of experiment 3 are plaintext simulations of the 1-bit oracle.
-- The 1-bit circuit of experiment 1 is single key and its inner product is simulated by one multiplication.
-- A rate of 0 is given with its denominator and the rule-of-three upper bound 3/N.
-- LFW and YouTube Faces are skewed toward Western public figures, and YTF is low-quality video. Frames or photos without exactly one detected face are excluded, which favours cleaner images.
-- FMR 10⁻⁴ on YouTube Faces rests on few dev impostor pairs above the threshold.
