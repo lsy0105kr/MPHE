@@ -6,7 +6,7 @@ from pathlib import Path
 import urllib.request
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 LOCAL = ROOT / 'local'
 ASSETS = [
  ('obama-2012.jpg', '8/8d/President_Barack_Obama.jpg', 'President_Barack_Obama.jpg', 'Pete Souza; US federal government public domain'),

@@ -7,6 +7,7 @@ import json
 import math
 import os
 import re
+import sys
 import uuid
 from urllib.parse import urlparse, parse_qs
 from pathlib import Path
@@ -14,12 +15,16 @@ import subprocess
 import tempfile
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
+
+ROOT = Path(__file__).resolve().parents[2]
+DEMO_SCRIPTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / 'scripts'))
+
 from embed_manifest import extract
 from cpp_worker import CppWorker, WorkerError
 import datasets
 import log_export
 
-ROOT = Path(__file__).resolve().parents[1]
 PACKINGS = ('none', 'horizontal', 'vertical', 'diagonal')
 MAX_PARTIES = 26
 MAX_PEOPLE = 3000  # menu guard; vertical packing itself holds 8192
@@ -470,9 +475,9 @@ def handler_for(demo):
                 self.reply(403, dict(error='Use the localhost URL'))
                 return
             if urlparse(self.path).path == '/':
-                self.reply(200, (ROOT/'scripts/webcam_demo.html').read_bytes(), 'text/html; charset=utf-8')
+                self.reply(200, (DEMO_SCRIPTS/'webcam_demo.html').read_bytes(), 'text/html; charset=utf-8')
             elif self.path in ('/protocol_view.js', '/protocol_view.css', '/ckks_view.js', '/speed_view.js', '/error_view.js'):
-                file = ROOT/'scripts'/self.path[1:]
+                file = DEMO_SCRIPTS/self.path[1:]
                 self.reply(200, file.read_bytes(), 'text/javascript; charset=utf-8' if file.suffix == '.js' else 'text/css; charset=utf-8')
             elif urlparse(self.path).path == '/company-inspection':
                 company = parse_qs(urlparse(self.path).query).get('company', [''])[0]

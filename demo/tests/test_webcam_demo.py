@@ -13,9 +13,25 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from http.server import HTTPServer
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'scripts'))
+sys.path.insert(0, str(ROOT/'demo/scripts'))
 import webcam_demo
+import log_export
+from webcam_demo import company_name
+
+
+class DemoUtilityTests(unittest.TestCase):
+    def test_company_names(self):
+        self.assertEqual([company_name(i) for i in (0,25,26,27,51,52)], ['A','Z','AA','AB','AZ','BA'])
+
+    def test_log_export_without_query(self):
+        state = dict(companies=['A', 'B'], threshold=0.5, packing='none', query_mode='plain', worker={})
+        gallery = [dict(id='e1', company='A', person='x|y', values=[0.1]*512)]
+        text = log_export.render(state, gallery, [dict(time='00:00:00', kind='등록', detail='A: x')], [], None)
+        self.assertIn('## 2. 등록 현황', text)
+        self.assertIn('x\\|y', text)
+        self.assertIn('(아직 질의가 없습니다)', text)
 
 
 class WebcamPipelineTests(unittest.TestCase):

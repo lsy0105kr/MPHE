@@ -7,7 +7,6 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'scripts'))
 from cpp_worker import CppWorker, WorkerError
-import log_export
 
 
 def walsh(mask):
@@ -85,14 +84,6 @@ class PackingTests(unittest.TestCase):
                 self.assertNotEqual(after['ciphertext_fingerprints']['p32'], before['ciphertext_fingerprints']['p32'])
             finally:
                 worker.close()
-
-    def test_log_export_without_query(self):
-        state = dict(companies=['A', 'B'], threshold=0.5, packing='none', query_mode='plain', worker={})
-        gallery = [dict(id='e1', company='A', person='x|y', values=[0.1]*512)]
-        text = log_export.render(state, gallery, [dict(time='00:00:00', kind='등록', detail='A: x')], [], None)
-        self.assertIn('## 2. 등록 현황', text)
-        self.assertIn('x\\|y', text)
-        self.assertIn('(아직 질의가 없습니다)', text)
 
 
 if __name__ == '__main__':

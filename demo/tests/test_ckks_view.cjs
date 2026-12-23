@@ -14,6 +14,6 @@ assert.equal(precisionModel(state,null).valid,false);
 assert.equal(precisionModel({...state,worker:{...worker,worker_id:'new'}},latest).valid,false);
 assert.equal(precisionModel({...state,worker:{...worker,policy_revision:1}},latest).valid,false);
 const fs=require('node:fs'),path=require('node:path');
-const f=JSON.parse(fs.readFileSync(path.join(__dirname,'../local/webcam/ckks-visualization-verification.results.json')));
+const f=JSON.parse(fs.readFileSync(path.join(__dirname,'../../local/webcam/ckks-visualization-verification.results.json')));
 m=precisionModel(f.state,f.latest);assert.equal(m.estimate.kind,'Estimated');assert.ok(m.metadata.remaining_modulus_bits>0);assert.ok(m.precision>0);
 console.log('PASS: measured metadata, API estimated precision, scaled-slot overlay, unavailable checkpoints and stale result removal');

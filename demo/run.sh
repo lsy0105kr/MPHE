@@ -3,14 +3,15 @@
 set -Eeuo pipefail
 
 DEMO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd -- "$DEMO_ROOT/.." && pwd)"
 port=""
-data_dir="$DEMO_ROOT/local/enrollments"
+data_dir="$PROJECT_ROOT/local/enrollments"
 interactive=1 build=1 check_only=0
-python_bin="${MPHE_PYTHON:-$DEMO_ROOT/.venv/bin/python}"
+python_bin="${MPHE_PYTHON:-$PROJECT_ROOT/.venv/bin/python}"
 
 usage() {
     cat <<'HELP'
-Usage: ./demo.sh [options]
+Usage: ./demo/run.sh [options]
   --port P            Local HTTP port (default: 8765)
   --data-dir PATH     Persistent employee registry directory
   --non-interactive   Use defaults for omitted values; do not prompt
@@ -40,9 +41,9 @@ while (($#)); do
         *) fail "Unknown option: $1 (see --help)";;
     esac
 done
-cd -- "$DEMO_ROOT"
+cd -- "$PROJECT_ROOT"
 printf '\n== MPHE DEMO ==\n12/14 Research demo\n'
-[[ -x "$python_bin" ]] || fail "Python environment missing: $python_bin. Prepare .venv as described in README.md (Setup)."
+[[ -x "$python_bin" ]] || fail "Python environment missing: $python_bin. Prepare .venv as described in demo/README.md (Setup)."
 
 ask() {
     local label="$1" fallback="$2" answer=""
@@ -73,12 +74,12 @@ if missing:
     sys.exit('Missing Python dependencies: '+', '.join(missing)+'. See requirements-arcface.txt.')
 PY
 for model_file in det_500m.onnx w600k_mbf.onnx; do
-    [[ -f "$DEMO_ROOT/local/models/buffalo_sc/$model_file" ]] || fail "Missing local buffalo_sc/$model_file. See README.md (Setup)."
+    [[ -f "$PROJECT_ROOT/local/models/buffalo_sc/$model_file" ]] || fail "Missing local buffalo_sc/$model_file. See demo/README.md (Setup)."
 done
 if ((build)); then
     command -v cmake >/dev/null || fail 'cmake is required (or use --no-build with an existing binary).'
 else
-    [[ -x "$DEMO_ROOT/build/mpckks_membership" ]] || fail 'C++ binary missing. Run without --no-build.'
+    [[ -x "$PROJECT_ROOT/build/mpckks_membership" ]] || fail 'C++ binary missing. Run without --no-build.'
 fi
 printf '\nPort: %s\nRegistry: %s\n' "$port" "$data_dir"
 if ((check_only)); then
@@ -107,14 +108,14 @@ do
 done
 if ((build)); then
     printf '\nBuilding C++ worker…\n'
-    if [[ ! -f "$DEMO_ROOT/build/CMakeCache.txt" ]]; then
-        configure=(cmake -S "$DEMO_ROOT" -B "$DEMO_ROOT/build" -DCMAKE_BUILD_TYPE=Release)
-        if [[ -d "$DEMO_ROOT/build/openfhe-install" ]]; then
-            configure+=("-DCMAKE_PREFIX_PATH=$DEMO_ROOT/build/openfhe-install")
+    if [[ ! -f "$PROJECT_ROOT/build/CMakeCache.txt" ]]; then
+        configure=(cmake -S "$PROJECT_ROOT" -B "$PROJECT_ROOT/build" -DCMAKE_BUILD_TYPE=Release)
+        if [[ -d "$PROJECT_ROOT/build/openfhe-install" ]]; then
+            configure+=("-DCMAKE_PREFIX_PATH=$PROJECT_ROOT/build/openfhe-install")
         fi
         "${configure[@]}"
     fi
-    cmake --build "$DEMO_ROOT/build" --parallel 2
+    cmake --build "$PROJECT_ROOT/build" --parallel 2
 fi
 printf '\nOpen http://localhost:%s\nPress Ctrl+C to stop.\n\n' "$port"
 exec "$python_bin" "$DEMO_ROOT/scripts/webcam_demo.py" \

@@ -8,7 +8,6 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'scripts'))
 from cpp_worker import CppWorker
-from webcam_demo import company_name
 
 
 def walsh(mask):
@@ -16,8 +15,6 @@ def walsh(mask):
 
 
 class PersistentWorkerTests(unittest.TestCase):
-    def test_company_names(self):
-        self.assertEqual([company_name(i) for i in (0,25,26,27,51,52)], ['A','Z','AA','AB','AZ','BA'])
     def test_ckks_metadata(self):
         with tempfile.TemporaryDirectory() as folder:
             worker = CppWorker(ROOT/'build/mpckks_membership', 3, Path(folder)/'worker.log')

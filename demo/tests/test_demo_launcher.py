@@ -11,8 +11,8 @@ import unittest
 from urllib.request import urlopen
 from urllib.error import URLError
 
-ROOT=Path(__file__).resolve().parents[1]
-SCRIPT=ROOT/'demo.sh'
+ROOT=Path(__file__).resolve().parents[2]
+SCRIPT=ROOT/'demo/run.sh'
 
 class LauncherTests(unittest.TestCase):
     def test_configuration_and_prompts(self):
