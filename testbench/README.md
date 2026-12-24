@@ -1,9 +1,9 @@
 # Testbench
 
-The [summary](SUMMARY.md) describes the experimental method and main results. To reproduce the packing and threshold tables on real face embeddings, run the testbench from the repository root. It writes the full tables to [`RESULTS.md`](RESULTS.md).
+The [summary](SUMMARY.md) describes the experimental method and main results. The [final report experiment guide](../docs/final-report-experiments.md) identifies the historical measurements used in the report. To run the current testbench on real face embeddings, complete the [worker build](../README.md#environment-and-build) and [dataset setup](#dataset), then run from the repository root.
 
 ```bash
-./testbench/run.sh
+./testbench/run.sh --no-write
 ```
 
 It answers four questions:
@@ -16,17 +16,16 @@ It answers four questions:
 ## Options
 
 ```bash
-./testbench/run.sh --sizes 1,16,17,64          # people per company in table 1
-./testbench/run.sh --packings horizontal,diagonal
-./testbench/run.sh --queries 10                # queries per cell (default 20)
-./testbench/run.sh --threshold 0.4             # the "Demo default" rule in table 2
-./testbench/run.sh --dataset koin --dataset-dir local/koin/train
-./testbench/run.sh --fresh                     # recompute the cached encrypted scores of table 2
-./testbench/run.sh --table2-only               # update threshold rules using the score cache
-./testbench/run.sh --no-write                  # print only
+./testbench/run.sh --no-write --sizes 1,16,17,64  # people per company in table 1
+./testbench/run.sh --no-write --packings horizontal,diagonal
+./testbench/run.sh --no-write --queries 10        # queries per cell (default 20)
+./testbench/run.sh --no-write --threshold 0.4     # the "Demo default" rule in table 2
+./testbench/run.sh --no-write --dataset koin --dataset-dir local/koin/train
+./testbench/run.sh --no-write --table2-only       # evaluate threshold rules
+./testbench/run.sh --no-write --table2-only --fresh  # regenerate CKKS scores first
 ```
 
-The default run takes about 1 h 45 min the first time on a dataset and about 1 h 20 min afterwards. Results go to `RESULTS.md` and `latest.json`.
+The full LFW run historically took about 1 h 45 min with an empty cache and about 1 h 20 min with caches. With `--no-write` the report is printed and ignored caches under `local/` can be populated. A run that omits `--no-write` rewrites [`RESULTS.md`](RESULTS.md) and [`latest.json`](latest.json).
 
 ## Table 1. Packing layout × query × gallery size
 
@@ -103,5 +102,5 @@ A dataset is a folder with one sub-folder per person. The first photo is enrolle
 ## Additional measurements
 
 - For joins, leaves, and ciphertext reuse, see the [dynamic membership benchmark](RESULTS_dynamic_membership.md) and run `./testbench/run_dynamic_membership.sh --help` for its options.
-- For the encrypted decision circuit, see the [one-bit membership benchmark](../experiments/exp1_compare_depth/RESULTS.md) and its [driver](../experiments/exp1_compare_depth/run.py).
+- For the separate approximate aggregate circuit, see the [report's historical benchmark](../docs/final-report-experiments.md#45-approximate-aggregate-circuit) and the [follow-up results](../experiments/exp1_compare_depth/RESULTS.md).
 - For the face-embedding stage, see the [embedding extraction timings](RESULTS_embedding_time.md). Run `.venv/bin/python testbench/embedding_time.py` after preparing the model and datasets.

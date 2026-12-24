@@ -94,7 +94,7 @@ Scores are decrypted with A's `MultipartyDecryptLead`, the other parties' `Multi
 
 ## Testbench results
 
-`./testbench/run.sh` runs the pipeline on real face embeddings and writes two tables. Results below are from 2026-12-11 on LFW (1084 people with two usable photos, first enrolled, second queried, 3 companies). Method and full tables: [testbench/README.md](../testbench/README.md), [testbench/RESULTS.md](../testbench/RESULTS.md).
+The results below are the December 14 demo snapshot of the December 11 LFW run (1084 people with two usable photos, first enrolled, second queried, 3 companies). See the [testbench instructions](../testbench/README.md) for current commands and the [experiment guide](../docs/final-report-experiments.md#42-packing-and-query-latency) for the archived final report measurements.
 
 ### Experimental setup
 
@@ -161,13 +161,13 @@ The instructions below were verified in the environment listed under [Experiment
 
 ```bash
 # OpenFHE 1.6.1 and nlohmann_json into a project-local prefix (no sudo)
-P=$PWD/build/openfhe-install
+P="$PWD/build/openfhe-install"
 git clone --depth 1 --branch v1.6.1 https://github.com/openfheorg/openfhe-development.git build/openfhe-src
-cmake -S build/openfhe-src -B build/openfhe-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$P \
+cmake -S build/openfhe-src -B build/openfhe-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" \
   -DBUILD_UNITTESTS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_BENCHMARKS=OFF
 cmake --build build/openfhe-build -j8 && cmake --install build/openfhe-build
 git clone --depth 1 --branch v3.11.2 https://github.com/nlohmann/json.git build/nlohmann-src
-cmake -S build/nlohmann-src -B build/nlohmann-build -DJSON_BuildTests=OFF -DCMAKE_INSTALL_PREFIX=$P
+cmake -S build/nlohmann-src -B build/nlohmann-build -DJSON_BuildTests=OFF -DCMAKE_INSTALL_PREFIX="$P"
 cmake --install build/nlohmann-build
 
 # Python environment and face model
@@ -176,7 +176,7 @@ cmake --install build/nlohmann-build
 /usr/bin/python3.10 demo/scripts/prepare_research_demo.py
 
 # Project
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$P
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$P"
 cmake --build build --parallel 4
 ```
 
