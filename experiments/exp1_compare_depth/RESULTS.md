@@ -1,58 +1,50 @@
-# Experiment 1: depth and parameters for a 1-bit membership output
+# Experiment 1: cost of a 1-bit membership output against score disclosure
 
-Machine: WSL2 (12 GB), Intel Core Ultra 7 155H, OMP_NUM_THREADS=2. Timings are single runs on an idle machine; peak memory from /usr/bin/time -v.
+Machine: WSL2 (12 GB), Intel Core Ultra 7 155H, OMP_NUM_THREADS=2, idle. Peak memory from /usr/bin/time -v.
 
-The demo reveals n per-person scores. Returning one membership bit needs the comparison and the OR under encryption: inner product (1) + f3 applied k times per person (4k) + OR over people (ceil(log2 B), B = n rounded up to a power of two). Each degree-7 f3 EvalPoly drops 4 levels in OpenFHE 1.6.1, not the 3 of the theoretical count, so depth = 1 + 4k + ceil(log2 n). OpenFHE picks the ring dimension from the depth at 128-bit security.
+Fixed: theta = 0.293 (FMR = 0.01% on the dev half), scaling modulus 2^50, 128-bit security, 2 threads (as in the testbench). Independent variables: the output (the n scores, or one membership bit) and the number of enrolled people n.
 
-## Baseline: scores disclosed (k = 0, single key, same binary)
+- Score disclosure: inner product under encryption, the n scores are decrypted and compared with theta in plaintext. Its decisions equal the unencrypted ones (testbench: max score error 5.7e-11, no decision differs).
+- 1 bit: b_i = (1 + f3^k((s_i - theta)/2))/2 per person, then OR as 1 - prod(1 - b_i), all under encryption. f3(x) = (35x - 35x^3 + 21x^5 - 5x^7)/16.
 
-First row is the minimal depth 1; second row uses the parameter depth 3 the demo is built with.
+## Table 1. Choosing k
 
-| n | k | delta | depth | level after ip / cmp / OR | ring dim | logQ | eval keys MB | key ms | query ms | peak MB |
-| ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 192 | 0 | 50 | 1 | 1 / 1 / 1 | 16384 | 130 | 3 | 12 | 10 | 20 |
-| 192 | 0 | 50 | 3 | 1 / 1 / 1 | 16384 | 230 | 4 | 21 | 18 | 26 |
+Equal accuracy means: the 1-bit decision equals the score-disclosure decision (max_i s_i >= theta) on every gate query (the n enrolled people and up to n outsiders; LFW, cached CKKS scores of the testbench), so FNIR and FPIR are equal too. For each n, k is the smallest number of f3 iterations that reaches it. The 1-bit arithmetic is evaluated in plaintext in this table. People come from the test half first, then the dev half.
 
-Demo path, measured in the same session (3 parties, horizontal packing, 192 people, encrypted query, threshold decryption, N = 16384, parameter depth 3): median 1.20 s per query over 10 queries (min 1.15, max 1.27), end to end through the worker; setup 0.2 s.
+| n | outsider queries | FNIR | FPIR | decisions differing from score disclosure at k = 3 / 4 / 5 / 6 / 7 / 8 | chosen k |
+| ---: | ---: | ---: | ---: | --- | ---: |
+| 192 | 192 | 1.04% | 0.00% | 194 / 22 / 0 / 0 / 0 / 0 | 5 |
+| 384 | 384 | 0.78% | 2.08% | 379 / 180 / 1 / 0 / 0 / 0 | 6 |
+| 768 | 316 | 0.91% | 5.06% | 307 / 301 / 5 / 0 / 0 / 0 | 6 |
 
-## 1-bit circuit (single key)
+FNIR and FPIR are those of score disclosure, and of the 1-bit output at the chosen k.
 
-| n | k | delta | depth | level after ip / cmp / OR | ring dim | logQ | eval keys MB | key ms | query ms | peak MB |
-| ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 16 | 5 | 50 | 25 | 1 / 21 / 25 | 131072 | 1330 | 1050 | 3184 | 12556 | 2041 |
-| 16 | 6 | 50 | 29 | 1 / 25 / 29 | 131072 | 1530 | 1230 | 4402 | 23148 | 2407 |
-| 16 | 7 | 50 | 33 | 1 / 29 / 33 | 131072 | 1730 | 1380 | 5429 | 30407 | 2726 |
-| 192 | 5 | 50 | 29 | 1 / 21 / 29 | 131072 | 1530 | 2214 | 7993 | 20576 | 3397 |
-| 192 | 6 | 50 | 33 | 1 / 25 / 33 | 131072 | 1730 | 2484 | 8702 | 30098 | 3806 |
-| 192 | 7 | 50 | 37 | 1 / 29 / 37 | 131072 | 1930 | 2754 | 11997 | 39274 | 4263 |
-| 1024 | 5 | 50 | 31 | 1 / 21 / 31 | 131072 | 1630 | 2838 | 10381 | 26231 | 4095 |
-| 1024 | 6 | 50 | 35 | 1 / 25 / 35 | 131072 | 1830 | 3234 | 13768 | 31687 | 4666 |
-| 1024 | 7 | 50 | 39 | 1 / 29 / 39 | 131072 | 2030 | 3498 | 12148 | 38685 | 5083 |
-| 16 | 5 | 40 | 25 | 1 / 21 / 25 | 65536 | 1080 | 510 | 1806 | 8703 | 1015 |
-| 16 | 6 | 40 | 29 | 1 / 25 / 29 | 65536 | 1240 | 585 | 2072 | 8779 | 1172 |
-| 16 | 7 | 40 | 33 | 1 / 29 / 33 | 131072 | 1400 | 1320 | 3652 | 19877 | 2648 |
-| 192 | 5 | 40 | 29 | 1 / 21 / 29 | 65536 | 1240 | 1053 | 3125 | 8105 | 1639 |
-| 192 | 6 | 40 | 33 | 1 / 25 / 33 | 131072 | 1400 | 2376 | 6967 | 20008 | 3702 |
-| 192 | 7 | 40 | 37 | 1 / 29 / 37 | 131072 | 1560 | 2646 | 8826 | 27344 | 4113 |
-| 1024 | 5 | 40 | 31 | 1 / 21 / 31 | 131072 | 1320 | 2706 | 9498 | 21341 | 3948 |
-| 1024 | 6 | 40 | 35 | 1 / 25 / 35 | 131072 | 1480 | 3102 | 10503 | 28531 | 4516 |
-| 1024 | 7 | 40 | 39 | 1 / 29 / 39 | 131072 | 1640 | 3366 | 11188 | 36895 | 4911 |
+## Table 2. Cost at equal accuracy
 
-## Decision check (n=192, k=6, theta=0.293)
+Each circuit: keys generated once, then 20 real gate queries (10 enrolled, 10 outsiders; in each group the 5 whose best score is closest to theta and 5 random ones). Query time is the median (min to max).
 
-On 16 real score rows (cached CKKS scores, half enrolled and half outsider queries), the 1-bit output agreed with the plaintext decision max_i s_i >= theta in 16/16 cases.
+Level = levels the circuit consumed, read from the ciphertext after the inner product / comparison / OR; the parameter depth is set to exactly that. logQ and the ring dimension N follow from the level count, the scaling modulus and the security level. Key size, times and memory are measured.
 
-## Score margin to theta
+| n | output | k | level after ip / cmp / OR | logQ | N | eval keys MB | key gen s | query s | peak MB |
+| ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 192 | scores | — | 1 / 1 / 1 | 130 | 16384 | 3 | 0.01 | 0.009 (0.008 to 0.010) | 21 |
+| 192 | 1 bit | 5 | 1 / 21 / 29 | 1530 | 131072 | 2214 | 5.26 | 14.458 (12.883 to 16.555) | 3399 |
+| 384 | scores | — | 1 / 1 / 1 | 130 | 16384 | 3 | 0.03 | 0.012 (0.009 to 0.020) | 20 |
+| 384 | 1 bit | 6 | 1 / 25 / 34 | 1780 | 131072 | 2820 | 9.03 | 20.601 (19.653 to 22.858) | 4209 |
+| 768 | scores | — | 1 / 1 / 1 | 130 | 16384 | 3 | 0.03 | 0.012 (0.010 to 0.017) | 21 |
+| 768 | 1 bit | 6 | 1 / 25 / 35 | 1830 | 131072 | 3234 | 8.76 | 21.808 (19.262 to 22.852) | 4668 |
 
-| delta | share of queries whose best score is within delta of theta |
-| ---: | ---: |
-| 0.01 | 1.0% |
-| 0.02 | 1.8% |
-| 0.05 | 4.9% |
-| 0.1 | 26.6% |
+## Ciphertext decisions of the table 2 runs
+
+| n | k | queries | same decision as score disclosure | closest best score to theta | largest difference between ciphertext output and plaintext arithmetic |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 192 | 5 | 20 | 20 | 0.0034 | 5.8e-06 |
+| 384 | 6 | 20 | 20 | 0.0007 | 1.2e-05 |
+| 768 | 6 | 20 | 20 | 0.0003 | 1.1e-05 |
 
 ## Notes
 
-- The 1-bit circuit is single key; the demo path is 3-party threshold decryption. Compare the 1-bit rows with the k = 0 rows for the circuit cost alone.
-- The inner product is simulated by one plaintext multiply and rescale; the packed inner product adds rotations but no depth beyond the 1 counted (horizontal packing adds a mask level).
-- Each run is capped at 10 GB of address space so that an oversized config fails alone.
+- All rows of table 2 use the same single-key binary. The inner product is simulated by one plaintext multiply and rescale (1 level), so the times are those of the comparison and OR, not of a full query.
+- Each degree-7 f3 EvalPoly consumes 4 levels in OpenFHE 1.6.1 (3 in theory).
+- theta is fixed, so FPIR grows with n. From n = 384 the gate includes people of the dev half, on which theta was chosen.
+- Each run is capped at 10 GB of address space.

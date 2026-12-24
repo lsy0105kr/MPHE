@@ -18,7 +18,7 @@ class TableTwoTests(unittest.TestCase):
         scores[1, 5] = 0.7   # outsider 5 looks like enrolled person 1 -> passes at 0.5
         study = table_two(scores, 0.5, gate_people=2)
         self.assertEqual((study['dev_people'], study['test_people'], study['gate_people']), (4, 4, 2))
-        row = study['rows'][0]
+        row = next(row for row in study['rows'] if row['rule'] == 'Demo default')
         self.assertEqual(row['rule'], 'Demo default')
         self.assertEqual((row['false_non_matches'], study['test_genuine_pairs']), (1, 4))
         self.assertEqual((row['false_matches'], study['test_impostor_pairs']), (1, 12))
@@ -40,7 +40,7 @@ class TableTwoTests(unittest.TestCase):
         text = render(report)
         self.assertIn('| horizontal | encrypted | 1600 | 1700 |', text)
         self.assertIn('| horizontal | plaintext | 17 | 51 | 1700 (1.0–3.0) | 1 | 20.0 | 1.00e-11 |', text)
-        self.assertIn('| Demo default | 0.500 | 0.0000% (0 / 12) | 0.00% (0 / 4) | 0.00% (0 / 2) | 0.00% (0 / 2) |', text)
+        self.assertIn('| Demo default | — | 0.500 | 0.0000% (0 / 12) | 0.00% (0 / 4) | 0.00% (0 / 2) | 0.00% (0 / 2) | 0.00% (0 / 4) |', text)
 
 
 if __name__ == '__main__':

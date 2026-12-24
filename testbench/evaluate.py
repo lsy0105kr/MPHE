@@ -162,19 +162,32 @@ def table_two(scores, demo_threshold, gate_people=GATE_PEOPLE):
     best_outsider = scores[np.ix_(gallery, outsiders)].max(axis=0)
     grid = np.linspace(-0.2, 1.0, 2401)
     gap = [abs(np.mean(dev_genuine < t) - np.mean(dev_impostor >= t)) for t in grid]
-    rules = [('Demo default', float(demo_threshold)),
-             ('Equal error rate on dev (FNMR = FMR)', float(grid[int(np.argmin(gap))]))]
+    # (rule, θ, where the criterion is used). FVC names: FMR100 = FNMR at FMR 1%, FMR1000 at 0.1%, FMR10000 at 0.01%.
+    rules = [('Demo default', float(demo_threshold), ''),
+             ('Equal error rate on dev (FNMR = FMR)', float(grid[int(np.argmin(gap))]), 'FVC: EER')]
+    sources = {1e-2: 'FVC: FMR100', 1e-3: 'FVC: FMR1000',
+               1e-4: 'FVC: FMR10000; ArcFace on IJB-B and IJB-C (TAR at FAR = 1e-4)'}
     for target in (1e-2, 1e-3, 1e-4):
         if dev_impostor.size * target >= 3:  # enough dev impostor pairs to estimate this quantile
-            rules.append((f'FMR = {100 * target:g}% on dev', float(np.quantile(dev_impostor, 1 - target, method='higher'))))
-    rules.append(('Above every dev impostor score', float(np.nextafter(dev_impostor.max(), 2))))
-    rules.append(('Above every dev impostor score + 0.05', float(dev_impostor.max() + 0.05)))
-    rows = [dict(rule=rule, threshold=theta,
+            rules.append((f'FMR = {100 * target:g}% on dev',
+                          float(np.quantile(dev_impostor, 1 - target, method='higher')), sources[target]))
+    rules.append(('Above every dev impostor score', float(np.nextafter(dev_impostor.max(), 2)), 'FVC: ZeroFMR'))
+    rules.append(('Above every dev impostor score + 0.05', float(dev_impostor.max() + 0.05), ''))
+    # 1:N balance point: unlike the other rules it is read off the gate queries themselves (middle of the tied range).
+    gate_gap = np.array([abs(np.mean(best_enrolled < t) - np.mean(best_outsider >= t)) for t in grid])
+    rules.append((f'FPIR = FNIR at the {gate_people}-person gate',
+                  float(grid[gate_gap <= gate_gap.min() + 1e-12].mean()), '1:N balance point, chosen on the gate queries'))
+    # Larger gates for the FPIR columns: test people first, then dev people; outsiders are whoever is left, up to n.
+    order = np.concatenate([test, dev])
+    larger = {n: scores[np.ix_(order[:n], order[n:2 * n])].max(axis=0)
+              for n in (2 * gate_people, 4 * gate_people) if n < len(order)}
+    rows = [dict(rule=rule, threshold=theta, source=source, highlight=rule.startswith('FMR = 0.01%'),
                  fmr=float(np.mean(test_impostor >= theta)), false_matches=int(np.sum(test_impostor >= theta)),
                  fnmr=float(np.mean(test_genuine < theta)), false_non_matches=int(np.sum(test_genuine < theta)),
                  fnir=float(np.mean(best_enrolled < theta)), enrolled_denied=int(np.sum(best_enrolled < theta)),
-                 fpir=float(np.mean(best_outsider >= theta)), outsiders_passed=int(np.sum(best_outsider >= theta)))
-            for rule, theta in rules]
+                 fpir=float(np.mean(best_outsider >= theta)), outsiders_passed=int(np.sum(best_outsider >= theta)),
+                 fpir_larger={str(n): [int(np.sum(best >= theta)), int(best.size)] for n, best in larger.items()})
+            for rule, theta, source in sorted(rules, key=lambda rule: rule[1])]
     return dict(dev_people=len(dev), test_people=len(test), dev_impostor_pairs=int(dev_impostor.size),
                 test_genuine_pairs=int(test_genuine.size), test_impostor_pairs=int(test_impostor.size),
                 gate_people=int(gate_people), rows=rows)
@@ -194,6 +207,8 @@ def main():
     parser.add_argument('--binary', type=Path, default=ROOT / 'build/mpckks_membership')
     parser.add_argument('--fresh', action='store_true', help='Recompute the cached encrypted scores used by table 2')
     parser.add_argument('--no-write', action='store_true', help='Print only; keep RESULTS.md and latest.json')
+    parser.add_argument('--table2-only', action='store_true',
+                        help='Recompute table 2 from the cached encrypted scores; keep table 1 of latest.json')
     args = parser.parse_args()
     sizes = sorted({int(s) for s in args.sizes.split(',')})
     packings = [p for p in args.packings.split(',') if p]
@@ -210,22 +225,53 @@ def main():
         parser.error(f'{len(names)} usable people; table 1 needs {needed} for these sizes')
 
     started = time.perf_counter()
-    report = dict(date=time.strftime('%Y-%m-%d %H:%M'), dataset=args.dataset, model=args.model, people=len(names),
+    if args.table2_only:
+        report = json.loads((HERE / 'latest.json').read_text())
+        report['table2'] = table_two(encrypted_scores(args, enrolled, query), report['threshold'])
+    else:
+        report = dict(date=time.strftime('%Y-%m-%d %H:%M'), dataset=args.dataset, model=args.model, people=len(names),
                   threshold=args.threshold, parties=args.parties, queries_per_configuration=args.queries,
                   environment=dict(cpus=os.cpu_count(), omp_num_threads=2),
                   table1=table_one(args, enrolled, query, sizes, packings),
                   table2=table_two(encrypted_scores(args, enrolled, query), args.threshold))
-    report['wall_s'] = time.perf_counter() - started
+        report['wall_s'] = time.perf_counter() - started
     markdown = render(report)
     print('\n' + markdown)
     if not args.no_write:
         (HERE / 'latest.json').write_text(json.dumps(report, indent=2) + '\n')
-        (HERE / 'RESULTS.md').write_text(markdown)
+        results = HERE / 'RESULTS.md'   # the final-report experiments are appended below a marker: keep them
+        _, mark, tail = results.read_text().partition('<!-- experiments:') if results.exists() else ('', '', '')
+        results.write_text(markdown.rstrip('\n') + ('\n\n' + mark + tail if mark else '\n'))
         print(f'Wrote {HERE / "RESULTS.md"} and {HERE / "latest.json"}')
 
 
 def ms(value):
     return f'{value:.0f}' if value >= 100 else f'{value:.1f}'
+
+
+def table_two_lines(two):
+    """Markdown of table 2. The row of the threshold the project settled on is in bold."""
+    gate, larger = two['gate_people'], list(two['rows'][0]['fpir_larger'])
+    out = ['| Rule | Used in | θ | FMR | FNMR | FNIR | FPIR | ' + ' | '.join(f'FPIR, {n} enrolled' for n in larger) + ' |',
+           '| --- | --- | ---: | ---: | ---: | ---: | ---: | ' + ' | '.join('---:' for _ in larger) + ' |']
+    for r in two['rows']:
+        cells = [r['rule'], r['source'] or '—', f"{r['threshold']:.3f}",
+                 f"{100 * r['fmr']:.4f}% ({r['false_matches']} / {two['test_impostor_pairs']})",
+                 f"{100 * r['fnmr']:.2f}% ({r['false_non_matches']} / {two['test_genuine_pairs']})",
+                 f"{100 * r['fnir']:.2f}% ({r['enrolled_denied']} / {gate})",
+                 f"{100 * r['fpir']:.2f}% ({r['outsiders_passed']} / {gate})",
+                 *[f"{100 * passed / total:.2f}% ({passed} / {total})" for passed, total in r['fpir_larger'].values()]]
+        out.append('| ' + ' | '.join(f'**{c}**' if r['highlight'] else c for c in cells) + ' |')
+    out += ['', 'Parentheses give the count over the number of trials. FMR: a different person scores at or above θ. '
+            'FNMR: the same person scores below θ. FNIR: an enrolled person is denied by the gate. FPIR: a person outside '
+            f"the gallery passes the gate. FNIR and the first FPIR column are for {gate} enrolled people. The last columns "
+            'keep θ and enlarge the gate: test people first, then dev people, with the people left over as outsiders. '
+            'Rules that need more dev impostor pairs than are available are left out.', '',
+            'The row in bold is the threshold used for the encrypted comparison experiment: a standard 1:1 target that '
+            f"also lets no outsider through the {gate}-person gate, close to that gate's own balance point. "
+            'Used in: FVC = Fingerprint Verification Competition indicators (https://biolab.csr.unibo.it/FVCOnGoing); '
+            'ArcFace = Deng et al., CVPR 2019 (https://arxiv.org/abs/1801.07698).']
+    return out
 
 
 def render(report):
@@ -271,18 +317,7 @@ def render(report):
             f"({two['test_people']} people). FMR and FNMR use every test pair ({two['test_genuine_pairs']} genuine, "
             f"{two['test_impostor_pairs']} impostor). FNIR and FPIR use a gate with {two['gate_people']} enrolled test people, "
             f"queried by those {two['gate_people']} people and by {two['gate_people']} other test people.", '',
-            '| Rule | θ | FMR | FNMR | FNIR | FPIR |',
-            '| --- | ---: | ---: | ---: | ---: | ---: |']
-    for r in two['rows']:
-        out.append(f"| {r['rule']} | {r['threshold']:.3f} | "
-                   f"{100 * r['fmr']:.4f}% ({r['false_matches']} / {two['test_impostor_pairs']}) | "
-                   f"{100 * r['fnmr']:.2f}% ({r['false_non_matches']} / {two['test_genuine_pairs']}) | "
-                   f"{100 * r['fnir']:.2f}% ({r['enrolled_denied']} / {two['gate_people']}) | "
-                   f"{100 * r['fpir']:.2f}% ({r['outsiders_passed']} / {two['gate_people']}) |")
-    out += ['', 'Parentheses give the count over the number of trials. FMR: a different person scores at or above θ. FNMR: the same person scores '
-            'below θ. FNIR: an enrolled person is denied by the gate. FPIR: a person outside the gallery passes the gate. '
-            f"FPIR grows with the gallery; these values are for {two['gate_people']} enrolled people. Rules that need more "
-            'dev impostor pairs than are available are left out.', '',
+            *table_two_lines(two), '',
             '## Notes', '',
             '- Latency depends on machine state. Compare configurations within one run.',
             '- People whose photos do not contain exactly one detected face are left out, which favours cleaner images.',

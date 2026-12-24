@@ -1,6 +1,6 @@
 # Testbench
 
-One command runs the matching pipeline on real face embeddings and writes two tables to [`RESULTS.md`](RESULTS.md).
+The [summary](SUMMARY.md) describes the experimental method and main results. To reproduce the packing and threshold tables on real face embeddings, run the testbench from the repository root. It writes the full tables to [`RESULTS.md`](RESULTS.md).
 
 ```bash
 ./testbench/run.sh
@@ -22,6 +22,7 @@ It answers four questions:
 ./testbench/run.sh --threshold 0.4             # the "Demo default" rule in table 2
 ./testbench/run.sh --dataset koin --dataset-dir local/koin/train
 ./testbench/run.sh --fresh                     # recompute the cached encrypted scores of table 2
+./testbench/run.sh --table2-only               # update threshold rules using the score cache
 ./testbench/run.sh --no-write                  # print only
 ```
 
@@ -98,3 +99,9 @@ A dataset is a folder with one sub-folder per person. The first photo is enrolle
 - Latency varies with machine state; compare configurations within one run.
 - Skipping photos without exactly one detected face favours cleaner images.
 - Scores are decrypted and compared with θ in plaintext. There is no encrypted comparison.
+
+## Additional measurements
+
+- For joins, leaves, and ciphertext reuse, see the [dynamic membership benchmark](RESULTS_dynamic_membership.md) and run `./testbench/run_dynamic_membership.sh --help` for its options.
+- For the encrypted decision circuit, see the [one-bit membership benchmark](../experiments/exp1_compare_depth/RESULTS.md) and its [driver](../experiments/exp1_compare_depth/run.py).
+- For the face-embedding stage, see the [embedding extraction timings](RESULTS_embedding_time.md). Run `.venv/bin/python testbench/embedding_time.py` after preparing the model and datasets.

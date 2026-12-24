@@ -81,17 +81,20 @@ Latency is the CKKS core time of one query against the whole gallery: query enco
 
 All scores are computed by the encrypted pipeline. People are split in two halves: θ is chosen on the dev half (542 people, 293222 impostor pairs) and applied to the test half (542 people). FMR and FNMR use every test pair (542 genuine, 293222 impostor). FNIR and FPIR use a gate with 192 enrolled test people, queried by those 192 people and by 192 other test people.
 
-| Rule | θ | FMR | FNMR | FNIR | FPIR |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Demo default | 0.500 | 0.0000% (0 / 293222) | 11.44% (62 / 542) | 10.42% (20 / 192) | 0.00% (0 / 192) |
-| Equal error rate on dev (FNMR = FMR) | 0.172 | 0.9061% (2657 / 293222) | 0.18% (1 / 542) | 0.00% (0 / 192) | 80.21% (154 / 192) |
-| FMR = 1% on dev | 0.170 | 0.9713% (2848 / 293222) | 0.18% (1 / 542) | 0.00% (0 / 192) | 81.77% (157 / 192) |
-| FMR = 0.1% on dev | 0.231 | 0.1095% (321 / 293222) | 0.18% (1 / 542) | 0.00% (0 / 192) | 13.02% (25 / 192) |
-| FMR = 0.01% on dev | 0.293 | 0.0061% (18 / 293222) | 0.74% (4 / 542) | 1.04% (2 / 192) | 0.00% (0 / 192) |
-| Above every dev impostor score | 0.359 | 0.0000% (0 / 293222) | 1.48% (8 / 542) | 1.04% (2 / 192) | 0.00% (0 / 192) |
-| Above every dev impostor score + 0.05 | 0.409 | 0.0000% (0 / 293222) | 4.06% (22 / 542) | 3.65% (7 / 192) | 0.00% (0 / 192) |
+| Rule | Used in | θ | FMR | FNMR | FNIR | FPIR | FPIR, 384 enrolled | FPIR, 768 enrolled |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| FMR = 1% on dev | FVC: FMR100 | 0.170 | 0.9713% (2848 / 293222) | 0.18% (1 / 542) | 0.00% (0 / 192) | 81.77% (157 / 192) | 95.83% (368 / 384) | 99.68% (315 / 316) |
+| Equal error rate on dev (FNMR = FMR) | FVC: EER | 0.172 | 0.9061% (2657 / 293222) | 0.18% (1 / 542) | 0.00% (0 / 192) | 80.21% (154 / 192) | 93.75% (360 / 384) | 99.68% (315 / 316) |
+| FMR = 0.1% on dev | FVC: FMR1000 | 0.231 | 0.1095% (321 / 293222) | 0.18% (1 / 542) | 0.00% (0 / 192) | 13.02% (25 / 192) | 30.47% (117 / 384) | 50.95% (161 / 316) |
+| FPIR = FNIR at the 192-person gate | 1:N balance point, chosen on the gate queries | 0.288 | 0.0078% (23 / 293222) | 0.55% (3 / 542) | 0.52% (1 / 192) | 0.52% (1 / 192) | 2.86% (11 / 384) | 6.65% (21 / 316) |
+| **FMR = 0.01% on dev** | **FVC: FMR10000; ArcFace on IJB-B and IJB-C (TAR at FAR = 1e-4)** | **0.293** | **0.0061% (18 / 293222)** | **0.74% (4 / 542)** | **1.04% (2 / 192)** | **0.00% (0 / 192)** | **2.08% (8 / 384)** | **5.06% (16 / 316)** |
+| Above every dev impostor score | FVC: ZeroFMR | 0.359 | 0.0000% (0 / 293222) | 1.48% (8 / 542) | 1.04% (2 / 192) | 0.00% (0 / 192) | 0.00% (0 / 384) | 0.63% (2 / 316) |
+| Above every dev impostor score + 0.05 | — | 0.409 | 0.0000% (0 / 293222) | 4.06% (22 / 542) | 3.65% (7 / 192) | 0.00% (0 / 192) | 0.00% (0 / 384) | 0.00% (0 / 316) |
+| Demo default | — | 0.500 | 0.0000% (0 / 293222) | 11.44% (62 / 542) | 10.42% (20 / 192) | 0.00% (0 / 192) | 0.00% (0 / 384) | 0.00% (0 / 316) |
 
-Parentheses give the count over the number of trials. FMR: a different person scores at or above θ. FNMR: the same person scores below θ. FNIR: an enrolled person is denied by the gate. FPIR: a person outside the gallery passes the gate. FPIR grows with the gallery; these values are for 192 enrolled people. Rules that need more dev impostor pairs than are available are left out.
+Parentheses give the count over the number of trials. FMR: a different person scores at or above θ. FNMR: the same person scores below θ. FNIR: an enrolled person is denied by the gate. FPIR: a person outside the gallery passes the gate. FNIR and the first FPIR column are for 192 enrolled people. The last columns keep θ and enlarge the gate: test people first, then dev people, with the people left over as outsiders. Rules that need more dev impostor pairs than are available are left out.
+
+The row in bold is the threshold used for the encrypted comparison experiment: a standard 1:1 target that also lets no outsider through the 192-person gate, close to that gate's own balance point. Used in: FVC = Fingerprint Verification Competition indicators (https://biolab.csr.unibo.it/FVCOnGoing); ArcFace = Deng et al., CVPR 2019 (https://arxiv.org/abs/1801.07698).
 
 ## Notes
 

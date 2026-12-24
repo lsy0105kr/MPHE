@@ -128,7 +128,15 @@ python3 -m unittest discover -s tests -p 'test_inputs.py' -v
 python3 -m unittest discover -s tests -p 'test_packing.py' -v
 ```
 
-[Testbench](testbench/README.md) covers experiments on real embeddings; [results](testbench/RESULTS.md) record the measured configurations. Face extraction additionally requires the optional dependencies in `requirements-arcface-lock.txt`. `scripts/embed_manifest.py` converts an image manifest into normalized embeddings.
+## Benchmarks and results
+
+- [Benchmark summary](testbench/SUMMARY.md) covers packing layouts, query latency, and threshold rules.
+- [Full benchmark tables](testbench/RESULTS.md) and [machine-readable measurements](testbench/latest.json) contain the recorded results.
+- [Dynamic company membership benchmark](testbench/RESULTS_dynamic_membership.md) covers joins, leaves, ciphertext reuse, and query costs.
+- [One-bit encrypted membership output](experiments/exp1_compare_depth/RESULTS.md) and [embedding extraction](testbench/RESULTS_embedding_time.md) report costs for those stages.
+- [Testbench instructions](testbench/README.md) cover setup and reproduction.
+
+Face extraction requires the optional dependencies in `requirements-arcface-lock.txt`. Use `scripts/embed_manifest.py` to convert an image manifest into normalized embeddings.
 
 ## Scope and documents
 

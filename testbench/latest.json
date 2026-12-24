@@ -693,32 +693,10 @@
     "gate_people": 192,
     "rows": [
       {
-        "rule": "Demo default",
-        "threshold": 0.5,
-        "fmr": 0.0,
-        "false_matches": 0,
-        "fnmr": 0.11439114391143912,
-        "false_non_matches": 62,
-        "fnir": 0.10416666666666667,
-        "enrolled_denied": 20,
-        "fpir": 0.0,
-        "outsiders_passed": 0
-      },
-      {
-        "rule": "Equal error rate on dev (FNMR = FMR)",
-        "threshold": 0.172,
-        "fmr": 0.009061393756266583,
-        "false_matches": 2657,
-        "fnmr": 0.0018450184501845018,
-        "false_non_matches": 1,
-        "fnir": 0.0,
-        "enrolled_denied": 0,
-        "fpir": 0.8020833333333334,
-        "outsiders_passed": 154
-      },
-      {
         "rule": "FMR = 1% on dev",
-        "threshold": 0.16992109200332584,
+        "threshold": 0.16992109201401429,
+        "source": "FVC: FMR100",
+        "highlight": false,
         "fmr": 0.009712777349584955,
         "false_matches": 2848,
         "fnmr": 0.0018450184501845018,
@@ -726,11 +704,47 @@
         "fnir": 0.0,
         "enrolled_denied": 0,
         "fpir": 0.8177083333333334,
-        "outsiders_passed": 157
+        "outsiders_passed": 157,
+        "fpir_larger": {
+          "384": [
+            368,
+            384
+          ],
+          "768": [
+            315,
+            316
+          ]
+        }
+      },
+      {
+        "rule": "Equal error rate on dev (FNMR = FMR)",
+        "threshold": 0.172,
+        "source": "FVC: EER",
+        "highlight": false,
+        "fmr": 0.009061393756266583,
+        "false_matches": 2657,
+        "fnmr": 0.0018450184501845018,
+        "false_non_matches": 1,
+        "fnir": 0.0,
+        "enrolled_denied": 0,
+        "fpir": 0.8020833333333334,
+        "outsiders_passed": 154,
+        "fpir_larger": {
+          "384": [
+            360,
+            384
+          ],
+          "768": [
+            315,
+            316
+          ]
+        }
       },
       {
         "rule": "FMR = 0.1% on dev",
-        "threshold": 0.23076611997743318,
+        "threshold": 0.23076611997979932,
+        "source": "FVC: FMR1000",
+        "highlight": false,
         "fmr": 0.0010947336830115066,
         "false_matches": 321,
         "fnmr": 0.0018450184501845018,
@@ -738,11 +752,47 @@
         "fnir": 0.0,
         "enrolled_denied": 0,
         "fpir": 0.13020833333333334,
-        "outsiders_passed": 25
+        "outsiders_passed": 25,
+        "fpir_larger": {
+          "384": [
+            117,
+            384
+          ],
+          "768": [
+            161,
+            316
+          ]
+        }
+      },
+      {
+        "rule": "FPIR = FNIR at the 192-person gate",
+        "threshold": 0.288,
+        "source": "1:N balance point, chosen on the gate queries",
+        "highlight": false,
+        "fmr": 7.843886202263132e-05,
+        "false_matches": 23,
+        "fnmr": 0.005535055350553505,
+        "false_non_matches": 3,
+        "fnir": 0.005208333333333333,
+        "enrolled_denied": 1,
+        "fpir": 0.005208333333333333,
+        "outsiders_passed": 1,
+        "fpir_larger": {
+          "384": [
+            11,
+            384
+          ],
+          "768": [
+            21,
+            316
+          ]
+        }
       },
       {
         "rule": "FMR = 0.01% on dev",
-        "threshold": 0.29325635014914025,
+        "threshold": 0.2932563501505571,
+        "source": "FVC: FMR10000; ArcFace on IJB-B and IJB-C (TAR at FAR = 1e-4)",
+        "highlight": true,
         "fmr": 6.138693549597234e-05,
         "false_matches": 18,
         "fnmr": 0.007380073800738007,
@@ -750,11 +800,23 @@
         "fnir": 0.010416666666666666,
         "enrolled_denied": 2,
         "fpir": 0.0,
-        "outsiders_passed": 0
+        "outsiders_passed": 0,
+        "fpir_larger": {
+          "384": [
+            8,
+            384
+          ],
+          "768": [
+            16,
+            316
+          ]
+        }
       },
       {
         "rule": "Above every dev impostor score",
-        "threshold": 0.3586170329856261,
+        "threshold": 0.35861703298155556,
+        "source": "FVC: ZeroFMR",
+        "highlight": false,
         "fmr": 0.0,
         "false_matches": 0,
         "fnmr": 0.014760147601476014,
@@ -762,11 +824,23 @@
         "fnir": 0.010416666666666666,
         "enrolled_denied": 2,
         "fpir": 0.0,
-        "outsiders_passed": 0
+        "outsiders_passed": 0,
+        "fpir_larger": {
+          "384": [
+            0,
+            384
+          ],
+          "768": [
+            2,
+            316
+          ]
+        }
       },
       {
         "rule": "Above every dev impostor score + 0.05",
-        "threshold": 0.408617032985626,
+        "threshold": 0.4086170329815555,
+        "source": "",
+        "highlight": false,
         "fmr": 0.0,
         "false_matches": 0,
         "fnmr": 0.04059040590405904,
@@ -774,7 +848,41 @@
         "fnir": 0.036458333333333336,
         "enrolled_denied": 7,
         "fpir": 0.0,
-        "outsiders_passed": 0
+        "outsiders_passed": 0,
+        "fpir_larger": {
+          "384": [
+            0,
+            384
+          ],
+          "768": [
+            0,
+            316
+          ]
+        }
+      },
+      {
+        "rule": "Demo default",
+        "threshold": 0.5,
+        "source": "",
+        "highlight": false,
+        "fmr": 0.0,
+        "false_matches": 0,
+        "fnmr": 0.11439114391143912,
+        "false_non_matches": 62,
+        "fnir": 0.10416666666666667,
+        "enrolled_denied": 20,
+        "fpir": 0.0,
+        "outsiders_passed": 0,
+        "fpir_larger": {
+          "384": [
+            0,
+            384
+          ],
+          "768": [
+            0,
+            316
+          ]
+        }
       }
     ]
   },

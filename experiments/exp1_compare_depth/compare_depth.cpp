@@ -4,13 +4,11 @@
 //   inner product  (simulated by one plaintext multiply + rescale: depth 1)
 //   per-person comparison  b_i = (1 + f3^k((s_i - theta)/2)) / 2        (depth 4k; each f3 EvalPoly drops 4)
 //   OR over people  out = 1 - prod_i (1 - b_i)   via rotate-and-multiply  (depth ceil(log2 B))
+// k = 0 is the score-disclosure baseline: inner product only, the scores are decrypted as they are.
 // We let OpenFHE choose the ring dimension from SetMultiplicativeDepth and report what it picked,
-// the real level consumed, key sizes, timing. A CSV of real score rows checks the 1-bit output
-// against the plaintext decision max_i s_i >= theta.
+// the real level consumed, key sizes, and the time and 1-bit output of every row of a CSV of real scores.
 //
-// Usage:
-//   compare_depth --n N --k K --delta D [--theta T]
-//   compare_depth --n N --k K --delta D --scores file.csv --theta T   (decision check; prints JSON)
+// Usage: compare_depth --n N --k K --delta D --theta T --scores file.csv   (prints JSON)
 #include "openfhe.h"
 #include "cryptocontext-ser.h"
 #include "scheme/ckksrns/ckksrns-ser.h"
@@ -52,7 +50,7 @@ static std::vector<double> halfOneMinus(const std::vector<double>& p) {  // (1 -
     return out;
 }
 
-struct Args { int n = 192, k = 6, delta = 50, depth = 0; double theta = 0.293; std::string scores; };
+struct Args { int n = 192, k = 6, delta = 50; double theta = 0.293; std::string scores; };
 
 // Counts serialized bytes without keeping them: key sizes without doubling peak memory.
 struct CountBuf : std::streambuf {
@@ -71,14 +69,12 @@ int main(int argc, char** argv) {
         else if (f == "--delta") a.delta = std::stoi(next());
         else if (f == "--theta") a.theta = std::stod(next());
         else if (f == "--scores") a.scores = next();
-        else if (f == "--depth") a.depth = std::stoi(next());
     }
     int B = 1; while (B < a.n) B <<= 1;                 // batch = next power of two >= n
     int logB = static_cast<int>(std::lround(std::log2(B)));
     // k >= 1: ip (1) + f3 EvalPoly x k (4 each, measured) + OR (logB).
-    // k == 0: score-disclosure baseline, inner product only (depth 1; --depth 3 mirrors the demo's parameters).
+    // k == 0: score-disclosure baseline, inner product only.
     int depth = a.k == 0 ? 1 : 1 + 4 * a.k + logB;
-    if (a.depth > 0) depth = a.depth;
 
     CCParams<CryptoContextCKKSRNS> p;
     p.SetMultiplicativeDepth(depth);
@@ -137,42 +133,31 @@ int main(int argc, char** argv) {
         return std::make_tuple(1.0 - prod, lvl_ip, lvl_cmp, lvl_or);
     };
 
-    if (!a.scores.empty()) {
-        std::ifstream in(a.scores);
-        std::string line; int agree = 0, total = 0; double worst = 1e9;
-        while (std::getline(in, line)) {
-            std::vector<double> row; std::stringstream ss(line); std::string cell;
-            while (std::getline(ss, cell, ',')) if (!cell.empty()) row.push_back(std::stod(cell));
-            if (row.empty()) continue;
-            double plain_max = -2; for (int i = 0; i < a.n && i < (int)row.size(); ++i) plain_max = std::max(plain_max, row[i]);
-            bool plain = plain_max >= a.theta;
-            auto [bit, li, lc, lo] = evalBit(row); (void)li; (void)lc; (void)lo;
-            bool cipher = bit >= 0.5;
-            agree += (cipher == plain); ++total;
-            if (cipher != plain) worst = std::min(worst, std::abs(plain_max - a.theta));
-        }
-        std::cout << "{\"check\": true, \"n\": " << a.n << ", \"k\": " << a.k << ", \"theta\": " << a.theta
-                  << ", \"queries\": " << total << ", \"agree\": " << agree
-                  << ", \"worst_margin\": " << (total == agree ? 0.0 : worst) << "}\n";
-        return 0;
+    // One timed circuit evaluation per CSV row of real scores; the 1-bit output is printed for the decision check.
+    std::ifstream in(a.scores);
+    std::string line; std::ostringstream times, bits; bits.precision(15); int lvl_ip = 0, lvl_cmp = 0, lvl_or = 0;
+    while (std::getline(in, line)) {
+        std::vector<double> row; std::stringstream ss(line); std::string cell;
+        while (std::getline(ss, cell, ',')) if (!cell.empty()) row.push_back(std::stod(cell));
+        if (row.empty()) continue;
+        auto q_start = Clock::now();
+        auto [bit, li, lc, lo] = evalBit(row);
+        double q = ms(Clock::now() - q_start);
+        lvl_ip = li; lvl_cmp = lc; lvl_or = lo;
+        times << (times.tellp() ? ", " : "") << q;
+        bits << (bits.tellp() ? ", " : "") << bit;
     }
-
-    // timing: one circuit eval on a random score vector
-    std::vector<double> rnd(a.n); for (auto& v : rnd) v = (double)rand() / RAND_MAX * 1.2 - 0.3;
-    auto q_start = Clock::now();
-    auto [bit, lvl_ip, lvl_cmp, lvl_or] = evalBit(rnd); (void)bit;
-    double query_ms = ms(Clock::now() - q_start);
 
     std::cout << "{"
               << "\"n\": " << a.n << ", \"k\": " << a.k << ", \"delta\": " << a.delta
-              << ", \"B\": " << B << ", \"theory_depth\": " << depth
+              << ", \"B\": " << B << ", \"param_depth\": " << depth
               << ", \"level_after_ip\": " << lvl_ip << ", \"level_after_cmp\": " << lvl_cmp
               << ", \"level_after_or\": " << lvl_or
               << ", \"ring_dim\": " << N << ", \"logQ\": " << logQ
               << ", \"key_ms\": " << key_ms
               << ", \"relin_key_bytes\": " << mult_cnt.n
               << ", \"rotation_key_bytes\": " << rot_cnt.n
-              << ", \"query_ms\": " << query_ms
+              << ", \"query_ms\": [" << times.str() << "], \"bits\": [" << bits.str() << "]"
               << "}\n";
     return 0;
 }
