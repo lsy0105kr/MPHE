@@ -11,9 +11,9 @@ A **code snapshot** identifies the source that can be inspected or checked out. 
 | [§4.3](#43-threshold-rules-and-error-rates) | Threshold rules and 192-person gate (Table 3) | Original score-generation commit needs verification. The report snapshot contains the [testbench driver][benchmark-driver] | [`6ab6b21`][benchmark-record] contains the report rows |
 | [§4.3](#43-threshold-rules-and-error-rates) | Plaintext gallery-size comparison (Table 4) | Exact execution commit and standalone normal-photo command need verification | Aggregate counts recorded at [`8ce031f`][experiments-first] and retained at [`6ab6b21`][report-snapshot]; see [the counts below](#gallery-size-comparison-table-4) |
 | [§4.4](#44-continuous-frames) | YouTube Faces recognition metrics | Drivers present at [`8ce031f`][experiments-first]; exact execution commit needs verification | Results introduced at [`8ce031f`][experiments-first]; pose table header fixed at [`79a32e8`][pose-format]; [`6ab6b21`][report-snapshot] contains the report snapshots |
-| [§4.4](#44-continuous-frames) | Single-key packing with 1 and 16 frames (Table 6) | [`testbench/pack16/run.py`](../testbench/pack16/run.py); the commit of the report's run needs verification | [`testbench/pack16/RESULTS.md`](../testbench/pack16/RESULTS.md) records a 25 December run; its match with the submitted Table 6 needs verification |
+| [§4.4](#44-continuous-frames) | Single-key packing with 1 and 16 frames (Table 6) | [`testbench/pack16/run.py`](../testbench/pack16/run.py), stored at [`befe324`][pack16-code] | [`testbench/pack16/RESULTS.md`](../testbench/pack16/RESULTS.md) records the 25 December run; the report's Table 6 holds these values |
 | [§4.4](#44-continuous-frames) | Embedding extraction timing | [`7b64002`][embedding-code] contains the timing script; exact execution commit needs verification | [`7b64002`][embedding-results] contains the original record; `09a9219` imports the same reported timing values |
-| [§4.5](#45-approximate-aggregate-circuit) | Separate single-key threshold circuit | Historical source first stored at [`8ce031f`][experiments-first]; exact execution commit needs verification | [`8ce031f`][experiments-first] first stores the report's measurements and [`6ab6b21`][circuit-results] preserves them |
+| [§4.5](#45-approximate-aggregate-circuit) | Separate single-key threshold circuit | [`09a9219`][circuit-code] contains the benchmark and its driver; the run was made on 24 December from the same sources | [`09a9219`][circuit-results] contains the report's measurements |
 
 ## 4.1 Dynamic membership and ciphertext reuse
 
@@ -98,7 +98,7 @@ Run the rules driver before the burst driver, which reads the rule selected on d
 
 Table 6 is the record for the separate single-key test on 192 registrations. The fixed-roster runner from §4.2 measures a different pipeline.
 
-[`testbench/pack16/run.py`](../testbench/pack16/run.py) is the measurement program and [`testbench/pack16/RESULTS.md`](../testbench/pack16/RESULTS.md) records a run of 25 December 2026 on the OpenFHE Python package 1.6.1.0 with two threads. Whether the submitted Table 6 holds the values of this run needs verification.
+[`testbench/pack16/run.py`](../testbench/pack16/run.py) is the measurement program and [`testbench/pack16/RESULTS.md`](../testbench/pack16/RESULTS.md) records the run of 25 December 2026 on the OpenFHE Python package 1.6.1.0 with two threads. The report's Table 6 holds the values of this run.
 
 ```bash
 .venv/bin/pip install openfhe==1.6.1.0.22.4
@@ -119,23 +119,29 @@ The script writes `testbench/RESULTS_embedding_time.md`. The YTF results used fo
 
 ## 4.5 Approximate aggregate circuit
 
-[Historical C++ benchmark][circuit-code] · [historical Python driver][circuit-runner] · [matching recorded results][circuit-results]
+[C++ benchmark][circuit-code] · [Python driver][circuit-runner] · [recorded results][circuit-results]
 
-Use a scratch checkout at `6ab6b21`. The submitted setting uses 192 scores, six comparison-polynomial applications, 50-bit scale, and depth 33. The logged single synthetic-vector run is 30,098 ms with 3,806 MB peak memory. The separate agreement check uses 16 saved LFW CKKS score vectors.
+The report's setting is 192 enrolled people at θ = 0.293 with a 50-bit scale. The driver first picks the number of comparison-polynomial applications: the smallest one whose gate decisions equal those of score disclosure on every gate query, which is five for 192 people. That circuit consumes 29 levels (1 for the inner product, 20 for the comparison, 8 for the OR) and runs at ring dimension 131072. Over 20 real gate queries the median query time is 14.458 s (12.883 to 16.555 s) with 3,399 MB peak memory, and all 20 decisions equal those of score disclosure. The score-disclosure circuit measured by the same program takes 0.009 s.
 
-Build the isolated benchmark and time the synthetic-vector case:
+Build the worker, prepare the LFW embeddings and CKKS score caches from §4.3, then build and run the benchmark:
 
 ```bash
 DEPS_PREFIX="/path/to/openfhe-install"
 cmake -S experiments/exp1_compare_depth -B experiments/exp1_compare_depth/build \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$DEPS_PREFIX"
 cmake --build experiments/exp1_compare_depth/build --parallel 2
-OMP_NUM_THREADS=2 /usr/bin/time -v \
-  experiments/exp1_compare_depth/build/compare_depth \
-  --n 192 --k 6 --delta 50 --theta 0.293
+.venv/bin/python experiments/exp1_compare_depth/run.py
 ```
 
-For the full historical driver, also build the main worker and prepare the LFW embeddings and CKKS score caches from §4.3. Run `.venv/bin/python experiments/exp1_compare_depth/run.py` in that scratch checkout to regenerate its report. The historical timing uses a simulated inner product and a separate approximate-aggregate circuit. The later experiment stored on the working branch uses different run settings and sample counts.
+`./testbench/run_all.sh exp1` does the same. The driver also measures 384 and 768 people and rewrites `RESULTS.md` and `results.json` in the experiment directory, so use a scratch checkout to keep the record. One circuit can be timed alone on a CSV of score rows (192 values per row):
+
+```bash
+OMP_NUM_THREADS=2 /usr/bin/time -v \
+  experiments/exp1_compare_depth/build/compare_depth \
+  --n 192 --k 5 --delta 50 --theta 0.293 --scores scores.csv
+```
+
+The timing uses a single key, a simulated inner product and a separate approximate-aggregate circuit, so it is not the query time of the three-company pipeline. An earlier run of this experiment (six applications, depth 33, 30,098 ms, 3,806 MB on one synthetic vector) is kept at [`6ab6b21`][circuit-results-earlier] and is not the one reported.
 
 [dynamic-code]: https://github.com/lsy0105kr/MPHE/blob/6542a2aeccf6da31184541a7190dfbfa5d2ad2cb/testbench/run_dynamic_membership.sh
 [dynamic-results]: https://github.com/lsy0105kr/MPHE/blob/6ab6b218e406623070b2f209c5ae6b80b52d312d/testbench/RESULTS_dynamic_membership.md
@@ -153,6 +159,8 @@ For the full historical driver, also build the main worker and prepare the LFW e
 [ytf-pose-results]: https://github.com/lsy0105kr/MPHE/blob/6ab6b218e406623070b2f209c5ae6b80b52d312d/experiments/exp5_ytf_pose/RESULTS.md
 [embedding-code]: https://github.com/lsy0105kr/MPHE/blob/7b64002ec8047c34e87ae5dd08cbaf819da13a46/testbench/embedding_time.py
 [embedding-results]: https://github.com/lsy0105kr/MPHE/blob/7b64002ec8047c34e87ae5dd08cbaf819da13a46/testbench/RESULTS_embedding_time.md
-[circuit-code]: https://github.com/lsy0105kr/MPHE/blob/6ab6b218e406623070b2f209c5ae6b80b52d312d/experiments/exp1_compare_depth/compare_depth.cpp
-[circuit-runner]: https://github.com/lsy0105kr/MPHE/blob/6ab6b218e406623070b2f209c5ae6b80b52d312d/experiments/exp1_compare_depth/run.py
-[circuit-results]: https://github.com/lsy0105kr/MPHE/blob/6ab6b218e406623070b2f209c5ae6b80b52d312d/experiments/exp1_compare_depth/RESULTS.md
+[circuit-code]: https://github.com/lsy0105kr/MPHE/blob/09a92192ae3d6be3c5f61a7aa7d0715a8da002c8/experiments/exp1_compare_depth/compare_depth.cpp
+[circuit-runner]: https://github.com/lsy0105kr/MPHE/blob/09a92192ae3d6be3c5f61a7aa7d0715a8da002c8/experiments/exp1_compare_depth/run.py
+[circuit-results]: https://github.com/lsy0105kr/MPHE/blob/09a92192ae3d6be3c5f61a7aa7d0715a8da002c8/experiments/exp1_compare_depth/RESULTS.md
+[circuit-results-earlier]: https://github.com/lsy0105kr/MPHE/blob/6ab6b218e406623070b2f209c5ae6b80b52d312d/experiments/exp1_compare_depth/RESULTS.md
+[pack16-code]: https://github.com/lsy0105kr/MPHE/blob/befe3242fd0dd53d0990d34f2ecf52747c7fdac1/testbench/pack16/run.py
