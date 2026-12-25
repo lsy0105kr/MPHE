@@ -31,7 +31,13 @@ In dynamic mode, each company has its own database key. A join or departure chan
 
 ## Environment and build
 
-The commands below target Linux or WSL2. The worker requires a C++17 compiler, CMake 3.16+, **OpenFHE 1.6.1**, and nlohmann_json 3.2.0+. The lab setup used Ubuntu 22.04 under WSL2 with GCC 11.4. The shell and worker tests require Python 3.10+. The synthetic demo uses generated vectors and a standard-library Python client.
+The commands below target Linux or WSL2. The lab setup used Ubuntu 22.04 under WSL2 with GCC 11.4.
+
+| Component | Dependencies |
+| --- | --- |
+| C++ worker | C++17 compiler, CMake 3.16+, **OpenFHE 1.6.1** for CKKS, and **nlohmann_json 3.2.0+** for the JSON Lines protocol |
+| Dynamic shell and worker tests | Python 3.10+ and the built C++ worker. The client uses the Python standard library and the synthetic demo generates its own vectors. |
+| Webcam demo and face-data benchmarks | **InsightFace 0.7.3** with the default `buffalo_sc` model, **ONNX Runtime 1.20.1** on CPU, and the other packages in the [Python lock file](requirements-arcface-lock.txt) |
 
 Use Git inside Linux or WSL2 to check out the repository with LF line endings in the shell launchers. Run commands from the repository root. The [dependency setup](demo/README.md#setup) shows how to install both C++ dependencies into a project-local prefix. Set the prefix below to the actual dependency location.
 
@@ -49,9 +55,9 @@ cmake --build build --parallel 2
 ./mphe.sh --example
 ```
 
-The demo follows A·B → A·B·C → A·C. It prints four decisions (`PASS`, `PASS`, `DENY`, `PASS`), checks that the worker and surviving database fingerprints stay the same, and reports three database encryptions. Run `./mphe.sh` for the interactive shell and enter `help` for commands.
+The demo follows A·B → A·B·C → A·C. It prints four decisions (`PASS`, `PASS`, `DENY`, `PASS`), checks that the worker and surviving database fingerprints stay the same, and reports three database encryptions. Run `./mphe.sh` for the interactive shell and enter `help` for commands. The shell starts with two companies and a threshold of `0.7` by default.
 
-To use a local embedding, run `add A alice ./alice.txt` and `query ./query.txt` in the shell. Accepted formats are 512 whitespace-separated numbers, a JSON array, or a JSON object with a `values` array. Values must be finite and L2-normalized. `query ID` reuses an input vector from the session. `./mphe.sh < commands.txt` runs a batch. Keys and database blocks live in memory, and worker logs are saved under `local/cli/`.
+To use a local embedding, run `add A alice ./alice.txt` and `query ./query.txt` in the shell. Accepted formats are 512 whitespace-separated numbers, a JSON array, or a JSON object with a `values` array. Values must be finite and L2-normalized. `query ID` reuses an input vector from the session. `./mphe.sh < commands.txt` runs a batch. Keys and database blocks live in memory, and worker logs are saved under `local/cli/`. With the model environment set up, the [manifest tool](scripts/embed_manifest.py) converts a manifest of images into embeddings.
 
 ### Fixed-roster webcam demo
 
@@ -62,7 +68,7 @@ Complete the optional [Python and model setup](demo/README.md#setup), then run:
 ./demo/run.sh --non-interactive
 ```
 
-Open [the local webcam UI](http://localhost:8765/) and use the query encryption switch to select plaintext or encrypted queries. The [webcam demo guide](demo/docs/demo-guide.md) covers the UI.
+Open [the local webcam UI](http://localhost:8765/) and use the query encryption switch to select plaintext or encrypted queries. The webcam demo starts with a threshold of `0.5`. The [webcam demo guide](demo/docs/demo-guide.md) covers the UI.
 
 ### Direct worker
 
@@ -74,7 +80,17 @@ Open [the local webcam UI](http://localhost:8765/) and use the query encryption 
 ./build/mpckks_membership --worker --parties 2 --packing horizontal --dynamic-companies
 ```
 
-The worker accepts one JSON request per line and emits one JSON response per line. Use `query_mode` in a `query` request to choose `plain` or `cipher` where supported. [The Python client](scripts/cpp_worker.py) wraps the protocol, and the [membership tests](tests/test_company_membership.py) show initialization, enrollment, roster changes, and status checks.
+The worker accepts one JSON request per line and emits one JSON response per line. Set the threshold in the `init` request. Use `query_mode` in a `query` request to choose `plain` or `cipher` where supported. [The Python client](scripts/cpp_worker.py) wraps the protocol, and the [membership tests](tests/test_company_membership.py) show initialization, enrollment, roster changes, and status checks.
+
+### CKKS worker settings
+
+| Setting | Value |
+| --- | --- |
+| Multiplicative depth and scale modulus | 3 and 50 bits |
+| OpenFHE security preset | `HEStd_128_classic` |
+| Logical slots | 512 with `none`, 8,192 with packing |
+| Ring dimension for packed layouts | 16,384 |
+| Horizontal block capacity | Up to 16 enrollment vectors from the same company |
 
 ## Validation
 
