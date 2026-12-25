@@ -11,7 +11,7 @@ A **code snapshot** identifies the source that can be inspected or checked out. 
 | [§4.3](#43-threshold-rules-and-error-rates) | Threshold rules and 192-person gate (Table 3) | Original score-generation commit needs verification. The report snapshot contains the [testbench driver][benchmark-driver] | [`6ab6b21`][benchmark-record] contains the report rows |
 | [§4.3](#43-threshold-rules-and-error-rates) | Plaintext gallery-size comparison (Table 4) | Exact execution commit and standalone normal-photo command need verification | Aggregate counts recorded at [`8ce031f`][experiments-first] and retained at [`6ab6b21`][report-snapshot]; see [the counts below](#gallery-size-comparison-table-4) |
 | [§4.4](#44-continuous-frames) | YouTube Faces recognition metrics | Drivers present at [`8ce031f`][experiments-first]; exact execution commit needs verification | Results introduced at [`8ce031f`][experiments-first]; pose table header fixed at [`79a32e8`][pose-format]; [`6ab6b21`][report-snapshot] contains the report snapshots |
-| [§4.4](#44-continuous-frames) | Single-key packing with 1 and 16 frames (Table 6) | Implementation, execution commit, and standalone command need verification | The submitted report's Table 6 records the values; the standalone result file and its commit need verification |
+| [§4.4](#44-continuous-frames) | Single-key packing with 1 and 16 frames (Table 6) | [`testbench/pack16/run.py`](../testbench/pack16/run.py); the commit of the report's run needs verification | [`testbench/pack16/RESULTS.md`](../testbench/pack16/RESULTS.md) records a 25 December run; its match with the submitted Table 6 needs verification |
 | [§4.4](#44-continuous-frames) | Embedding extraction timing | [`7b64002`][embedding-code] contains the timing script; exact execution commit needs verification | [`7b64002`][embedding-results] contains the original record; `09a9219` imports the same reported timing values |
 | [§4.5](#45-approximate-aggregate-circuit) | Separate single-key threshold circuit | Historical source first stored at [`8ce031f`][experiments-first]; exact execution commit needs verification | [`8ce031f`][experiments-first] first stores the report's measurements and [`6ab6b21`][circuit-results] preserves them |
 
@@ -96,7 +96,14 @@ Run the rules driver before the burst driver, which reads the rule selected on d
 
 ### Single-key 1- and 16-frame packing (Table 6)
 
-Table 6 is the record for the separate single-key test on 192 registrations. The exact measurement program, result file, and command need verification. The fixed-roster runner from §4.2 measures a different pipeline.
+Table 6 is the record for the separate single-key test on 192 registrations. The fixed-roster runner from §4.2 measures a different pipeline.
+
+[`testbench/pack16/run.py`](../testbench/pack16/run.py) is the measurement program and [`testbench/pack16/RESULTS.md`](../testbench/pack16/RESULTS.md) records a run of 25 December 2026 on the OpenFHE Python package 1.6.1.0 with two threads. Whether the submitted Table 6 holds the values of this run needs verification.
+
+```bash
+.venv/bin/pip install openfhe==1.6.1.0.22.4
+OMP_NUM_THREADS=2 .venv/bin/python testbench/pack16/run.py 5
+```
 
 ### Embedding extraction timing
 

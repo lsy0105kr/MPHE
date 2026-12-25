@@ -237,7 +237,7 @@ def main():
 
 
 def write_report(out):
-    lines = ['# Experiment 2 — 1-bit membership output is still invertible, cost nearly flat in n', '']
+    lines = ['# Experiment 2: template reconstruction from disclosed scores and from a 1-bit answer', '']
     a = out.get('part_2a')
     if a:
         lines += ['## Part 2a — score disclosure (real cipher path)', '',

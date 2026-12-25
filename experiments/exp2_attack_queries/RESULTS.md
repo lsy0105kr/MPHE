@@ -1,4 +1,4 @@
-# Experiment 2 — 1-bit membership output is still invertible, cost nearly flat in n
+# Experiment 2: template reconstruction from disclosed scores and from a 1-bit answer
 
 ## Part 2a — score disclosure (real cipher path)
 

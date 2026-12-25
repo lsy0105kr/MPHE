@@ -76,7 +76,7 @@ def main():
 
 
 def write_report(r):
-    out = ['# Experiment 3 — near-boundary detection costs (almost) no extra depth', '',
+    out = ['# Experiment 3: detecting the 1-bit attack by queries near the threshold', '',
            '## Depth of the detector', '',
            '| Method | Extra depth | Why |', '| --- | --- | --- |']
     for m in DEPTH_METHODS:

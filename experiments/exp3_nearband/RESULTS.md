@@ -1,4 +1,4 @@
-# Experiment 3 — near-boundary detection costs (almost) no extra depth
+# Experiment 3: detecting the 1-bit attack by queries near the threshold
 
 ## Depth of the detector
 

@@ -4,7 +4,7 @@
 Templates: E1 = most frontal frame of video A; E2 = the person's first LFW photo (ID photo enrolled, camera
 queries). Queries are single frames: the rest of video A (same session) and video B (different session).
 Impostor scores are the same query frames against the other people's templates of the same kind.
-theta is fixed from LFW (0.231 / 0.293 / 0.359); nothing is tuned here.
+theta is fixed from LFW (the tables show 0.293 and 0.359; results.json also holds 0.231); nothing is tuned here.
 """
 import json
 import sys

@@ -176,6 +176,7 @@ Scores are decrypted and compared with θ in plaintext; tables 1 and 2 contain n
 
 - [Dynamic company membership](RESULTS_dynamic_membership.md) measures company joins and leaves, reuse of registration ciphertexts, and first-query costs.
 - [One-bit encrypted membership output](../experiments/exp1_compare_depth/RESULTS.md) measures the cost of returning an encrypted decision bit.
+- [16 frames in one query](pack16/RESULTS.md) measures the packing layouts on 1 and 16 frames in a separate single-key program.
 - [Embedding extraction](RESULTS_embedding_time.md) measures embedding time separately from the CKKS query timings.
 
 See the [testbench instructions](README.md) for reproduction steps and the [full packing and threshold tables](RESULTS.md) for the recorded measurements.

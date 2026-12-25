@@ -1,4 +1,4 @@
-# Experiment 4 — synthetic occlusion on LFW
+# Experiment 4: synthetic occlusion on LFW
 
 - 1084 LFW people with two photos. Template = first photo, query = second photo.
 - Occlusion (sunglasses / mask / hat) placed from landmarks, re-run through detect+align+recognize.

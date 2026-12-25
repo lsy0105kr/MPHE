@@ -99,8 +99,41 @@ A dataset is a folder with one sub-folder per person. The first photo is enrolle
 - Skipping photos without exactly one detected face favours cleaner images.
 - Scores are decrypted and compared with θ in plaintext. There is no encrypted comparison.
 
+## Run everything
+
+`run_all.sh` runs this testbench, the dynamic membership benchmark, the experiments in [`experiments/`](../experiments/README.md), the 16-frame packing measurement and the embedding timing in order, then assembles `RESULTS.md` from the result files.
+
+```bash
+./testbench/run_all.sh              # every step
+./testbench/run_all.sh exp1 exp3    # only these steps
+./testbench/run_all.sh results      # only assemble RESULTS.md from the result files already there
+```
+
+| Step | What runs | Needs | About |
+| --- | --- | --- | --- |
+| `tables` | `run.sh` (tables 1 and 2) | `local/lfw/lfw`, the main build | 1 h 20 min (1 h 45 min the first time) |
+| `dynamic` | `run_dynamic_membership.sh --repeats 5 --followups 5` | the main build | minutes |
+| `exp1` | builds and runs experiment 1 | the scores cached by `tables` | 5 min |
+| `exp2a` | experiment 2, scores disclosed | the embeddings cached by `tables` | 10 min |
+| `pack16` | `pack16/run.py` | `.venv/bin/pip install openfhe==1.6.1.0.22.4` | 8 min |
+| `embedding_time` | `embedding_time.py` | `local/lfw/lfw` (YouTube Faces frames are timed too when present) | 1 min |
+| `exp2b` | experiment 2, one bit disclosed | the embeddings cached by `tables` | 2 min |
+| `exp3` | experiment 3 | the scores cached by `tables`, the attack margins saved by `exp2b` | under 1 min |
+| `exp4` | experiment 4 | `local/lfw/lfw`, the embeddings cached by `tables` | 1 h 10 min |
+| `ytf_prep` | `experiments/ytf_prep.py` (select, extract, embed, merge) | `local/ytf/aligned_images_DB`, or `YTF_ARCHIVE=path/to/aligned_images_DB.tar.gz` | several hours in one process; skipped when `local/ytf/emb-buffalo_sc.npz` exists |
+| `exp5`, `exp7`, `exp6` | experiments 5, 7, 6 | the cache written by `ytf_prep` | a few minutes |
+| `results` | assembles `RESULTS.md` | | seconds |
+
+- The steps always run in this order, whatever the order of the arguments. `results` runs at the end of every call.
+- The first six steps are timed: run them on an idle machine.
+- A step whose data is missing is skipped and reported. A step that fails does not stop the later ones. Logs go to `local/logs/run_all/`.
+- The steps rewrite tracked result files (`RESULTS.md`, each experiment's `RESULTS.md` and `results.json`). Use a scratch checkout to keep the recorded results.
+- The dynamic benchmark writes under `local/dynamic-membership-bench/`; `RESULTS.md` takes the newest run there, or the recorded `RESULTS_dynamic_membership.md` when there is none.
+- The times are from one run and are only a guide.
+
 ## Additional measurements
 
 - For joins, leaves, and ciphertext reuse, see the [dynamic membership benchmark](RESULTS_dynamic_membership.md) and run `./testbench/run_dynamic_membership.sh --help` for its options.
 - For the separate approximate aggregate circuit, see the [report's historical benchmark](../docs/final-report-experiments.md#45-approximate-aggregate-circuit) and the [follow-up results](../experiments/exp1_compare_depth/RESULTS.md).
+- For 16 frames in one query by packing layout (single key, OpenFHE Python package), see the [packing results](pack16/RESULTS.md) and [`pack16/run.py`](pack16/run.py).
 - For the face-embedding stage, see the [embedding extraction timings](RESULTS_embedding_time.md). Run `.venv/bin/python testbench/embedding_time.py` after preparing the model and datasets.

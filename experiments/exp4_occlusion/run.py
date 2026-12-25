@@ -215,7 +215,7 @@ def cipher_recheck(templates, occ_emb, det, sample=200):
 
 
 def write_report(r):
-    out = ['# Experiment 4 — synthetic occlusion on LFW', '',
+    out = ['# Experiment 4: synthetic occlusion on LFW', '',
            f"- {r['people']} LFW people with two photos. Template = first photo, query = second photo.",
            '- Occlusion (sunglasses / mask / hat) placed from landmarks, re-run through detect+align+recognize.',
            '- Baseline = clean second photo. Decisions on plaintext scores; a cipher sample revalidates them.', '',
