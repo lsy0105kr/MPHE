@@ -112,7 +112,7 @@ A dataset is a folder with one sub-folder per person. The first photo is enrolle
 | Step | What runs | Needs | About |
 | --- | --- | --- | --- |
 | `tables` | `run.sh` (tables 1 and 2) | `local/lfw/lfw`, the main build | 1 h 20 min (1 h 45 min the first time) |
-| `dynamic` | `run_dynamic_membership.sh --repeats 5 --followups 5` | the main build | minutes |
+| `dynamic` | `run_dynamic_membership.sh --repeats 5 --followups 5` | the main build | 3 min |
 | `exp1` | builds and runs experiment 1 | the scores cached by `tables` | 5 min |
 | `exp2a` | experiment 2, scores disclosed | the embeddings cached by `tables` | 10 min |
 | `pack16` | `pack16/run.py` | `.venv/bin/pip install openfhe==1.6.1.0.22.4` | 8 min |
